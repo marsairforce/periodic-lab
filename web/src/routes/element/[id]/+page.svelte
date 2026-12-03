@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import Bohr from '#lib/Bohr.svelte';
 	import Crystal from '#lib/Crystal.svelte';
 	import OrbitalDiagram from '#lib/OrbitalDiagram.svelte';
@@ -10,6 +11,15 @@
 	type Tab = 'overview' | 'orbitals' | 'spectrum' | 'crystal';
 	let tab = $state<Tab>('overview');
 	let picked = $state(0);
+	// a different element may have fewer polymorphs; reset the selection when navigating
+	$effect(() => { e.atomic_number; picked = 0; });
+
+	function onkey(ev: KeyboardEvent) {
+		const t = ev.target as HTMLElement;
+		if (ev.altKey || ev.ctrlKey || ev.metaKey || /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) return;
+		if (ev.key === 'ArrowLeft' && data.prev) goto(`/element/${data.prev.symbol}`);
+		if (ev.key === 'ArrowRight' && data.next) goto(`/element/${data.next.symbol}`);
+	}
 	const crystal = $derived(data.crystals[picked] ?? data.crystals[0]);
 
 	const n = (v: number | null, unit = '') => (v == null ? '—' : `${v}${unit ? ' ' + unit : ''}`);
@@ -26,7 +36,17 @@
 	const tabs: [Tab, string][] = [['overview', 'Overview'], ['orbitals', 'Orbitals'], ['spectrum', 'Spectrum'], ['crystal', 'Crystal']];
 </script>
 
-<a class="back" href="/">← Periodic table</a>
+<svelte:window onkeydown={onkey} />
+
+<div class="nav">
+	{#if data.prev}
+		<a class="step" href="/element/{data.prev.symbol}" rel="prev" title="Previous (←)">← {data.prev.symbol} <small>{data.prev.name}</small></a>
+	{:else}<span class="step off">←</span>{/if}
+	<a class="back" href="/">Periodic table</a>
+	{#if data.next}
+		<a class="step" href="/element/{data.next.symbol}" rel="next" title="Next (→)"><small>{data.next.name}</small> {data.next.symbol} →</a>
+	{:else}<span class="step off">→</span>{/if}
+</div>
 
 <section class="card" style="--c:{color}">
 	<div class="tile">
@@ -92,7 +112,13 @@
 </section>
 
 <style>
+	.nav { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 	.back { font-size: 0.9rem; }
+	.step { display: inline-flex; gap: 0.4rem; align-items: baseline; padding: 0.35rem 0.8rem; text-decoration: none;
+		color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; font-weight: 600; }
+	.step small { color: var(--muted); font-weight: 400; }
+	a.step:hover { border-color: var(--accent); }
+	.step.off { color: var(--muted); opacity: 0.35; }
 	.card { display: flex; gap: 1.5rem; align-items: center; margin: 0.75rem 0 1rem; padding: 1.25rem;
 		background: var(--surface); border: 1px solid var(--border); border-left: 6px solid var(--c); border-radius: 10px; }
 	.tile { flex: none; width: 140px; height: 160px; display: flex; flex-direction: column; align-items: center;
