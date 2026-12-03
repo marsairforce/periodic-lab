@@ -1,7 +1,7 @@
 # Periodic Lab
 
 Periodic table explorer: Rust (axum, tokio, sqlx) backend and a SvelteKit frontend with Bohr models,
-orbital diagrams, emission spectra and 3D crystal structures (3Dmol.js). Dark theme by default.
+orbital diagrams, emission spectra, molecules (2D/3D) and solid-state materials with 3D crystal structures (3Dmol.js). Dark theme by default.
 
 ## Prerequisites
 - Rust (edition 2024 toolchain) and Node.js 20+
@@ -44,6 +44,11 @@ for a big `--all` run, stop the API first to avoid lock contention).
     # Re-running is safe and also refreshes the labels.
     cargo run -- import-molecules --seed
 
+    # Solid-state materials (GaAs, YBCO, Nb3Sn, ...) from Materials Project: needs MP_API_KEY.
+    # Reads data/materials.txt (`formula | name | family | tags | optional mp-id`). Cells are standardized
+    # to the conventional cell (moyo), e.g. GaAs becomes the familiar 8-atom cubic cell.
+    cargo run -- import-materials --seed
+
     # Optional, second crystal source. COD's server is often slow or down; retries are built in.
     cargo run -- import-cod --all
 
@@ -53,7 +58,7 @@ Ad-hoc imports have no family or tags and never erase existing labels; add a lin
 **Molecule taxonomy:** `family` is one chemical class per molecule (alkane, alcohol, amino acid, ...); `tags` are uses or roles (drug, solvent, fuel, ...). Both come from the seed file, lowercase, and drive the filter chips on `/molecules`.
 
 You can also import specific elements: `cargo run -- import-spectra H Fe`, `cargo run -- import-mp Si C`,
-or COD entries by id: `cargo run -- import-cod 9008536`.
+or COD entries by id: `cargo run -- import-cod 9008536`. Materials: `cargo run -- import-materials GaAs Fe2O3` (the most stable polymorph of each formula).
 
 Notes:
 - Imports upsert, so re-running is safe; failures on one element are reported and skipped.
@@ -74,18 +79,23 @@ Notes:
 | `GET /api/elements/{Z\|symbol}/spectrum` | emission lines (wavelength nm, intensity) |
 | `GET /api/molecules[?q=&family=&tag=]` | molecules; `q` matches name, formula or SMILES; filters combine |
 | `GET /api/molecules/facets` | family and tag counts for the filter chips |
+| `GET /api/materials[?q=&family=&tag=]` | solid-state materials (no CIF in list) |
+| `GET /api/materials/facets` | family and tag counts |
+| `GET /api/materials/{id\|formula\|name}` | one material with its CIF, space group, density, DFT band gap |
 | `GET /api/molecules/{CID\|name}` | one molecule, including its 3D SDF |
 
 ## Pages
 - `/` periodic table, `/element/{symbol}` element card (overview, orbitals, spectrum, crystal; ←/→ keys step through elements)
 - `/molecules` searchable molecule gallery with family/tag filter chips and grouping by family, `/molecules/{CID|name}` with 2D (SmilesDrawer), 3D (3Dmol.js) and details tabs
+- `/materials` filterable crystal gallery, `/materials/{id}` with a 3D unit cell (1x1x1 or 2x2x2 supercell, per-element colors), properties, and links to each element
 - `/molecules/draw` type a SMILES string and see its 2D structure live
 
 ## Data sources
 - PubChem periodic table (element properties)
 - NIST Atomic Spectra Database (emission lines)
 - PubChem compounds (molecules, SMILES, 3D conformers)
-- Materials Project and Crystallography Open Database (crystal structures)
+- Materials Project (element polymorphs and solid-state materials; band gaps are DFT values, which underestimate real gaps)
+- Crystallography Open Database (crystal structures)
 - `scripts/gen_crystals.py` regenerates the bundled prototype CIFs
 
 ## PostgreSQL
@@ -97,4 +107,4 @@ Set `DATABASE_URL=postgres://...` in `.env`. The sqlx `Any` driver and portable 
     cd web && npm run check    # Svelte / TypeScript
 
 ## Roadmap
-Element photos tab, more spectrum views (absorption, ions), draw-a-molecule editor (JSME/Ketcher), link elements to molecules containing them.
+Element photos tab, more spectrum views (absorption, ions), draw-a-molecule editor (JSME/Ketcher), link elements to the molecules and materials containing them.
