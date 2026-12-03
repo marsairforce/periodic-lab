@@ -32,3 +32,19 @@ body {
 }
 a { color: var(--accent); }
 h1, h2 { margin: 0 0 0.5rem; }
+
+/* Filter chips (family = blue rounded rectangles, tag = teal # pills); shared by Molecules and Materials */
+.chip { text-decoration: none; color: var(--text); background: var(--surface-2); border: 1px solid var(--border);
+	padding: 0.12rem 0.65rem; font-size: 0.85rem; text-transform: capitalize; }
+/* family = rounded rectangles in blue; tags = pills in teal with a # marker (shape differs, not just color) */
+.chip.fam { border-radius: 6px; border-left: 3px solid var(--accent); }
+.chip.tag { border-radius: 999px; border-color: color-mix(in srgb, var(--tag) 45%, var(--border)); }
+.chip.tag::before { content: '#'; color: var(--tag); margin-right: 0.15rem; }
+.chip.q { border-radius: 999px; text-transform: none; }
+.chip small { color: var(--muted); }
+.chip.fam:hover { border-color: var(--accent); }
+.chip.tag:hover { border-color: var(--tag); }
+.chip.fam.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip.tag.on { background: var(--tag); border-color: var(--tag); color: #fff; }
+.chip.tag.on::before { color: #fff; }
+.chip.on small { color: #ffffffcc; }

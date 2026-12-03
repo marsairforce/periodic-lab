@@ -11,6 +11,7 @@
 	const links = [
 		{ href: '/', label: 'Periodic Table', match: (p: string) => p === '/' || p.startsWith('/element') },
 		{ href: '/molecules', label: 'Molecules', match: (p: string) => p.startsWith('/molecules') && !p.startsWith('/molecules/draw') },
+		{ href: '/materials', label: 'Materials', match: (p: string) => p.startsWith('/materials') },
 		{ href: '/molecules/draw', label: 'SMILES Sketch', match: (p: string) => p.startsWith('/molecules/draw') }
 	];
 </script>
