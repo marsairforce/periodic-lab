@@ -49,6 +49,31 @@ pub struct SpectralLine {
     pub intensity: f64,
 }
 
+/// Molecule without the (large) 3D SDF, for lists.
+#[derive(Debug, Serialize, FromRow)]
+pub struct MoleculeSummary {
+    pub cid: i64,
+    pub name: String,
+    pub iupac_name: Option<String>,
+    pub formula: String,
+    pub molecular_weight: Option<f64>,
+    pub smiles: String,
+    pub inchikey: Option<String>,
+}
+
+#[derive(Debug, Serialize, FromRow)]
+pub struct Molecule {
+    #[serde(flatten)]
+    #[sqlx(flatten)]
+    pub summary: MoleculeSummary,
+    pub sdf_3d: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct MoleculeParams {
+    q: Option<String>,
+}
+
 #[derive(Deserialize)]
 struct ListParams {
     category: Option<String>,
@@ -62,6 +87,8 @@ pub fn router(pool: AnyPool) -> Router {
         .route("/api/elements/{id}", get(one))
         .route("/api/elements/{id}/crystals", get(crystals))
         .route("/api/elements/{id}/spectrum", get(spectrum))
+        .route("/api/molecules", get(molecules))
+        .route("/api/molecules/{id}", get(molecule))
         .layer(CorsLayer::permissive()) // dev: SvelteKit on :5173
         .with_state(pool)
 }
@@ -128,4 +155,35 @@ async fn spectrum(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result
     .await
     .map(Json)
     .map_err(internal)
+}
+
+/// `?q=` matches name, formula or SMILES, case-insensitively.
+async fn molecules(State(pool): State<AnyPool>, Query(p): Query<MoleculeParams>) -> Result<Json<Vec<MoleculeSummary>>, ApiErr> {
+    let pat = p.q.map(|q| format!("%{}%", q.to_lowercase()));
+    sqlx::query_as::<_, MoleculeSummary>(
+        "SELECT cid, name, iupac_name, formula, molecular_weight, smiles, inchikey FROM molecules
+         WHERE $1 IS NULL OR LOWER(name) LIKE $1 OR LOWER(formula) LIKE $1 OR LOWER(smiles) LIKE $1
+         ORDER BY name",
+    )
+    .bind(pat)
+    .fetch_all(&pool)
+    .await
+    .map(Json)
+    .map_err(internal)
+}
+
+/// `id` is a PubChem CID or a name (case-insensitive).
+async fn molecule(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result<Json<Molecule>, ApiErr> {
+    let cid: i64 = id.parse().unwrap_or(-1);
+    sqlx::query_as::<_, Molecule>(
+        "SELECT cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, sdf_3d FROM molecules
+         WHERE cid = $1 OR LOWER(name) = LOWER($2)",
+    )
+    .bind(cid)
+    .bind(id)
+    .fetch_optional(&pool)
+    .await
+    .map_err(internal)?
+    .map(Json)
+    .ok_or((StatusCode::NOT_FOUND, "no such molecule".into()))
 }

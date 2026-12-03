@@ -34,6 +34,11 @@ async fn main() -> anyhow::Result<()> {
             let n = run_sources(&pool, &args[1..], |p, a| Box::pin(sources::import_spectra(p, a))).await?;
             println!("imported {n} spectral lines from NIST ASD");
         }
+        // periodic-lab import-molecules --seed | <name or CID>...   e.g. `import-molecules "acetic acid" 2244`
+        Some("import-molecules") => {
+            let n = sources::import_molecules(&pool, &args[1..], "data/molecules.txt").await?;
+            println!("imported {n} molecules from PubChem");
+        }
         _ => {
             if import::seed_if_empty(&pool).await? {
                 println!("seeded database from bundled PubChem CSV");

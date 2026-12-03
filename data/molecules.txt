@@ -1,0 +1,37 @@
+# Seed list for `cargo run -- import-molecules --seed`. One PubChem name or CID per line.
+water
+hydrogen peroxide
+ammonia
+methane
+ethane
+ethylene
+acetylene
+propane
+butane
+benzene
+toluene
+ethanol
+methanol
+acetone
+acetic acid
+formic acid
+glycerol
+glucose
+fructose
+sucrose
+urea
+carbon dioxide
+carbon monoxide
+sulfuric acid
+nitric acid
+hydrochloric acid
+sodium chloride
+caffeine
+aspirin
+ibuprofen
+acetaminophen
+nicotine
+dopamine
+serotonin
+adenine
+cholesterol

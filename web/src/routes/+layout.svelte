@@ -1,19 +1,18 @@
 <script lang="ts">
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
+	import { page } from '$app/state';
+	import { theme, initTheme, toggleTheme } from '#lib/theme.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
-	let theme = $state<'dark' | 'light'>('dark');
+	$effect(initTheme);
 
-	$effect(() => {
-		theme = (document.documentElement.dataset.theme as 'dark' | 'light') || 'dark';
-	});
-	function toggle() {
-		theme = theme === 'dark' ? 'light' : 'dark';
-		document.documentElement.dataset.theme = theme;
-		localStorage.setItem('theme', theme);
-	}
+	const links = [
+		{ href: '/', label: 'Periodic Table', match: (p: string) => p === '/' || p.startsWith('/element') },
+		{ href: '/molecules', label: 'Molecules', match: (p: string) => p.startsWith('/molecules') && !p.startsWith('/molecules/draw') },
+		{ href: '/molecules/draw', label: 'SMILES Sketch', match: (p: string) => p.startsWith('/molecules/draw') }
+	];
 </script>
 
 <svelte:head>
@@ -22,16 +21,26 @@
 
 <header>
 	<a class="brand" href="/">⚛ Periodic Lab</a>
-	<button onclick={toggle} aria-label="Toggle light/dark theme">{theme === 'dark' ? '☀ Light' : '☾ Dark'}</button>
+	<nav aria-label="Main">
+		{#each links as l}
+			<a href={l.href} class:active={l.match(page.url.pathname)} aria-current={l.match(page.url.pathname) ? 'page' : undefined}>{l.label}</a>
+		{/each}
+	</nav>
+	<button onclick={toggleTheme} aria-label="Toggle light/dark theme">{theme.value === 'dark' ? '☀ Light' : '☾ Dark'}</button>
 </header>
 <main>{@render children()}</main>
 
 <style>
-	header { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1.25rem;
-		border-bottom: 1px solid var(--border); background: var(--surface); }
+	header { display: flex; align-items: center; gap: 1.5rem; padding: 0.6rem 1.25rem;
+		border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 10; }
 	.brand { color: var(--text); font-weight: 700; text-decoration: none; font-size: 1.1rem; }
+	nav { display: flex; gap: 0.25rem; flex: 1; }
+	nav a { color: var(--muted); text-decoration: none; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.95rem; }
+	nav a:hover { color: var(--text); background: var(--surface-2); }
+	nav a.active { color: var(--text); background: var(--surface-2); box-shadow: inset 0 -2px 0 var(--accent); }
 	button { background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
 		border-radius: 6px; padding: 0.3rem 0.7rem; cursor: pointer; }
 	button:hover { border-color: var(--accent); }
 	main { padding: 1.25rem; max-width: 1240px; margin: 0 auto; }
+	@media (max-width: 640px) { header { flex-wrap: wrap; gap: 0.5rem; } nav { order: 3; flex-basis: 100%; } }
 </style>

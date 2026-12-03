@@ -273,3 +273,98 @@ mod nist_tests {
         assert!(parse_nist_lines("<html>Input Error", 10).is_empty());
     }
 }
+
+// ---------------------------------------------------------------- PubChem molecules
+
+/// Fetch one compound (by name or numeric CID) from PubChem PUG REST and upsert it with its 3D SDF.
+/// Returns Ok(false) if PubChem doesn't know it. 
+pub async fn import_molecule(pool: &AnyPool, http: &reqwest::Client, query: &str) -> anyhow::Result<bool> {
+    const BASE: &str = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound";
+    let ns = if query.chars().all(|c| c.is_ascii_digit()) { "cid" } else { "name" };
+    let props = reqwest::Url::parse(&format!(
+        "{BASE}/{ns}/{}/property/Title,IUPACName,MolecularFormula,MolecularWeight,SMILES,InChIKey/JSON",
+        urlencode(query)
+    ))?;
+    let resp = http.get(props).send().await?;
+    if resp.status() == reqwest::StatusCode::NOT_FOUND {
+        return Ok(false);
+    }
+    let v: Value = resp.error_for_status()?.json().await?;
+    let p = &v["PropertyTable"]["Properties"][0];
+    let cid = p["CID"].as_i64().context("CID")?;
+    let s = |k: &str| p[k].as_str().map(String::from);
+    let weight = p["MolecularWeight"].as_str().and_then(|w| w.parse::<f64>().ok()).or(p["MolecularWeight"].as_f64());
+
+    // 3D conformer (not available for every compound, e.g. ions or very large molecules)
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    let sdf = match http.get(format!("{BASE}/cid/{cid}/SDF?record_type=3d")).send().await? {
+        r if r.status().is_success() => Some(r.text().await?),
+        _ => None,
+    };
+
+    // keep the user's own wording when they searched by name, else PubChem's title
+    let name = if ns == "name" { query.to_string() } else { s("Title").unwrap_or_else(|| cid.to_string()) };
+    sqlx::query(
+        "INSERT INTO molecules (cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, sdf_3d)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+         ON CONFLICT (cid) DO UPDATE SET name=excluded.name, iupac_name=excluded.iupac_name, formula=excluded.formula,
+            molecular_weight=excluded.molecular_weight, smiles=excluded.smiles, inchikey=excluded.inchikey, sdf_3d=excluded.sdf_3d",
+    )
+    .bind(cid)
+    .bind(name)
+    .bind(s("IUPACName"))
+    .bind(s("MolecularFormula").context("formula")?)
+    .bind(weight)
+    .bind(s("SMILES").context("smiles")?)
+    .bind(s("InChIKey"))
+    .bind(sdf)
+    .execute(pool)
+    .await?;
+    Ok(true)
+}
+
+fn urlencode(s: &str) -> String {
+    s.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
+/// Import molecules by name/CID, or `--seed` for every entry in `seed_file`. Per-item failures are reported, not fatal.
+pub async fn import_molecules(pool: &AnyPool, args: &[String], seed_file: &str) -> anyhow::Result<usize> {
+    let queries: Vec<String> = if args.first().map(String::as_str) == Some("--seed") {
+        std::fs::read_to_string(seed_file)
+            .with_context(|| format!("reading {seed_file}"))?
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            .map(String::from)
+            .collect()
+    } else {
+        args.to_vec()
+    };
+    let http = client()?;
+    let mut n = 0;
+    for (i, q) in queries.iter().enumerate() {
+        match import_molecule(pool, &http, q).await {
+            Ok(true) => { n += 1; println!("[{}/{}] {q}: ok", i + 1, queries.len()); }
+            Ok(false) => eprintln!("[{}/{}] {q}: not found in PubChem", i + 1, queries.len()),
+            Err(e) => eprintln!("[{}/{}] {q}: FAILED: {e:#}", i + 1, queries.len()),
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await; // PubChem asks for <= 5 requests/second
+    }
+    Ok(n)
+}
+
+#[cfg(test)]
+mod molecule_tests {
+    use super::urlencode;
+    #[test]
+    fn encodes_names() {
+        assert_eq!(urlencode("acetic acid"), "acetic%20acid");
+        assert_eq!(urlencode("2-propanol"), "2-propanol");
+        assert_eq!(urlencode("a/b?c"), "a%2Fb%3Fc");
+    }
+}

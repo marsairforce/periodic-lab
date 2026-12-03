@@ -1,0 +1,82 @@
+<script lang="ts">
+	import Smiles2D from '#lib/Smiles2D.svelte';
+	import Molecule3D from '#lib/Molecule3D.svelte';
+	import Formula from '#lib/Formula.svelte';
+	let { data } = $props();
+	const m = $derived(data.molecule);
+
+	type Tab = '2d' | '3d' | 'details';
+	let tab = $state<Tab>('2d');
+	let err = $state<string | null>(null);
+	let copied = $state(false);
+	async function copy(text: string) {
+		await navigator.clipboard.writeText(text);
+		copied = true;
+		setTimeout(() => (copied = false), 1200);
+	}
+	const rows = $derived([
+		['IUPAC name', m.iupac_name],
+		['Molecular weight', m.molecular_weight != null ? `${m.molecular_weight} g/mol` : null],
+		['SMILES', m.smiles],
+		['InChIKey', m.inchikey],
+		['PubChem CID', String(m.cid)]
+	] as [string, string | null][]);
+</script>
+
+<a href="/molecules">← Molecules</a>
+
+<section class="card">
+	<h1>{m.name}</h1>
+	<p class="formula"><Formula formula={m.formula} /> <span class="w">{m.molecular_weight ?? '—'} g/mol</span></p>
+	<div class="smiles">
+		<code>{m.smiles}</code>
+		<button onclick={() => copy(m.smiles)}>{copied ? 'Copied ✓' : 'Copy SMILES'}</button>
+	</div>
+</section>
+
+<div class="tabs" role="tablist">
+	<button role="tab" aria-selected={tab === '2d'} class:active={tab === '2d'} onclick={() => (tab = '2d')}>2D structure</button>
+	<button role="tab" aria-selected={tab === '3d'} class:active={tab === '3d'} onclick={() => (tab = '3d')}>3D model</button>
+	<button role="tab" aria-selected={tab === 'details'} class:active={tab === 'details'} onclick={() => (tab = 'details')}>Details</button>
+</div>
+
+<section class="panel">
+	{#if tab === '2d'}
+		<div class="draw"><Smiles2D smiles={m.smiles} width={640} height={420} onerror={(e) => (err = e)} /></div>
+		{#if err}<p class="empty">Couldn’t draw this SMILES: {err}</p>{/if}
+	{:else if tab === '3d'}
+		{#if m.sdf_3d}
+			<Molecule3D sdf={m.sdf_3d} />
+			<p class="meta">Drag to rotate, scroll to zoom. 3D conformer from PubChem.</p>
+		{:else}
+			<p class="empty">PubChem has no 3D conformer for {m.name} (common for ionic compounds and salts).</p>
+		{/if}
+	{:else}
+		<dl>
+			{#each rows as [k, v]}
+				{#if v}<dt>{k}</dt><dd>{v}</dd>{/if}
+			{/each}
+			<dt>Source</dt><dd><a href="https://pubchem.ncbi.nlm.nih.gov/compound/{m.cid}" target="_blank" rel="noreferrer">PubChem ↗</a></dd>
+		</dl>
+	{/if}
+</section>
+
+<style>
+	.card { margin: 0.75rem 0 1rem; padding: 1.1rem 1.25rem; background: var(--surface); border: 1px solid var(--border);
+		border-left: 6px solid var(--accent); border-radius: 10px; }
+	h1 { text-transform: capitalize; }
+	.formula { font-size: 1.4rem; color: var(--accent); margin: 0 0 0.6rem; }
+	.w { color: var(--muted); font-size: 0.95rem; margin-left: 0.6rem; }
+	.smiles { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+	code { background: var(--surface-2); padding: 0.25rem 0.5rem; border-radius: 6px; word-break: break-all; }
+	.smiles button { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.25rem 0.6rem; cursor: pointer; }
+	.tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--border); }
+	.tabs button { background: none; color: var(--muted); border: none; border-bottom: 2px solid transparent; padding: 0.6rem 1rem; cursor: pointer; font-size: 0.95rem; }
+	.tabs button:hover { color: var(--text); }
+	.tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
+	.panel { background: var(--surface); border: 1px solid var(--border); border-top: none; border-radius: 0 0 10px 10px; padding: 1.25rem; }
+	.draw { max-width: 640px; margin: 0 auto; background: var(--surface-2); border-radius: 8px; }
+	dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.25rem; margin: 0; }
+	dt { color: var(--muted); } dd { margin: 0; word-break: break-all; }
+	.meta, .empty { color: var(--muted); }
+</style>

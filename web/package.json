@@ -25,6 +25,7 @@
 		"vite": "^8.3.8"
 	},
 	"dependencies": {
-		"3dmol": "^3.0.0"
+		"3dmol": "^3.0.0",
+		"smiles-drawer": "^2.4.2"
 	}
 }

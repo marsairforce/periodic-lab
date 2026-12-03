@@ -32,8 +32,9 @@
 	});
 </script>
 
-<div bind:this={el} class="viewer"></div>
+<div class="frame"><div bind:this={el} class="viewer"></div></div>
 
 <style>
-	.viewer { position: relative; width: 100%; height: 360px; border: 1px solid var(--border); border-radius: 4px; }
+	.frame { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+	.viewer { position: relative; width: 100%; height: 360px; }
 </style>

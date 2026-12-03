@@ -39,8 +39,14 @@ for a big `--all` run, stop the API first to avoid lock contention).
     # Crystal structures from Materials Project: needs MP_API_KEY. Up to 5 polymorphs per element.
     cargo run -- import-mp --all
 
+    # Molecules from PubChem (name, SMILES, 3D conformer): no key needed. Seeds ~36 common molecules
+    # from data/molecules.txt (one name or CID per line; edit the file to add your own).
+    cargo run -- import-molecules --seed
+
     # Optional, second crystal source. COD's server is often slow or down; retries are built in.
     cargo run -- import-cod --all
+
+Molecules can also be added one at a time by name or PubChem CID: `cargo run -- import-molecules "acetic acid" 2244`.
 
 You can also import specific elements: `cargo run -- import-spectra H Fe`, `cargo run -- import-mp Si C`,
 or COD entries by id: `cargo run -- import-cod 9008536`.
@@ -62,10 +68,18 @@ Notes:
 | `GET /api/elements/{Z\|symbol}` | one element |
 | `GET /api/elements/{Z\|symbol}/crystals` | CIF structures (source, space group) |
 | `GET /api/elements/{Z\|symbol}/spectrum` | emission lines (wavelength nm, intensity) |
+| `GET /api/molecules[?q=]` | molecules; `q` matches name, formula or SMILES |
+| `GET /api/molecules/{CID\|name}` | one molecule, including its 3D SDF |
+
+## Pages
+- `/` periodic table, `/element/{symbol}` element card (overview, orbitals, spectrum, crystal; ←/→ keys step through elements)
+- `/molecules` searchable molecule gallery, `/molecules/{CID|name}` with 2D (SmilesDrawer), 3D (3Dmol.js) and details tabs
+- `/molecules/draw` type a SMILES string and see its 2D structure live
 
 ## Data sources
 - PubChem periodic table (element properties)
 - NIST Atomic Spectra Database (emission lines)
+- PubChem compounds (molecules, SMILES, 3D conformers)
 - Materials Project and Crystallography Open Database (crystal structures)
 - `scripts/gen_crystals.py` regenerates the bundled prototype CIFs
 
@@ -78,4 +92,4 @@ Set `DATABASE_URL=postgres://...` in `.env`. The sqlx `Any` driver and portable 
     cd web && npm run check    # Svelte / TypeScript
 
 ## Roadmap
-Element photos tab, more spectrum views (absorption, ions).
+Element photos tab, more spectrum views (absorption, ions), draw-a-molecule editor (JSME/Ketcher), link elements to molecules containing them.
