@@ -413,3 +413,178 @@ mod molecule_tests {
         assert_eq!(parse_seed_line("heptane | alkane |"), Some(SeedEntry { query: "heptane".into(), family: Some("alkane".into()), tags: None }));
     }
 }
+
+// ---------------------------------------------------------------- Materials Project: solid-state materials
+
+/// One seed-file line: `formula | name | family | tags | mp-id`. Everything after the formula is optional.
+#[derive(Debug, PartialEq)]
+pub struct MaterialSeed {
+    pub formula: String,
+    pub name: Option<String>,
+    pub family: Option<String>,
+    pub tags: Option<String>,
+    pub mp_id: Option<String>,
+}
+
+pub fn parse_material_line(line: &str) -> Option<MaterialSeed> {
+    let line = line.trim();
+    if line.is_empty() || line.starts_with('#') {
+        return None;
+    }
+    let mut p = line.split('|').map(str::trim).map(|s| (!s.is_empty()).then(|| s.to_string()));
+    let formula = p.next()??;
+    let name = p.next().flatten();
+    let family = p.next().flatten().map(|f| f.to_lowercase());
+    let tags = p
+        .next()
+        .flatten()
+        .map(|s| s.split(',').map(|t| t.trim().to_lowercase()).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(","))
+        .filter(|s| !s.is_empty());
+    let mp_id = p.next().flatten();
+    Some(MaterialSeed { formula, name, family, tags, mp_id })
+}
+
+#[derive(Debug)]
+pub struct MaterialRow {
+    pub id: String,
+    pub formula: String,
+    pub crystal_system: Option<String>,
+    pub space_group: Option<String>,
+    pub space_group_number: Option<i64>,
+    pub nsites: Option<i64>,
+    pub density: Option<f64>,
+    pub band_gap: Option<f64>,
+    pub energy_above_hull: Option<f64>,
+    pub cif: String,
+}
+
+/// Convert one Materials Project `materials/summary` document into a row (structure becomes a P1 CIF).
+pub fn parse_mp_material(d: &Value) -> anyhow::Result<MaterialRow> {
+    let id = d["material_id"].as_str().context("material_id")?.to_string();
+    Ok(MaterialRow {
+        cif: mp_structure_to_cif(&id, &d["structure"])?,
+        formula: d["formula_pretty"].as_str().context("formula_pretty")?.to_string(),
+        crystal_system: d["symmetry"]["crystal_system"].as_str().map(String::from),
+        space_group: d["symmetry"]["symbol"].as_str().map(String::from),
+        space_group_number: d["symmetry"]["number"].as_i64(),
+        nsites: d["nsites"].as_i64(),
+        density: d["density"].as_f64(),
+        band_gap: d["band_gap"].as_f64(),
+        energy_above_hull: d["energy_above_hull"].as_f64(),
+        id,
+    })
+}
+
+async fn import_material(pool: &AnyPool, http: &reqwest::Client, key: &str, m: &MaterialSeed) -> anyhow::Result<Option<String>> {
+    let fields = "material_id,formula_pretty,structure,symmetry,nsites,density,band_gap,energy_above_hull";
+    let mut q: Vec<(&str, String)> = vec![("_fields", fields.into()), ("_limit", "1".into())];
+    match &m.mp_id {
+        Some(id) => q.push(("material_ids", id.clone())),
+        None => {
+            // the most thermodynamically stable polymorph with this formula
+            q.push(("formula", m.formula.clone()));
+            q.push(("_sort_fields", "energy_above_hull".into()));
+        }
+    }
+    let v: Value = http
+        .get("https://api.materialsproject.org/materials/summary/")
+        .header("X-API-KEY", key)
+        .query(&q)
+        .send()
+        .await?
+        .error_for_status()?
+        .json()
+        .await?;
+    let Some(doc) = v["data"].as_array().and_then(|a| a.first()) else { return Ok(None) };
+    let r = parse_mp_material(doc)?;
+    sqlx::query(
+        "INSERT INTO materials (id, name, formula, family, tags, crystal_system, space_group, space_group_number,
+            nsites, density, band_gap, energy_above_hull, source, cif)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'Materials Project',$13)
+         ON CONFLICT (id) DO UPDATE SET name=excluded.name, formula=excluded.formula,
+            family=COALESCE(excluded.family, materials.family), tags=COALESCE(excluded.tags, materials.tags),
+            crystal_system=excluded.crystal_system, space_group=excluded.space_group,
+            space_group_number=excluded.space_group_number, nsites=excluded.nsites, density=excluded.density,
+            band_gap=excluded.band_gap, energy_above_hull=excluded.energy_above_hull, source=excluded.source, cif=excluded.cif",
+    )
+    .bind(&r.id)
+    .bind(m.name.clone().unwrap_or_else(|| r.formula.clone()))
+    .bind(&r.formula)
+    .bind(m.family.clone())
+    .bind(m.tags.clone())
+    .bind(r.crystal_system.clone())
+    .bind(r.space_group.clone())
+    .bind(r.space_group_number)
+    .bind(r.nsites)
+    .bind(r.density)
+    .bind(r.band_gap)
+    .bind(r.energy_above_hull)
+    .bind(&r.cif)
+    .execute(pool)
+    .await?;
+    Ok(Some(r.id))
+}
+
+/// `--seed` imports every line of `seed_file`; otherwise each arg is a formula (no labels). Needs `MP_API_KEY`.
+pub async fn import_materials(pool: &AnyPool, args: &[String], seed_file: &str) -> anyhow::Result<usize> {
+    let key = std::env::var("MP_API_KEY").ok().filter(|k| !k.is_empty()).context("MP_API_KEY not set in .env")?;
+    let seeds: Vec<MaterialSeed> = if args.first().map(String::as_str) == Some("--seed") {
+        std::fs::read_to_string(seed_file)
+            .with_context(|| format!("reading {seed_file}"))?
+            .lines()
+            .filter_map(parse_material_line)
+            .collect()
+    } else {
+        args.iter().map(|f| MaterialSeed { formula: f.clone(), name: None, family: None, tags: None, mp_id: None }).collect()
+    };
+    let http = client()?;
+    let mut n = 0;
+    for (i, m) in seeds.iter().enumerate() {
+        let label = m.name.as_deref().unwrap_or(&m.formula);
+        match import_material(pool, &http, &key, m).await {
+            Ok(Some(id)) => { n += 1; println!("[{}/{}] {label}: {id}", i + 1, seeds.len()); }
+            Ok(None) => eprintln!("[{}/{}] {label}: no match in Materials Project", i + 1, seeds.len()),
+            Err(e) => eprintln!("[{}/{}] {label}: FAILED: {e:#}", i + 1, seeds.len()),
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    Ok(n)
+}
+
+#[cfg(test)]
+mod material_tests {
+    use super::*;
+
+    #[test]
+    fn parses_material_lines() {
+        assert_eq!(parse_material_line("# c"), None);
+        assert_eq!(
+            parse_material_line("YBa2Cu3O7 | YBCO | Cuprate | Superconductor, High-Tc | mp-20674"),
+            Some(MaterialSeed {
+                formula: "YBa2Cu3O7".into(), name: Some("YBCO".into()), family: Some("cuprate".into()),
+                tags: Some("superconductor,high-tc".into()), mp_id: Some("mp-20674".into()),
+            })
+        );
+        assert_eq!(
+            parse_material_line("GaAs"),
+            Some(MaterialSeed { formula: "GaAs".into(), name: None, family: None, tags: None, mp_id: None })
+        );
+        assert_eq!(parse_material_line("GaN | | nitride").unwrap().name, None);
+    }
+
+    #[test]
+    fn parses_mp_document() {
+        let d = serde_json::json!({
+            "material_id": "mp-2534", "formula_pretty": "GaAs", "nsites": 2, "density": 5.3, "band_gap": 0.2,
+            "energy_above_hull": 0.0,
+            "symmetry": {"symbol": "F-43m", "number": 216, "crystal_system": "Cubic"},
+            "structure": {"lattice": {"a": 4.0, "b": 4.0, "c": 4.0, "alpha": 60.0, "beta": 60.0, "gamma": 60.0},
+                "sites": [{"species": [{"element": "Ga", "occu": 1}], "abc": [0.0, 0.0, 0.0]},
+                          {"species": [{"element": "As", "occu": 1}], "abc": [0.25, 0.25, 0.25]}]}
+        });
+        let r = parse_mp_material(&d).unwrap();
+        assert_eq!((r.id.as_str(), r.formula.as_str(), r.space_group.as_deref()), ("mp-2534", "GaAs", Some("F-43m")));
+        assert_eq!(r.space_group_number, Some(216));
+        assert!(r.cif.contains("As2 As 0.250000 0.250000 0.250000"));
+    }
+}

@@ -39,6 +39,11 @@ async fn main() -> anyhow::Result<()> {
             let n = sources::import_molecules(&pool, &args[1..], "data/molecules.txt").await?;
             println!("imported {n} molecules from PubChem");
         }
+        // periodic-lab import-materials --seed | <formula>...   needs MP_API_KEY. e.g. `import-materials GaAs Fe2O3`
+        Some("import-materials") => {
+            let n = sources::import_materials(&pool, &args[1..], "data/materials.txt").await?;
+            println!("imported {n} materials from Materials Project");
+        }
         _ => {
             if import::seed_if_empty(&pool).await? {
                 println!("seeded database from bundled PubChem CSV");

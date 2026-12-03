@@ -1,0 +1,46 @@
+# Seed list for `cargo run -- import-materials --seed` (needs MP_API_KEY).
+# Format: <formula> | <display name> | <family> | <tag, tag> | <optional Materials Project id to pin a specific phase>
+# Without a pinned id, the most thermodynamically stable polymorph of that formula is imported.
+# family = one structural/chemical class; tags = uses / roles.
+
+# --- Semiconductors and dielectrics
+GaAs | Gallium arsenide | compound semiconductor | semiconductor, photonics
+GaN | Gallium nitride | compound semiconductor | semiconductor, power, led
+InP | Indium phosphide | compound semiconductor | semiconductor, photonics
+GaP | Gallium phosphide | compound semiconductor | semiconductor, led
+InAs | Indium arsenide | compound semiconductor | semiconductor, photonics
+CdTe | Cadmium telluride | compound semiconductor | semiconductor, solar
+ZnSe | Zinc selenide | compound semiconductor | semiconductor, optics
+ZnO | Zinc oxide | oxide | semiconductor, transparent
+SiC | Silicon carbide | carbide | semiconductor, power
+AlN | Aluminum nitride | nitride | semiconductor, dielectric, power
+Ga2O3 | Gallium oxide | oxide | semiconductor, power
+MoS2 | Molybdenum disulfide | chalcogenide | semiconductor, 2d
+SiO2 | Silicon dioxide | oxide | semiconductor, dielectric
+Si3N4 | Silicon nitride | nitride | semiconductor, dielectric
+Al2O3 | Aluminum oxide | oxide | semiconductor, dielectric, substrate
+HfO2 | Hafnium dioxide | oxide | semiconductor, dielectric
+TiN | Titanium nitride | nitride | semiconductor, barrier
+TiO2 | Titanium dioxide | oxide | semiconductor, dielectric
+Cu2O | Copper(I) oxide | oxide | semiconductor, solar
+BN | Boron nitride | nitride | dielectric, 2d
+
+# --- Superconductors
+YBa2Cu3O7 | YBCO | cuprate | superconductor, high-tc
+Bi2Sr2CaCu2O8 | BSCCO | cuprate | superconductor, high-tc, magnet
+La2CuO4 | LCO (parent of LBCO / LSCO) | cuprate | superconductor, high-tc
+HgBa2Ca2Cu3O8 | Hg-1223 | cuprate | superconductor, high-tc
+TlBa2Ca2Cu3O9 | Tl-1223 | cuprate | superconductor, high-tc
+Nb3Sn | Niobium-tin | intermetallic | superconductor, low-tc, magnet
+V3Si | Vanadium silicide | intermetallic | superconductor, low-tc
+NbN | Niobium nitride | nitride | superconductor, low-tc
+MgB2 | Magnesium diboride | boride | superconductor, high-tc, magnet
+FeSe | Iron selenide | chalcogenide | superconductor, iron-based
+SrTiO3 | Strontium titanate | perovskite | superconductor, substrate
+MgO | Magnesium oxide | oxide | superconductor, substrate
+
+# --- Classic crystals
+NaCl | Sodium chloride (halite) | halide | salt, classic
+CaF2 | Fluorite | halide | classic, optics
+CaTiO3 | Perovskite | perovskite | classic
+Fe2O3 | Hematite | oxide | classic, pigment

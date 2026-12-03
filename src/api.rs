@@ -71,6 +71,32 @@ pub struct Molecule {
     pub sdf_3d: Option<String>,
 }
 
+/// Material without the (large) CIF, for lists.
+#[derive(Debug, Serialize, FromRow)]
+pub struct MaterialSummary {
+    pub id: String,
+    pub name: String,
+    pub formula: String,
+    pub family: Option<String>,
+    pub tags: Option<String>,
+    pub crystal_system: Option<String>,
+    pub space_group: Option<String>,
+    pub space_group_number: Option<i64>,
+    pub nsites: Option<i64>,
+    pub density: Option<f64>,
+    pub band_gap: Option<f64>,
+    pub energy_above_hull: Option<f64>,
+    pub source: String,
+}
+
+#[derive(Debug, Serialize, FromRow)]
+pub struct Material {
+    #[serde(flatten)]
+    #[sqlx(flatten)]
+    pub summary: MaterialSummary,
+    pub cif: String,
+}
+
 #[derive(Deserialize)]
 struct MoleculeParams {
     q: Option<String>,
@@ -94,6 +120,9 @@ pub fn router(pool: AnyPool) -> Router {
         .route("/api/molecules", get(molecules))
         .route("/api/molecules/facets", get(facets))
         .route("/api/molecules/{id}", get(molecule))
+        .route("/api/materials", get(materials))
+        .route("/api/materials/facets", get(material_facets))
+        .route("/api/materials/{id}", get(material))
         .layer(CorsLayer::permissive()) // dev: SvelteKit on :5173
         .with_state(pool)
 }
@@ -190,11 +219,11 @@ pub struct Facets {
     pub tags: Vec<(String, usize)>,
 }
 
-/// Family and tag counts for the filter chips, most common first.
-async fn facets(State(pool): State<AnyPool>) -> Result<Json<Facets>, ApiErr> {
+/// Family and tag counts for the filter chips, most common first. `table` is always a compile-time constant.
+async fn facet_counts(pool: &AnyPool, table: &'static str) -> Result<Facets, ApiErr> {
     use std::collections::BTreeMap;
-    let rows: Vec<(Option<String>, Option<String>)> = sqlx::query_as("SELECT family, tags FROM molecules")
-        .fetch_all(&pool)
+    let rows: Vec<(Option<String>, Option<String>)> = sqlx::query_as(&format!("SELECT family, tags FROM {table}"))
+        .fetch_all(pool)
         .await
         .map_err(internal)?;
     let (mut fam, mut tag) = (BTreeMap::<String, usize>::new(), BTreeMap::<String, usize>::new());
@@ -211,7 +240,53 @@ async fn facets(State(pool): State<AnyPool>) -> Result<Json<Facets>, ApiErr> {
         v.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
         v
     };
-    Ok(Json(Facets { families: sorted(fam), tags: sorted(tag) }))
+    Ok(Facets { families: sorted(fam), tags: sorted(tag) })
+}
+
+async fn facets(State(pool): State<AnyPool>) -> Result<Json<Facets>, ApiErr> {
+    facet_counts(&pool, "molecules").await.map(Json)
+}
+
+async fn material_facets(State(pool): State<AnyPool>) -> Result<Json<Facets>, ApiErr> {
+    facet_counts(&pool, "materials").await.map(Json)
+}
+
+const MATERIAL_COLS: &str = "id, name, formula, family, tags, crystal_system, space_group, space_group_number, nsites, density, band_gap, energy_above_hull, source";
+
+/// `?q=` matches name, formula or id; `?family=` / `?tag=` filter by taxonomy (same semantics as molecules).
+async fn materials(State(pool): State<AnyPool>, Query(p): Query<MoleculeParams>) -> Result<Json<Vec<MaterialSummary>>, ApiErr> {
+    let pat = p.q.filter(|q| !q.is_empty()).map(|q| format!("%{}%", q.to_lowercase()));
+    let family = p.family.filter(|f| !f.is_empty()).map(|f| f.to_lowercase());
+    let tag = p.tag.filter(|t| !t.is_empty()).map(|t| format!("%,{},%", t.to_lowercase()));
+    sqlx::query_as::<_, MaterialSummary>(&format!(
+        "SELECT {MATERIAL_COLS} FROM materials
+         WHERE ($1 IS NULL OR LOWER(name) LIKE $1 OR LOWER(formula) LIKE $1 OR LOWER(id) LIKE $1)
+           AND ($2 IS NULL OR LOWER(family) = $2)
+           AND ($3 IS NULL OR (',' || COALESCE(tags, '') || ',') LIKE $3)
+         ORDER BY name"
+    ))
+    .bind(pat)
+    .bind(family)
+    .bind(tag)
+    .fetch_all(&pool)
+    .await
+    .map(Json)
+    .map_err(internal)
+}
+
+/// `id` is a source id (mp-1234), a formula, or a name (case-insensitive).
+async fn material(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result<Json<Material>, ApiErr> {
+    sqlx::query_as::<_, Material>(&format!(
+        "SELECT {MATERIAL_COLS}, cif FROM materials
+         WHERE LOWER(id) = LOWER($1) OR LOWER(name) = LOWER($1) OR LOWER(formula) = LOWER($1)
+         ORDER BY energy_above_hull LIMIT 1"
+    ))
+    .bind(id)
+    .fetch_optional(&pool)
+    .await
+    .map_err(internal)?
+    .map(Json)
+    .ok_or((StatusCode::NOT_FOUND, "no such material".into()))
 }
 
 /// `id` is a PubChem CID or a name (case-insensitive).
