@@ -109,8 +109,8 @@ pub async fn import_cod(pool: &AnyPool, symbols_or_ids: &[String], max: usize) -
     Ok(n)
 }
 
-/// Build a P1 CIF from a Materials Project / pymatgen structure dict.
-pub fn mp_structure_to_cif(name: &str, s: &Value) -> anyhow::Result<String> {
+/// Build a P1 CIF from a Materials Project / pymatgen structure dict, exactly as given (primitive cell).
+fn mp_structure_to_cif_raw(name: &str, s: &Value) -> anyhow::Result<String> {
     let l = &s["lattice"];
     let f = |k: &str| l[k].as_f64().with_context(|| format!("lattice.{k}"));
     let mut out = format!(
@@ -129,6 +129,78 @@ pub fn mp_structure_to_cif(name: &str, s: &Value) -> anyhow::Result<String> {
         out.push_str(&format!("{el}{} {el} {:.6} {:.6} {:.6}\n", i + 1, abc[0], abc[1], abc[2]));
     }
     Ok(out)
+}
+
+const SYMBOLS: [&str; 118] = [
+    "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne", "Na", "Mg", "Al", "Si", "P", "S", "Cl", "Ar", "K", "Ca",
+    "Sc", "Ti", "V", "Cr", "Mn", "Fe", "Co", "Ni", "Cu", "Zn", "Ga", "Ge", "As", "Se", "Br", "Kr", "Rb", "Sr", "Y",
+    "Zr", "Nb", "Mo", "Tc", "Ru", "Rh", "Pd", "Ag", "Cd", "In", "Sn", "Sb", "Te", "I", "Xe", "Cs", "Ba", "La", "Ce",
+    "Pr", "Nd", "Pm", "Sm", "Eu", "Gd", "Tb", "Dy", "Ho", "Er", "Tm", "Yb", "Lu", "Hf", "Ta", "W", "Re", "Os", "Ir",
+    "Pt", "Au", "Hg", "Tl", "Pb", "Bi", "Po", "At", "Rn", "Fr", "Ra", "Ac", "Th", "Pa", "U", "Np", "Pu", "Am", "Cm",
+    "Bk", "Cf", "Es", "Fm", "Md", "No", "Lr", "Rf", "Db", "Sg", "Bh", "Hs", "Mt", "Ds", "Rg", "Cn", "Nh", "Fl", "Mc",
+    "Lv", "Ts", "Og",
+];
+
+/// Convert an MP structure (usually a *primitive* cell) into the standardized *conventional* cell using moyo's
+/// symmetry analysis, e.g. 2-atom zinc-blende GaAs -> the familiar 8-atom cubic cell. Returns (CIF, atom count).
+/// Disordered sites use their first species. Fails (callers fall back to the raw cell) on odd input.
+pub fn standardized_cif(name: &str, s: &Value) -> anyhow::Result<(String, usize)> {
+    use moyo::{MoyoDataset, base::{AngleTolerance, Cell, Lattice}, data::Setting};
+    let l = &s["lattice"];
+    let f = |k: &str| l[k].as_f64().with_context(|| format!("lattice.{k}"));
+    let (a, b, c) = (f("a")?, f("b")?, f("c")?);
+    let (al, be, ga) = (f("alpha")?.to_radians(), f("beta")?.to_radians(), f("gamma")?.to_radians());
+    // standard orientation: a along x, b in the xy plane
+    let cx = c * be.cos();
+    let cy = c * (al.cos() - be.cos() * ga.cos()) / ga.sin();
+    let cz = (c * c - cx * cx - cy * cy).max(0.0).sqrt();
+    let lattice = Lattice::from_basis([[a, 0.0, 0.0], [b * ga.cos(), b * ga.sin(), 0.0], [cx, cy, cz]]);
+
+    let (mut positions, mut numbers) = (Vec::new(), Vec::new());
+    for site in s["sites"].as_array().context("sites")? {
+        let el = site["species"][0]["element"].as_str().context("site element")?;
+        let z = SYMBOLS.iter().position(|x| *x == el).with_context(|| format!("unknown element {el}"))? as i32 + 1;
+        let abc: Vec<f64> = site["abc"].as_array().context("abc")?.iter().filter_map(Value::as_f64).collect();
+        if abc.len() != 3 {
+            bail!("bad abc");
+        }
+        positions.push(moyo::base::Position::new(abc[0], abc[1], abc[2]));
+        numbers.push(z);
+    }
+    let ds = MoyoDataset::new(&Cell::new(lattice, positions, numbers), 1e-2, AngleTolerance::Default, Setting::Standard, true)
+        .map_err(|e| anyhow::anyhow!("symmetry search failed: {e:?}"))?;
+    let std = &ds.std_cell;
+
+    let v = |i: usize| (std.lattice.basis[(0, i)], std.lattice.basis[(1, i)], std.lattice.basis[(2, i)]);
+    let len = |p: (f64, f64, f64)| (p.0 * p.0 + p.1 * p.1 + p.2 * p.2).sqrt();
+    let ang = |p: (f64, f64, f64), q: (f64, f64, f64)| {
+        ((p.0 * q.0 + p.1 * q.1 + p.2 * q.2) / (len(p) * len(q))).clamp(-1.0, 1.0).acos().to_degrees()
+    };
+    let (va, vb, vc) = (v(0), v(1), v(2));
+    let mut out = format!(
+        "data_{name}\n_symmetry_space_group_name_H-M 'P 1'\n_symmetry_Int_Tables_number 1\n\
+         _cell_length_a {:.5}\n_cell_length_b {:.5}\n_cell_length_c {:.5}\n\
+         _cell_angle_alpha {:.4}\n_cell_angle_beta {:.4}\n_cell_angle_gamma {:.4}\n\
+         loop_\n_atom_site_label\n_atom_site_type_symbol\n_atom_site_fract_x\n_atom_site_fract_y\n_atom_site_fract_z\n",
+        len(va), len(vb), len(vc), ang(vb, vc), ang(va, vc), ang(va, vb)
+    );
+    for (i, (pos, z)) in std.positions.iter().zip(&std.numbers).enumerate() {
+        let el = SYMBOLS.get((*z - 1) as usize).context("atomic number")?;
+        let w = |x: f64| { let r = x.rem_euclid(1.0); if r > 1.0 - 1e-6 { 0.0 } else { r } };
+        out.push_str(&format!("{el}{} {el} {:.6} {:.6} {:.6}\n", i + 1, w(pos.x), w(pos.y), w(pos.z)));
+    }
+    Ok((out, std.positions.len()))
+}
+
+/// Preferred converter: standardized conventional cell, falling back to the raw cell if symmetry analysis fails.
+pub fn mp_structure_to_cif(name: &str, s: &Value) -> anyhow::Result<String> {
+    match standardized_cif(name, s) {
+        Ok((cif, _)) => Ok(cif),
+        Err(e) => {
+            eprintln!("note: {name}: using raw cell ({e:#})");
+            mp_structure_to_cif_raw(name, s)
+        }
+    }
 }
 
 /// Materials Project: lowest-energy-above-hull single-element polymorphs per symbol. Needs `MP_API_KEY`.
@@ -175,8 +247,8 @@ mod tests {
                       {"species": [{"element": "Fe", "occu": 1}], "abc": [0.5, 0.5, 0.5]}]
         });
         let cif = mp_structure_to_cif("mp-13", &s).unwrap();
-        assert!(cif.contains("_cell_length_a 2.83"));
-        assert!(cif.contains("Fe2 Fe 0.500000 0.500000 0.500000"));
+        assert!(cif.contains("_cell_length_a 2.83"), "{cif}");
+        assert!(cif.contains("Fe2 Fe 0.500000 0.500000 0.500000"), "{cif}");
     }
 
     #[test]
@@ -461,13 +533,20 @@ pub struct MaterialRow {
 /// Convert one Materials Project `materials/summary` document into a row (structure becomes a P1 CIF).
 pub fn parse_mp_material(d: &Value) -> anyhow::Result<MaterialRow> {
     let id = d["material_id"].as_str().context("material_id")?.to_string();
+    let (cif, nsites) = match standardized_cif(&id, &d["structure"]) {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("note: {id}: using raw cell ({e:#})");
+            (mp_structure_to_cif_raw(&id, &d["structure"])?, d["nsites"].as_u64().unwrap_or(0) as usize)
+        }
+    };
     Ok(MaterialRow {
-        cif: mp_structure_to_cif(&id, &d["structure"])?,
+        cif,
         formula: d["formula_pretty"].as_str().context("formula_pretty")?.to_string(),
         crystal_system: d["symmetry"]["crystal_system"].as_str().map(String::from),
         space_group: d["symmetry"]["symbol"].as_str().map(String::from),
         space_group_number: d["symmetry"]["number"].as_i64(),
-        nsites: d["nsites"].as_i64(),
+        nsites: Some(nsites as i64),
         density: d["density"].as_f64(),
         band_gap: d["band_gap"].as_f64(),
         energy_above_hull: d["energy_above_hull"].as_f64(),
@@ -585,6 +664,11 @@ mod material_tests {
         let r = parse_mp_material(&d).unwrap();
         assert_eq!((r.id.as_str(), r.formula.as_str(), r.space_group.as_deref()), ("mp-2534", "GaAs", Some("F-43m")));
         assert_eq!(r.space_group_number, Some(216));
-        assert!(r.cif.contains("As2 As 0.250000 0.250000 0.250000"));
+        // the 2-atom primitive fcc cell (a_prim = 4.0, 60 deg) becomes the 8-atom cubic cell, a = 4*sqrt(2)
+        assert_eq!(r.nsites, Some(8));
+        assert!(r.cif.contains("_cell_length_a 5.65685"), "{}", r.cif);
+        assert!(r.cif.contains("_cell_angle_alpha 90.0000"), "{}", r.cif);
+        assert_eq!(r.cif.lines().filter(|l| l.starts_with("Ga")).count(), 4);
+        assert_eq!(r.cif.lines().filter(|l| l.starts_with("As")).count(), 4);
     }
 }
