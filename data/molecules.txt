@@ -28,7 +28,6 @@ carbon monoxide | inorganic | gas
 sulfuric acid | inorganic | acid, semiconductor, cleaning
 nitric acid | inorganic | acid
 hydrochloric acid | inorganic | acid, semiconductor, cleaning
-sodium chloride | inorganic | salt
 caffeine | alkaloid | drug, stimulant
 aspirin | carboxylic acid | drug, aromatic
 ibuprofen | carboxylic acid | drug, aromatic
@@ -128,36 +127,16 @@ propylene glycol methyl ether acetate | ester | semiconductor, photoresist, solv
 ethyl lactate | ester | semiconductor, photoresist, solvent
 cyclohexanone | ketone | semiconductor, photoresist, solvent
 
-# Materials
-silicon dioxide | oxide | semiconductor, dielectric
-silicon nitride | nitride | semiconductor, dielectric
-aluminum oxide | oxide | semiconductor, dielectric
-hafnium dioxide | oxide | semiconductor, dielectric
-titanium nitride | nitride | semiconductor, barrier
-silicon carbide | carbide | semiconductor, power
-gallium arsenide | compound semiconductor | semiconductor, toxic
-gallium nitride | compound semiconductor | semiconductor, power, led
-indium phosphide | compound semiconductor | semiconductor, photonics
-
 # --- Superconductors --------------------------------------------------------------
 # Tags: superconductor (all of these) plus: high-tc, low-tc (needs liquid helium), magnet (wire for MRI magnets),
 # iron-based, organic, cryogen, substrate.
 
-# TODO (needs crystal data, not PubChem molecules; PubChem has no usable record, or a wrong one, for these):
-#   YBa2Cu3O7 (YBCO), Bi2Sr2CaCu2O8 (BSCCO), La2-xBaxCuO4, HgBa2Ca2Cu3O8, Tl-based cuprates, NbTi, Nb3Sn.
-#   These belong in a future "Materials" section backed by Materials Project / COD structures.
-
-# Conventional / low-temperature
-trivanadium silicide | intermetallic | superconductor, low-tc
-niobium nitride | nitride | superconductor, low-tc
+# Solid-state superconductors (cuprates, Nb3Sn, MgB2, ...) and semiconductor crystals (GaAs, SiC, ...) live in
+# data/materials.txt, since they are crystals rather than molecules.
 
 # Other families
-magnesium diboride | boride | superconductor, high-tc, magnet
-iron selenide | chalcogenide | superconductor, iron-based
 buckminsterfullerene | fullerene | superconductor, organic
 bis(ethylenedithio)tetrathiafulvalene | organosulfur | superconductor, organic
 
-# Substrates for thin-film growth and cryogens
-strontium titanate | oxide | superconductor, substrate
-magnesium oxide | oxide | superconductor, substrate
+# Cryogens
 helium | elemental | superconductor, cryogen, gas
