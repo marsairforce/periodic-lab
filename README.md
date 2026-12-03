@@ -40,7 +40,7 @@ for a big `--all` run, stop the API first to avoid lock contention).
     cargo run -- import-mp --all
 
     # Molecules from PubChem (name, SMILES, 3D conformer): no key needed. Seeds ~36 common molecules
-    # from data/molecules.txt. Each line is `name | family | tag, tag`; edit the file to add your own.
+    # from data/molecules.txt (common molecules plus semiconductor-manufacturing and superconductor compounds). Each line is `name | family | tag, tag`; edit the file to add your own.
     # Re-running is safe and also refreshes the labels.
     cargo run -- import-molecules --seed
 

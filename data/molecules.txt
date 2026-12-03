@@ -2,9 +2,9 @@
 # Format: <PubChem name or CID> | <family> | <tag, tag, ...>   (family and tags optional)
 # family = one chemical class; tags = uses / roles (lowercase, no spaces inside a tag).
 
-water | inorganic | solvent
-hydrogen peroxide | inorganic | oxidizer
-ammonia | inorganic | gas
+water | inorganic | solvent, semiconductor, cleaning
+hydrogen peroxide | inorganic | oxidizer, semiconductor, cleaning
+ammonia | inorganic | gas, semiconductor, precursor
 methane | alkane | fuel, gas
 ethane | alkane | gas
 ethylene | alkene | gas, feedstock
@@ -15,7 +15,7 @@ benzene | aromatic | solvent
 toluene | aromatic | solvent
 ethanol | alcohol | solvent, fuel
 methanol | alcohol | solvent, fuel
-acetone | ketone | solvent
+acetone | ketone | solvent, semiconductor, cleaning
 acetic acid | carboxylic acid | food
 formic acid | carboxylic acid
 glycerol | alcohol | biomolecule
@@ -25,9 +25,9 @@ sucrose | carbohydrate | biomolecule, sugar
 urea | amide | biomolecule
 carbon dioxide | inorganic | gas
 carbon monoxide | inorganic | gas
-sulfuric acid | inorganic | acid
+sulfuric acid | inorganic | acid, semiconductor, cleaning
 nitric acid | inorganic | acid
-hydrochloric acid | inorganic | acid
+hydrochloric acid | inorganic | acid, semiconductor, cleaning
 sodium chloride | inorganic | salt
 caffeine | alkaloid | drug, stimulant
 aspirin | carboxylic acid | drug, aromatic
@@ -66,3 +66,98 @@ oleic acid | carboxylic acid | biomolecule, lipid
 ascorbic acid | lactone | vitamin, biomolecule
 morphine | alkaloid | drug
 testosterone | steroid | hormone, biomolecule
+
+# --- Semiconductor manufacturing -------------------------------------------------
+# Tags: semiconductor (all of these) plus the process role: deposition, precursor, etchant,
+# dopant, cleaning, photoresist, dielectric. Safety tags: toxic, pyrophoric, corrosive.
+
+# Silicon sources
+silane | hydride | semiconductor, deposition, precursor, gas, pyrophoric, toxic
+disilane | hydride | semiconductor, deposition, precursor, gas, pyrophoric
+dichlorosilane | halide | semiconductor, deposition, precursor, gas, toxic
+trichlorosilane | halide | semiconductor, precursor, corrosive, toxic
+silicon tetrachloride | halide | semiconductor, precursor, corrosive
+tetraethyl orthosilicate | organosilicon | semiconductor, deposition, precursor, dielectric
+hexamethyldisilazane | organosilicon | semiconductor, photoresist, precursor
+germane | hydride | semiconductor, deposition, precursor, gas, toxic, pyrophoric
+
+# Dopants
+phosphine | hydride | semiconductor, dopant, gas, toxic, pyrophoric
+arsine | hydride | semiconductor, dopant, gas, toxic
+diborane | hydride | semiconductor, dopant, gas, toxic, pyrophoric
+boron trifluoride | halide | semiconductor, dopant, gas, toxic, corrosive
+boron trichloride | halide | semiconductor, etchant, dopant, gas, toxic, corrosive
+
+# Metal precursors (CVD / ALD)
+trimethylaluminum | organometallic | semiconductor, deposition, precursor, pyrophoric
+trimethylgallium | organometallic | semiconductor, deposition, precursor, pyrophoric
+trimethylindium | organometallic | semiconductor, deposition, precursor, pyrophoric
+diethylzinc | organometallic | semiconductor, deposition, precursor, pyrophoric
+dimethylzinc | organometallic | semiconductor, deposition, precursor, pyrophoric
+tetrakis(dimethylamido)titanium | organometallic | semiconductor, deposition, precursor
+titanium tetrachloride | halide | semiconductor, deposition, precursor, corrosive
+hafnium tetrachloride | halide | semiconductor, deposition, precursor
+tungsten hexafluoride | halide | semiconductor, deposition, precursor, gas, toxic, corrosive
+
+# Etch and chamber-clean gases
+carbon tetrafluoride | fluorocarbon | semiconductor, etchant, gas
+trifluoromethane | fluorocarbon | semiconductor, etchant, gas
+octafluorocyclobutane | fluorocarbon | semiconductor, etchant, gas
+sulfur hexafluoride | halide | semiconductor, etchant, gas
+nitrogen trifluoride | halide | semiconductor, etchant, cleaning, gas, toxic
+chlorine | elemental | semiconductor, etchant, gas, toxic, corrosive
+hydrogen bromide | halide | semiconductor, etchant, gas, toxic, corrosive
+
+# Bulk and carrier gases
+hydrogen | elemental | semiconductor, gas, carrier
+nitrogen | elemental | semiconductor, gas, carrier, cryogen
+oxygen | elemental | semiconductor, gas, oxidizer
+ozone | elemental | semiconductor, gas, oxidizer, cleaning
+
+# Wet etch, clean and strip
+hydrogen fluoride | halide | semiconductor, etchant, cleaning, toxic, corrosive
+ammonium fluoride | salt | semiconductor, etchant
+ammonium hydroxide | base | semiconductor, cleaning, corrosive
+phosphoric acid | inorganic | semiconductor, etchant, acid
+tetramethylammonium hydroxide | base | semiconductor, photoresist, etchant, corrosive, toxic
+2-propanol | alcohol | semiconductor, cleaning, solvent
+N-methyl-2-pyrrolidone | amide | semiconductor, cleaning, solvent
+
+# Photolithography
+propylene glycol methyl ether acetate | ester | semiconductor, photoresist, solvent
+ethyl lactate | ester | semiconductor, photoresist, solvent
+cyclohexanone | ketone | semiconductor, photoresist, solvent
+
+# Materials
+silicon dioxide | oxide | semiconductor, dielectric
+silicon nitride | nitride | semiconductor, dielectric
+aluminum oxide | oxide | semiconductor, dielectric
+hafnium dioxide | oxide | semiconductor, dielectric
+titanium nitride | nitride | semiconductor, barrier
+silicon carbide | carbide | semiconductor, power
+gallium arsenide | compound semiconductor | semiconductor, toxic
+gallium nitride | compound semiconductor | semiconductor, power, led
+indium phosphide | compound semiconductor | semiconductor, photonics
+
+# --- Superconductors --------------------------------------------------------------
+# Tags: superconductor (all of these) plus: high-tc, low-tc (needs liquid helium), magnet (wire for MRI magnets),
+# iron-based, organic, cryogen, substrate.
+
+# TODO (needs crystal data, not PubChem molecules; PubChem has no usable record, or a wrong one, for these):
+#   YBa2Cu3O7 (YBCO), Bi2Sr2CaCu2O8 (BSCCO), La2-xBaxCuO4, HgBa2Ca2Cu3O8, Tl-based cuprates, NbTi, Nb3Sn.
+#   These belong in a future "Materials" section backed by Materials Project / COD structures.
+
+# Conventional / low-temperature
+trivanadium silicide | intermetallic | superconductor, low-tc
+niobium nitride | nitride | superconductor, low-tc
+
+# Other families
+magnesium diboride | boride | superconductor, high-tc, magnet
+iron selenide | chalcogenide | superconductor, iron-based
+buckminsterfullerene | fullerene | superconductor, organic
+bis(ethylenedithio)tetrathiafulvalene | organosulfur | superconductor, organic
+
+# Substrates for thin-film growth and cryogens
+strontium titanate | oxide | superconductor, substrate
+magnesium oxide | oxide | superconductor, substrate
+helium | elemental | superconductor, cryogen, gas
