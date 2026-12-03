@@ -28,6 +28,14 @@
 <section class="card">
 	<h1>{m.name}</h1>
 	<p class="formula"><Formula formula={m.formula} /> <span class="w">{m.molecular_weight ?? '—'} g/mol</span></p>
+	{#if m.family || m.tags}
+		<div class="badges">
+			{#if m.family}<a class="badge fam" title="Family" href="/molecules?family={encodeURIComponent(m.family)}">{m.family}</a>{/if}
+			{#each (m.tags ?? '').split(',').filter(Boolean) as t}
+				<a class="badge tag" title="Tag" href="/molecules?tag={encodeURIComponent(t)}">{t}</a>
+			{/each}
+		</div>
+	{/if}
 	<div class="smiles">
 		<code>{m.smiles}</code>
 		<button onclick={() => copy(m.smiles)}>{copied ? 'Copied ✓' : 'Copy SMILES'}</button>
@@ -67,6 +75,14 @@
 	h1 { text-transform: capitalize; }
 	.formula { font-size: 1.4rem; color: var(--accent); margin: 0 0 0.6rem; }
 	.w { color: var(--muted); font-size: 0.95rem; margin-left: 0.6rem; }
+	.badges { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.7rem; }
+	.badge { text-decoration: none; color: var(--text); background: var(--surface-2); border: 1px solid var(--border);
+		border-radius: 999px; padding: 0.1rem 0.65rem; font-size: 0.85rem; text-transform: capitalize; }
+	.badge.fam { border-radius: 6px; border-left: 3px solid var(--accent); }
+	.badge.tag { border-color: color-mix(in srgb, var(--tag) 45%, var(--border)); }
+	.badge.tag::before { content: '#'; color: var(--tag); margin-right: 0.15rem; }
+	.badge.fam:hover { border-color: var(--accent); }
+	.badge.tag:hover { border-color: var(--tag); }
 	.smiles { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
 	code { background: var(--surface-2); padding: 0.25rem 0.5rem; border-radius: 6px; word-break: break-all; }
 	.smiles button { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.25rem 0.6rem; cursor: pointer; }

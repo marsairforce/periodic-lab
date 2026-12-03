@@ -8,6 +8,7 @@
 	--text: #e6edf3;
 	--muted: #8b98a9;
 	--accent: #58a6ff;
+	--tag: #3fb9a0;
 	--electron: #ff7b72;
 }
 [data-theme='light'] {
@@ -19,6 +20,7 @@
 	--text: #1f2328;
 	--muted: #59636e;
 	--accent: #0969da;
+	--tag: #1a7f64;
 	--electron: #cf222e;
 }
 * { box-sizing: border-box; }

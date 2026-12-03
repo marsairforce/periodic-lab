@@ -278,7 +278,13 @@ mod nist_tests {
 
 /// Fetch one compound (by name or numeric CID) from PubChem PUG REST and upsert it with its 3D SDF.
 /// Returns Ok(false) if PubChem doesn't know it. 
-pub async fn import_molecule(pool: &AnyPool, http: &reqwest::Client, query: &str) -> anyhow::Result<bool> {
+pub async fn import_molecule(
+    pool: &AnyPool,
+    http: &reqwest::Client,
+    query: &str,
+    family: Option<&str>,
+    tags: Option<&str>,
+) -> anyhow::Result<bool> {
     const BASE: &str = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound";
     let ns = if query.chars().all(|c| c.is_ascii_digit()) { "cid" } else { "name" };
     let props = reqwest::Url::parse(&format!(
@@ -305,10 +311,11 @@ pub async fn import_molecule(pool: &AnyPool, http: &reqwest::Client, query: &str
     // keep the user's own wording when they searched by name, else PubChem's title
     let name = if ns == "name" { query.to_string() } else { s("Title").unwrap_or_else(|| cid.to_string()) };
     sqlx::query(
-        "INSERT INTO molecules (cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, sdf_3d)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+        "INSERT INTO molecules (cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, sdf_3d, family, tags)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
          ON CONFLICT (cid) DO UPDATE SET name=excluded.name, iupac_name=excluded.iupac_name, formula=excluded.formula,
-            molecular_weight=excluded.molecular_weight, smiles=excluded.smiles, inchikey=excluded.inchikey, sdf_3d=excluded.sdf_3d",
+            molecular_weight=excluded.molecular_weight, smiles=excluded.smiles, inchikey=excluded.inchikey, sdf_3d=excluded.sdf_3d,
+            family=COALESCE(excluded.family, molecules.family), tags=COALESCE(excluded.tags, molecules.tags)",
     )
     .bind(cid)
     .bind(name)
@@ -318,6 +325,8 @@ pub async fn import_molecule(pool: &AnyPool, http: &reqwest::Client, query: &str
     .bind(s("SMILES").context("smiles")?)
     .bind(s("InChIKey"))
     .bind(sdf)
+    .bind(family)
+    .bind(tags)
     .execute(pool)
     .await?;
     Ok(true)
@@ -332,26 +341,50 @@ fn urlencode(s: &str) -> String {
         .collect()
 }
 
+/// One seed-file line: `name | family | tag, tag`. Family and tags are optional.
+#[derive(Debug, PartialEq)]
+pub struct SeedEntry {
+    pub query: String,
+    pub family: Option<String>,
+    pub tags: Option<String>,
+}
+
+pub fn parse_seed_line(line: &str) -> Option<SeedEntry> {
+    let line = line.trim();
+    if line.is_empty() || line.starts_with('#') {
+        return None;
+    }
+    let mut parts = line.split('|').map(str::trim);
+    let query = parts.next()?.to_string();
+    let family = parts.next().filter(|s| !s.is_empty()).map(str::to_lowercase);
+    // normalise "Gas, Fuel" -> "gas,fuel"
+    let tags = parts
+        .next()
+        .map(|s| s.split(',').map(|t| t.trim().to_lowercase()).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(","))
+        .filter(|s| !s.is_empty());
+    Some(SeedEntry { query, family, tags })
+}
+
 /// Import molecules by name/CID, or `--seed` for every entry in `seed_file`. Per-item failures are reported, not fatal.
+/// Ad-hoc imports carry no labels and never erase existing ones.
 pub async fn import_molecules(pool: &AnyPool, args: &[String], seed_file: &str) -> anyhow::Result<usize> {
-    let queries: Vec<String> = if args.first().map(String::as_str) == Some("--seed") {
+    let entries: Vec<SeedEntry> = if args.first().map(String::as_str) == Some("--seed") {
         std::fs::read_to_string(seed_file)
             .with_context(|| format!("reading {seed_file}"))?
             .lines()
-            .map(str::trim)
-            .filter(|l| !l.is_empty() && !l.starts_with('#'))
-            .map(String::from)
+            .filter_map(parse_seed_line)
             .collect()
     } else {
-        args.to_vec()
+        args.iter().map(|q| SeedEntry { query: q.clone(), family: None, tags: None }).collect()
     };
     let http = client()?;
     let mut n = 0;
-    for (i, q) in queries.iter().enumerate() {
-        match import_molecule(pool, &http, q).await {
-            Ok(true) => { n += 1; println!("[{}/{}] {q}: ok", i + 1, queries.len()); }
-            Ok(false) => eprintln!("[{}/{}] {q}: not found in PubChem", i + 1, queries.len()),
-            Err(e) => eprintln!("[{}/{}] {q}: FAILED: {e:#}", i + 1, queries.len()),
+    for (i, e) in entries.iter().enumerate() {
+        let q = &e.query;
+        match import_molecule(pool, &http, q, e.family.as_deref(), e.tags.as_deref()).await {
+            Ok(true) => { n += 1; println!("[{}/{}] {q}: ok", i + 1, entries.len()); }
+            Ok(false) => eprintln!("[{}/{}] {q}: not found in PubChem", i + 1, entries.len()),
+            Err(e) => eprintln!("[{}/{}] {q}: FAILED: {e:#}", i + 1, entries.len()),
         }
         tokio::time::sleep(Duration::from_millis(250)).await; // PubChem asks for <= 5 requests/second
     }
@@ -360,11 +393,23 @@ pub async fn import_molecules(pool: &AnyPool, args: &[String], seed_file: &str) 
 
 #[cfg(test)]
 mod molecule_tests {
-    use super::urlencode;
+    use super::{SeedEntry, parse_seed_line, urlencode};
     #[test]
     fn encodes_names() {
         assert_eq!(urlencode("acetic acid"), "acetic%20acid");
         assert_eq!(urlencode("2-propanol"), "2-propanol");
         assert_eq!(urlencode("a/b?c"), "a%2Fb%3Fc");
+    }
+
+    #[test]
+    fn parses_seed_lines() {
+        assert_eq!(parse_seed_line("# comment"), None);
+        assert_eq!(parse_seed_line("  "), None);
+        assert_eq!(
+            parse_seed_line("acetic acid | Carboxylic Acid | Food, Acid"),
+            Some(SeedEntry { query: "acetic acid".into(), family: Some("carboxylic acid".into()), tags: Some("food,acid".into()) })
+        );
+        assert_eq!(parse_seed_line("water"), Some(SeedEntry { query: "water".into(), family: None, tags: None }));
+        assert_eq!(parse_seed_line("heptane | alkane |"), Some(SeedEntry { query: "heptane".into(), family: Some("alkane".into()), tags: None }));
     }
 }

@@ -40,13 +40,17 @@ for a big `--all` run, stop the API first to avoid lock contention).
     cargo run -- import-mp --all
 
     # Molecules from PubChem (name, SMILES, 3D conformer): no key needed. Seeds ~36 common molecules
-    # from data/molecules.txt (one name or CID per line; edit the file to add your own).
+    # from data/molecules.txt. Each line is `name | family | tag, tag`; edit the file to add your own.
+    # Re-running is safe and also refreshes the labels.
     cargo run -- import-molecules --seed
 
     # Optional, second crystal source. COD's server is often slow or down; retries are built in.
     cargo run -- import-cod --all
 
 Molecules can also be added one at a time by name or PubChem CID: `cargo run -- import-molecules "acetic acid" 2244`.
+Ad-hoc imports have no family or tags and never erase existing labels; add a line to `data/molecules.txt` to classify them.
+
+**Molecule taxonomy:** `family` is one chemical class per molecule (alkane, alcohol, amino acid, ...); `tags` are uses or roles (drug, solvent, fuel, ...). Both come from the seed file, lowercase, and drive the filter chips on `/molecules`.
 
 You can also import specific elements: `cargo run -- import-spectra H Fe`, `cargo run -- import-mp Si C`,
 or COD entries by id: `cargo run -- import-cod 9008536`.
@@ -68,12 +72,13 @@ Notes:
 | `GET /api/elements/{Z\|symbol}` | one element |
 | `GET /api/elements/{Z\|symbol}/crystals` | CIF structures (source, space group) |
 | `GET /api/elements/{Z\|symbol}/spectrum` | emission lines (wavelength nm, intensity) |
-| `GET /api/molecules[?q=]` | molecules; `q` matches name, formula or SMILES |
+| `GET /api/molecules[?q=&family=&tag=]` | molecules; `q` matches name, formula or SMILES; filters combine |
+| `GET /api/molecules/facets` | family and tag counts for the filter chips |
 | `GET /api/molecules/{CID\|name}` | one molecule, including its 3D SDF |
 
 ## Pages
 - `/` periodic table, `/element/{symbol}` element card (overview, orbitals, spectrum, crystal; ←/→ keys step through elements)
-- `/molecules` searchable molecule gallery, `/molecules/{CID|name}` with 2D (SmilesDrawer), 3D (3Dmol.js) and details tabs
+- `/molecules` searchable molecule gallery with family/tag filter chips and grouping by family, `/molecules/{CID|name}` with 2D (SmilesDrawer), 3D (3Dmol.js) and details tabs
 - `/molecules/draw` type a SMILES string and see its 2D structure live
 
 ## Data sources

@@ -1,37 +1,68 @@
-# Seed list for `cargo run -- import-molecules --seed`. One PubChem name or CID per line.
-water
-hydrogen peroxide
-ammonia
-methane
-ethane
-ethylene
-acetylene
-propane
-butane
-benzene
-toluene
-ethanol
-methanol
-acetone
-acetic acid
-formic acid
-glycerol
-glucose
-fructose
-sucrose
-urea
-carbon dioxide
-carbon monoxide
-sulfuric acid
-nitric acid
-hydrochloric acid
-sodium chloride
-caffeine
-aspirin
-ibuprofen
-acetaminophen
-nicotine
-dopamine
-serotonin
-adenine
-cholesterol
+# Seed list for `cargo run -- import-molecules --seed`.
+# Format: <PubChem name or CID> | <family> | <tag, tag, ...>   (family and tags optional)
+# family = one chemical class; tags = uses / roles (lowercase, no spaces inside a tag).
+
+water | inorganic | solvent
+hydrogen peroxide | inorganic | oxidizer
+ammonia | inorganic | gas
+methane | alkane | fuel, gas
+ethane | alkane | gas
+ethylene | alkene | gas, feedstock
+acetylene | alkyne | fuel, gas
+propane | alkane | fuel, gas
+butane | alkane | fuel, gas
+benzene | aromatic | solvent
+toluene | aromatic | solvent
+ethanol | alcohol | solvent, fuel
+methanol | alcohol | solvent, fuel
+acetone | ketone | solvent
+acetic acid | carboxylic acid | food
+formic acid | carboxylic acid
+glycerol | alcohol | biomolecule
+glucose | carbohydrate | biomolecule, sugar
+fructose | carbohydrate | biomolecule, sugar
+sucrose | carbohydrate | biomolecule, sugar
+urea | amide | biomolecule
+carbon dioxide | inorganic | gas
+carbon monoxide | inorganic | gas
+sulfuric acid | inorganic | acid
+nitric acid | inorganic | acid
+hydrochloric acid | inorganic | acid
+sodium chloride | inorganic | salt
+caffeine | alkaloid | drug, stimulant
+aspirin | carboxylic acid | drug, aromatic
+ibuprofen | carboxylic acid | drug, aromatic
+acetaminophen | amide | drug, aromatic
+nicotine | alkaloid | stimulant
+dopamine | amine | neurotransmitter, biomolecule, aromatic
+serotonin | amine | neurotransmitter, biomolecule, aromatic
+adenine | heterocycle | biomolecule, nucleobase
+cholesterol | steroid | biomolecule, lipid
+pentane | alkane | fuel, solvent
+hexane | alkane | fuel, solvent
+heptane | alkane | fuel, solvent
+octane | alkane | fuel
+nonane | alkane | fuel
+decane | alkane | fuel
+cyclohexane | cycloalkane | solvent
+isobutane | alkane | fuel, gas
+isooctane | alkane | fuel
+acetaldehyde | aldehyde
+formaldehyde | aldehyde
+diethyl ether | ether | solvent
+acetonitrile | nitrile | solvent
+chloroform | haloalkane | solvent
+ethylene glycol | alcohol | solvent
+phenol | aromatic
+aniline | amine | aromatic
+styrene | aromatic | monomer
+naphthalene | aromatic
+pyridine | heterocycle | solvent, aromatic
+glycine | amino acid | biomolecule
+alanine | amino acid | biomolecule
+lactic acid | carboxylic acid | biomolecule
+citric acid | carboxylic acid | biomolecule, food
+oleic acid | carboxylic acid | biomolecule, lipid
+ascorbic acid | lactone | vitamin, biomolecule
+morphine | alkaloid | drug
+testosterone | steroid | hormone, biomolecule

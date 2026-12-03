@@ -6,10 +6,29 @@ export interface MoleculeSummary {
 	molecular_weight: number | null;
 	smiles: string;
 	inchikey: string | null;
+	family: string | null;
+	tags: string | null;
+}
+
+export interface Facets {
+	families: [string, number][];
+	tags: [string, number][];
 }
 
 export const load = async ({ fetch, url }) => {
 	const q = url.searchParams.get('q') ?? '';
-	const res = await fetch(`/api/molecules${q ? `?q=${encodeURIComponent(q)}` : ''}`);
-	return { q, molecules: (res.ok ? await res.json() : []) as MoleculeSummary[] };
+	const family = url.searchParams.get('family') ?? '';
+	const tag = url.searchParams.get('tag') ?? '';
+	const qs = new URLSearchParams();
+	if (q) qs.set('q', q);
+	if (family) qs.set('family', family);
+	if (tag) qs.set('tag', tag);
+	const [res, fres] = await Promise.all([fetch(`/api/molecules?${qs}`), fetch('/api/molecules/facets')]);
+	return {
+		q,
+		family,
+		tag,
+		molecules: (res.ok ? await res.json() : []) as MoleculeSummary[],
+		facets: (fres.ok ? await fres.json() : { families: [], tags: [] }) as Facets
+	};
 };
