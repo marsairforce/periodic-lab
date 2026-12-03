@@ -1,0 +1,108 @@
+use axum::{
+    Json, Router,
+    extract::{Path, Query, State},
+    http::StatusCode,
+    routing::get,
+};
+use serde::{Deserialize, Serialize};
+use sqlx::{AnyPool, FromRow};
+use tower_http::cors::CorsLayer;
+
+#[derive(Debug, Serialize, FromRow)]
+pub struct Element {
+    pub atomic_number: i64,
+    pub symbol: String,
+    pub name: String,
+    pub atomic_mass: Option<f64>,
+    pub category: Option<String>,
+    pub period: i64,
+    pub group_num: Option<i64>,
+    pub block: Option<String>,
+    pub standard_state: Option<String>,
+    pub electron_configuration: Option<String>,
+    pub electronegativity: Option<f64>,
+    pub atomic_radius: Option<f64>,
+    pub ionization_energy: Option<f64>,
+    pub electron_affinity: Option<f64>,
+    pub oxidation_states: Option<String>,
+    pub density: Option<f64>,
+    pub melting_point: Option<f64>,
+    pub boiling_point: Option<f64>,
+    pub year_discovered: Option<String>,
+    pub cpk_hex: Option<String>,
+    pub summary: Option<String>,
+    pub image_url: Option<String>,
+}
+
+#[derive(Debug, Serialize, FromRow)]
+pub struct Crystal {
+    pub symbol: String,
+    pub label: String,
+    pub cif: String,
+    pub source: Option<String>,
+    pub space_group: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct ListParams {
+    category: Option<String>,
+    block: Option<String>,
+}
+
+pub fn router(pool: AnyPool) -> Router {
+    Router::new()
+        .route("/api/health", get(|| async { "ok" }))
+        .route("/api/elements", get(list))
+        .route("/api/elements/{id}", get(one))
+        .route("/api/elements/{id}/crystals", get(crystals))
+        .layer(CorsLayer::permissive()) // dev: SvelteKit on :5173
+        .with_state(pool)
+}
+
+type ApiErr = (StatusCode, String);
+fn internal(e: sqlx::Error) -> ApiErr {
+    (StatusCode::INTERNAL_SERVER_ERROR, e.to_string())
+}
+
+async fn list(State(pool): State<AnyPool>, Query(p): Query<ListParams>) -> Result<Json<Vec<Element>>, ApiErr> {
+    let rows = sqlx::query_as::<_, Element>(
+        "SELECT * FROM elements
+         WHERE ($1 IS NULL OR category = $1) AND ($2 IS NULL OR block = $2)
+         ORDER BY atomic_number",
+    )
+    .bind(p.category)
+    .bind(p.block)
+    .fetch_all(&pool)
+    .await
+    .map_err(internal)?;
+    Ok(Json(rows))
+}
+
+/// `id` is an atomic number or a symbol (case-insensitive).
+async fn one(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result<Json<Element>, ApiErr> {
+    let z: i64 = id.parse().unwrap_or(-1);
+    sqlx::query_as::<_, Element>("SELECT * FROM elements WHERE atomic_number = $1 OR LOWER(symbol) = LOWER($2)")
+        .bind(z)
+        .bind(id)
+        .fetch_optional(&pool)
+        .await
+        .map_err(internal)?
+        .map(Json)
+        .ok_or((StatusCode::NOT_FOUND, "no such element".into()))
+}
+
+async fn crystals(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result<Json<Vec<Crystal>>, ApiErr> {
+    let z: i64 = id.parse().unwrap_or(-1);
+    sqlx::query_as::<_, Crystal>(
+        "SELECT c.symbol, c.label, c.cif, c.source, c.space_group FROM crystal_structures c
+         JOIN elements e ON e.symbol = c.symbol
+         WHERE e.atomic_number = $1 OR LOWER(e.symbol) = LOWER($2)
+         ORDER BY c.label",
+    )
+    .bind(z)
+    .bind(id)
+    .fetch_all(&pool)
+    .await
+    .map(Json)
+    .map_err(internal)
+}

@@ -1,0 +1,81 @@
+mod api;
+mod db;
+mod import;
+mod sources;
+
+use std::env;
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    dotenvy::dotenv().ok();
+    let url = env::var("DATABASE_URL").unwrap_or_else(|_| "sqlite://periodic-lab.db?mode=rwc".into());
+    let pool = db::connect(&url).await?;
+
+    let args: Vec<String> = env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        // periodic-lab import <path.csv>  — upsert a PubChem periodic-table CSV
+        Some("import") => {
+            let path = args.get(1).ok_or_else(|| anyhow::anyhow!("usage: import <file.csv>"))?;
+            let n = import::import_reader(&pool, std::fs::File::open(path)?).await?;
+            println!("imported {n} elements");
+        }
+        // periodic-lab import-cod <Symbol|COD id>... | --all   e.g. `import-cod Fe Cu 9008536`
+        Some("import-cod") => {
+            let n = run_sources(&pool, &args[1..], |p, a| Box::pin(sources::import_cod(p, a, 5))).await?;
+            println!("imported {n} structures from COD");
+        }
+        // periodic-lab import-mp <Symbol>... | --all           needs MP_API_KEY in .env
+        Some("import-mp") => {
+            let n = run_sources(&pool, &args[1..], |p, a| Box::pin(sources::import_mp(p, a, 5))).await?;
+            println!("imported {n} structures from Materials Project");
+        }
+        _ => {
+            if import::seed_if_empty(&pool).await? {
+                println!("seeded database from bundled PubChem CSV");
+            }
+            let dir = env::var("CRYSTAL_DIR").unwrap_or_else(|_| "data/crystals".into());
+            let n = import::import_crystals(&pool, std::path::Path::new(&dir)).await?;
+            println!("loaded {n} crystal structures from {dir}");
+            let addr = env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:3000".into());
+            let listener = tokio::net::TcpListener::bind(&addr).await?;
+            println!("listening on http://{addr}");
+            axum::serve(listener, api::router(pool)).await?;
+        }
+    }
+    Ok(())
+}
+
+type ImportFut<'a> = std::pin::Pin<Box<dyn std::future::Future<Output = anyhow::Result<usize>> + 'a>>;
+
+/// Run an importer over the given symbols, or over every element in the DB with `--all`.
+/// Elements are processed one at a time; a failure on one is reported and skipped, not fatal.
+async fn run_sources(
+    pool: &sqlx::AnyPool,
+    args: &[String],
+    f: impl for<'a> Fn(&'a sqlx::AnyPool, &'a [String]) -> ImportFut<'a>,
+) -> anyhow::Result<usize> {
+    if args.first().map(String::as_str) != Some("--all") {
+        return f(pool, args).await;
+    }
+    let symbols: Vec<String> = sqlx::query_scalar("SELECT symbol FROM elements ORDER BY atomic_number")
+        .fetch_all(pool)
+        .await?;
+    let (mut total, mut failed) = (0, Vec::new());
+    for (i, sym) in symbols.iter().enumerate() {
+        match f(pool, std::slice::from_ref(sym)).await {
+            Ok(n) => {
+                println!("[{}/{}] {sym}: {n}", i + 1, symbols.len());
+                total += n;
+            }
+            Err(e) => {
+                eprintln!("[{}/{}] {sym}: FAILED: {e:#}", i + 1, symbols.len());
+                failed.push(sym.clone());
+            }
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(250)).await; // stay polite to the API
+    }
+    if !failed.is_empty() {
+        eprintln!("failed: {}", failed.join(" "));
+    }
+    Ok(total)
+}
