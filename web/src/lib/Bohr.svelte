@@ -10,10 +10,10 @@
 	<circle cx={c} cy={c} r="16" fill={color} />
 	<text x={c} y={c + 4} text-anchor="middle" font-size="11" fill="#000">{z}+</text>
 	{#each shells as n, i}
-		<circle cx={c} cy={c} r={r(i)} fill="none" stroke="#999" stroke-width="1" />
+		<circle cx={c} cy={c} r={r(i)} fill="none" stroke="var(--muted)" stroke-width="1" />
 		{#each Array(n) as _, k}
 			{@const a = (2 * Math.PI * k) / n - Math.PI / 2}
-			<circle cx={c + r(i) * Math.cos(a)} cy={c + r(i) * Math.sin(a)} r="4" fill="#e8523f" />
+			<circle cx={c + r(i) * Math.cos(a)} cy={c + r(i) * Math.sin(a)} r="4" fill="var(--electron)" />
 		{/each}
 	{/each}
 </svg>

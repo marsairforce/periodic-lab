@@ -1,17 +1,81 @@
 # Periodic Lab
 
-Rust (axum + tokio + sqlx) backend, SvelteKit frontend.
+Periodic table explorer: Rust (axum, tokio, sqlx) backend and a SvelteKit frontend with Bohr models,
+orbital diagrams, emission spectra and 3D crystal structures (3Dmol.js). Dark theme by default.
 
-## Run
-    cp .env.example .env        # DATABASE_URL, BIND_ADDR, credentials
-    cargo run                   # migrates + seeds from data/pubchem_periodic_table.csv, serves :3000
-    cargo run -- import f.csv   # upsert another PubChem periodic-table CSV
-    cd web && npm install && npm run dev   # :5173, proxies /api to :3000
+## Prerequisites
+- Rust (edition 2024 toolchain) and Node.js 20+
+- Optional: a [Materials Project API key](https://next-gen.materialsproject.org/api) for crystal-structure imports
 
-API: `GET /api/elements[?category=&block=]`, `GET /api/elements/{Z|symbol}`.
+## Setup
 
-## Postgres
-Set `DATABASE_URL=postgres://...` in `.env`; the sqlx `Any` driver and portable migrations are used, no code change.
+### 1. Configure
+    cp .env.example .env
+
+Edit `.env` (gitignored; credentials live here):
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | `sqlite://periodic-lab.db?mode=rwc` (default), or `postgres://USER:PASSWORD@host:5432/db` |
+| `BIND_ADDR` | API address, default `127.0.0.1:3000` |
+| `MP_API_KEY` | Materials Project key, needed for `import-mp` |
+| `COD_BASE_URL` | Optional COD mirror, default `https://www.crystallography.net/cod` |
+| `CRYSTAL_DIR` | Directory of bundled `<Symbol>_<label>.cif` files, default `data/crystals` |
+
+### 2. Start the API (runs migrations and seeds on first start)
+    cargo run
+
+On startup this migrates the database, seeds all 118 elements from the bundled PubChem CSV
+(`data/pubchem_periodic_table.csv`) if the table is empty, and loads the bundled CIFs in `data/crystals/`
+(simple prototype structures for 17 common metals and semiconductors).
+
+### 3. Import richer data (one-time, each is re-runnable)
+Run these in a separate terminal while the API is stopped or running (SQLite handles both for these short writes;
+for a big `--all` run, stop the API first to avoid lock contention).
+
+    # Emission spectra from NIST ASD: no key needed. 118 requests, a few minutes.
+    cargo run -- import-spectra --all
+
+    # Crystal structures from Materials Project: needs MP_API_KEY. Up to 5 polymorphs per element.
+    cargo run -- import-mp --all
+
+    # Optional, second crystal source. COD's server is often slow or down; retries are built in.
+    cargo run -- import-cod --all
+
+You can also import specific elements: `cargo run -- import-spectra H Fe`, `cargo run -- import-mp Si C`,
+or COD entries by id: `cargo run -- import-cod 9008536`.
+
+Notes:
+- Imports upsert, so re-running is safe; failures on one element are reported and skipped.
+- Elements a source has no data for (e.g. superheavy elements) simply import 0 rows.
+- To refresh the base element data from another PubChem CSV: `cargo run -- import path/to/file.csv`.
+
+### 4. Start the frontend
+    cd web
+    npm install
+    npm run dev          # http://localhost:5173, proxies /api to :3000
+
+## API
+| Endpoint | Returns |
+|---|---|
+| `GET /api/elements[?category=&block=]` | all elements |
+| `GET /api/elements/{Z\|symbol}` | one element |
+| `GET /api/elements/{Z\|symbol}/crystals` | CIF structures (source, space group) |
+| `GET /api/elements/{Z\|symbol}/spectrum` | emission lines (wavelength nm, intensity) |
+
+## Data sources
+- PubChem periodic table (element properties)
+- NIST Atomic Spectra Database (emission lines)
+- Materials Project and Crystallography Open Database (crystal structures)
+- `scripts/gen_crystals.py` regenerates the bundled prototype CIFs
+
+## PostgreSQL
+Set `DATABASE_URL=postgres://...` in `.env`. The sqlx `Any` driver and portable migrations mean no code change.
+(Only SQLite has been tested so far.)
+
+## Tests
+    cargo test                 # importer parsers (CIF, Materials Project, NIST)
+    cd web && npm run check    # Svelte / TypeScript
 
 ## Roadmap
-Bohr SVG (done, basic) → orbital diagrams → element photos/spectra → 3D crystal structures (three.js / 3Dmol.js).
+Element photos tab, more spectrum views (absorption, ions).

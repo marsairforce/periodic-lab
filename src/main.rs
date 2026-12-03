@@ -29,6 +29,11 @@ async fn main() -> anyhow::Result<()> {
             let n = run_sources(&pool, &args[1..], |p, a| Box::pin(sources::import_mp(p, a, 5))).await?;
             println!("imported {n} structures from Materials Project");
         }
+        // periodic-lab import-spectra <Symbol>... | --all   NIST ASD emission lines (visible range)
+        Some("import-spectra") => {
+            let n = run_sources(&pool, &args[1..], |p, a| Box::pin(sources::import_spectra(p, a))).await?;
+            println!("imported {n} spectral lines from NIST ASD");
+        }
         _ => {
             if import::seed_if_empty(&pool).await? {
                 println!("seeded database from bundled PubChem CSV");

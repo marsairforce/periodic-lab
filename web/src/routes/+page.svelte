@@ -8,7 +8,6 @@
 	}
 </script>
 
-<h1>Periodic Lab</h1>
 <div class="table">
 	{#each data.elements as e}
 		{@const p = pos(e)}
@@ -21,9 +20,10 @@
 </div>
 
 <style>
-	.table { display: grid; grid-template-columns: repeat(18, 1fr); gap: 3px; max-width: 1200px; }
+	.table { display: grid; grid-template-columns: repeat(18, 1fr); gap: 4px; }
 	.cell { display: flex; flex-direction: column; align-items: center; padding: 4px 2px; text-decoration: none;
-		color: #111; background: color-mix(in srgb, var(--c) 55%, white); border: 1px solid #0003; border-radius: 4px; }
-	.cell:hover { outline: 2px solid #333; }
-	small { font-size: 0.6rem; overflow: hidden; max-width: 100%; }
+		color: var(--text); background: var(--surface); border: 1px solid var(--border);
+		border-top: 3px solid var(--c); border-radius: 4px; }
+	.cell:hover { background: var(--surface-2); border-color: var(--c); }
+	small { font-size: 0.6rem; color: var(--muted); overflow: hidden; max-width: 100%; white-space: nowrap; }
 </style>

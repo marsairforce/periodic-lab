@@ -43,6 +43,12 @@ pub struct Crystal {
     pub space_group: Option<String>,
 }
 
+#[derive(Debug, Serialize, FromRow)]
+pub struct SpectralLine {
+    pub wavelength_nm: f64,
+    pub intensity: f64,
+}
+
 #[derive(Deserialize)]
 struct ListParams {
     category: Option<String>,
@@ -55,6 +61,7 @@ pub fn router(pool: AnyPool) -> Router {
         .route("/api/elements", get(list))
         .route("/api/elements/{id}", get(one))
         .route("/api/elements/{id}/crystals", get(crystals))
+        .route("/api/elements/{id}/spectrum", get(spectrum))
         .layer(CorsLayer::permissive()) // dev: SvelteKit on :5173
         .with_state(pool)
 }
@@ -98,6 +105,22 @@ async fn crystals(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result
          JOIN elements e ON e.symbol = c.symbol
          WHERE e.atomic_number = $1 OR LOWER(e.symbol) = LOWER($2)
          ORDER BY c.label",
+    )
+    .bind(z)
+    .bind(id)
+    .fetch_all(&pool)
+    .await
+    .map(Json)
+    .map_err(internal)
+}
+
+async fn spectrum(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result<Json<Vec<SpectralLine>>, ApiErr> {
+    let z: i64 = id.parse().unwrap_or(-1);
+    sqlx::query_as::<_, SpectralLine>(
+        "SELECT s.wavelength_nm, s.intensity FROM spectral_lines s
+         JOIN elements e ON e.symbol = s.symbol
+         WHERE e.atomic_number = $1 OR LOWER(e.symbol) = LOWER($2)
+         ORDER BY s.wavelength_nm",
     )
     .bind(z)
     .bind(id)

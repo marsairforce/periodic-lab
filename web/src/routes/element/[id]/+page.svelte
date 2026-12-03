@@ -2,32 +2,124 @@
 	import Bohr from '#lib/Bohr.svelte';
 	import Crystal from '#lib/Crystal.svelte';
 	import OrbitalDiagram from '#lib/OrbitalDiagram.svelte';
+	import Spectrum from '#lib/Spectrum.svelte';
 	let { data } = $props();
 	const e = $derived(data.element);
+	const color = $derived(`#${e.cpk_hex ?? '8b98a9'}`);
+
+	type Tab = 'overview' | 'orbitals' | 'spectrum' | 'crystal';
+	let tab = $state<Tab>('overview');
 	let picked = $state(0);
 	const crystal = $derived(data.crystals[picked] ?? data.crystals[0]);
+
+	const n = (v: number | null, unit = '') => (v == null ? '—' : `${v}${unit ? ' ' + unit : ''}`);
+	const stats = $derived([
+		['Atomic mass', n(e.atomic_mass, 'u')],
+		['Density', n(e.density, 'g/cm³')],
+		['Melting point', n(e.melting_point, 'K')],
+		['Boiling point', n(e.boiling_point, 'K')],
+		['Electronegativity', n(e.electronegativity)],
+		['Atomic radius', n(e.atomic_radius, 'pm')],
+		['Ionization energy', n(e.ionization_energy, 'eV')],
+		['Electron affinity', n(e.electron_affinity, 'eV')]
+	]);
+	const tabs: [Tab, string][] = [['overview', 'Overview'], ['orbitals', 'Orbitals'], ['spectrum', 'Spectrum'], ['crystal', 'Crystal']];
 </script>
 
-<a href="/">← Table</a>
-<h1>{e.name} ({e.symbol}) — Z={e.atomic_number}</h1>
-<div style="max-width:360px"><Bohr config={e.electron_configuration} z={e.atomic_number} color="#{e.cpk_hex ?? 'ccc'}" /></div>
-<h2>Orbital diagram</h2>
-<div style="max-width:260px"><OrbitalDiagram config={e.electron_configuration} /></div>
-<dl>
-	<dt>Config</dt><dd>{e.electron_configuration}</dd>
-	<dt>Mass</dt><dd>{e.atomic_mass}</dd>
-	<dt>Category</dt><dd>{e.category}</dd>
-	<dt>Melting / boiling (K)</dt><dd>{e.melting_point ?? '—'} / {e.boiling_point ?? '—'}</dd>
-</dl>
+<a class="back" href="/">← Periodic table</a>
 
-{#if crystal}
-	<h2>Crystal structure</h2>
-	{#if data.crystals.length > 1}
-		<select bind:value={picked}>
-			{#each data.crystals as c, i}<option value={i}>{c.label} ({c.source ?? '?'})</option>{/each}
-		</select>
-	{:else}
-		<p>{crystal.label}{crystal.space_group ? ` · ${crystal.space_group}` : ''}{crystal.source ? ` · ${crystal.source}` : ''}</p>
+<section class="card" style="--c:{color}">
+	<div class="tile">
+		<span class="z">{e.atomic_number}</span>
+		<span class="sym">{e.symbol}</span>
+		<span class="mass">{n(e.atomic_mass)}</span>
+	</div>
+	<div class="head">
+		<h1>{e.name}</h1>
+		<p class="sub">{e.category ?? 'Unclassified'}</p>
+		<div class="chips">
+			<span>Period {e.period}</span>
+			<span>Group {e.group_num ?? 'f-block'}</span>
+			<span>{e.block ?? '?'}-block</span>
+			<span>{e.standard_state ?? 'State n/a'}</span>
+			{#if e.year_discovered}<span>Discovered {e.year_discovered}</span>{/if}
+		</div>
+		<code class="config">{e.electron_configuration ?? ''}</code>
+	</div>
+</section>
+
+<div class="tabs" role="tablist">
+	{#each tabs as [id, label]}
+		<button role="tab" aria-selected={tab === id} class:active={tab === id} onclick={() => (tab = id)}>
+			{label}{#if id === 'crystal' && data.crystals.length}<sup>{data.crystals.length}</sup>{/if}{#if id === 'spectrum' && data.spectrum.length}<sup>{data.spectrum.length}</sup>{/if}
+		</button>
+	{/each}
+</div>
+
+<section class="panel">
+	{#if tab === 'overview'}
+		<div class="stats">
+			{#each stats as [label, value]}
+				<div class="stat"><span class="v">{value}</span><span class="l">{label}</span></div>
+			{/each}
+			<div class="stat wide"><span class="v">{e.oxidation_states ?? '—'}</span><span class="l">Oxidation states</span></div>
+		</div>
+	{:else if tab === 'orbitals'}
+		<div class="two">
+			<figure><Bohr config={e.electron_configuration} z={e.atomic_number} color={color} /><figcaption>Bohr model</figcaption></figure>
+			<figure><OrbitalDiagram config={e.electron_configuration} /><figcaption>Orbital filling (Hund's rule)</figcaption></figure>
+		</div>
+	{:else if tab === 'spectrum'}
+		{#if data.spectrum.length}
+			<Spectrum lines={data.spectrum} />
+			<p class="meta">Neutral-atom emission lines, 380–780 nm, strongest {data.spectrum.length}. Source: NIST ASD. Brightness is relative within this element.</p>
+		{:else}
+			<p class="empty">No visible emission lines on file for {e.name}.</p>
+		{/if}
+	{:else if tab === 'crystal'}
+		{#if crystal}
+			{#if data.crystals.length > 1}
+				<select bind:value={picked}>
+					{#each data.crystals as c, i}<option value={i}>{c.label} ({c.source ?? '?'})</option>{/each}
+				</select>
+			{/if}
+			<p class="meta">{crystal.label}{crystal.space_group ? ` · ${crystal.space_group}` : ''}{crystal.source ? ` · ${crystal.source}` : ''}</p>
+			<Crystal cif={crystal.cif} />
+		{:else}
+			<p class="empty">No crystal structure on file for {e.name}.</p>
+		{/if}
 	{/if}
-	<Crystal cif={crystal.cif} />
-{/if}
+</section>
+
+<style>
+	.back { font-size: 0.9rem; }
+	.card { display: flex; gap: 1.5rem; align-items: center; margin: 0.75rem 0 1rem; padding: 1.25rem;
+		background: var(--surface); border: 1px solid var(--border); border-left: 6px solid var(--c); border-radius: 10px; }
+	.tile { flex: none; width: 140px; height: 160px; display: flex; flex-direction: column; align-items: center;
+		justify-content: center; border: 2px solid var(--c); border-radius: 8px; background: var(--surface-2); }
+	.z, .mass { color: var(--muted); font-size: 0.85rem; }
+	.sym { font-size: 3.5rem; font-weight: 800; color: var(--c); line-height: 1.1; }
+	.sub { color: var(--muted); margin: 0 0 0.75rem; }
+	.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.75rem; }
+	.chips span { background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+		padding: 0.15rem 0.65rem; font-size: 0.8rem; }
+	.config { color: var(--accent); }
+	.tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--border); }
+	.tabs button { background: none; color: var(--muted); border: none; border-bottom: 2px solid transparent;
+		padding: 0.6rem 1rem; cursor: pointer; font-size: 0.95rem; }
+	.tabs button:hover { color: var(--text); }
+	.tabs button.active { color: var(--text); border-bottom-color: var(--c); }
+	.panel { background: var(--surface); border: 1px solid var(--border); border-top: none; border-radius: 0 0 10px 10px; padding: 1.25rem; }
+	.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.75rem; }
+	.stat { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.8rem 1rem; background: var(--surface-2);
+		border: 1px solid var(--border); border-radius: 8px; }
+	.stat.wide { grid-column: span 2; }
+	.stat .v { font-size: 1.35rem; font-weight: 700; }
+	.stat .l { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+	.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; }
+	figure { margin: 0; } figcaption { color: var(--muted); font-size: 0.85rem; text-align: center; margin-top: 0.4rem; }
+	figure :global(svg) { max-height: 420px; }
+	select { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem; }
+	.meta, .empty { color: var(--muted); }
+	@media (max-width: 640px) { .card { flex-direction: column; align-items: flex-start; } .stat.wide { grid-column: auto; } }
+</style>

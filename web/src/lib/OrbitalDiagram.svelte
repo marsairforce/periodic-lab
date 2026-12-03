@@ -15,15 +15,15 @@
 <svg viewBox="0 0 {width} {height}" width="100%" role="img" aria-label="Orbital diagram">
 	{#each rows as s, r}
 		{@const y = 4 + r * rowH}
-		<text x="2" y={y + box * 0.7} font-size="13" font-family="monospace">{s.n}{names[s.l]}<tspan font-size="9" dy="-5">{s.e}</tspan></text>
+		<text x="2" y={y + box * 0.7} font-size="13" font-family="monospace" fill="var(--text)">{s.n}{names[s.l]}<tspan font-size="9" dy="-5">{s.e}</tspan></text>
 		{#each fillOrbitals(s.l, s.e) as occ, i}
 			{@const x = labelW + i * (box + gap)}
-			<rect {x} {y} width={box} height={box} fill="#fff" stroke="#555" />
+			<rect {x} {y} width={box} height={box} fill="var(--surface-2)" stroke="var(--muted)" />
 			{#if occ >= 1}
-				<text x={x + box * (occ === 2 ? 0.32 : 0.5)} y={y + box * 0.78} text-anchor="middle" font-size="17" fill="#d33">↑</text>
+				<text x={x + box * (occ === 2 ? 0.32 : 0.5)} y={y + box * 0.78} text-anchor="middle" font-size="17" fill="var(--electron)">↑</text>
 			{/if}
 			{#if occ === 2}
-				<text x={x + box * 0.68} y={y + box * 0.78} text-anchor="middle" font-size="17" fill="#36c">↓</text>
+				<text x={x + box * 0.68} y={y + box * 0.78} text-anchor="middle" font-size="17" fill="var(--accent)">↓</text>
 			{/if}
 		{/each}
 	{/each}

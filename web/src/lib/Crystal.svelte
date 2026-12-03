@@ -18,7 +18,9 @@
 		import('3dmol').then((mol) => {
 			// browser-only import; guards against unmount before load
 			if (!el) return;
-			viewer = mol.createViewer(el, { backgroundColor: 'white' });
+			viewer = mol.createViewer(el, {
+				backgroundColor: getComputedStyle(el).getPropertyValue('--surface').trim() || '#151b23'
+			});
 			render();
 		});
 		return () => viewer?.clear();
@@ -33,5 +35,5 @@
 <div bind:this={el} class="viewer"></div>
 
 <style>
-	.viewer { position: relative; width: 100%; height: 360px; border: 1px solid #0003; border-radius: 4px; }
+	.viewer { position: relative; width: 100%; height: 360px; border: 1px solid var(--border); border-radius: 4px; }
 </style>

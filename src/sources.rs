@@ -187,3 +187,89 @@ mod tests {
         assert_eq!(cif_tag(c, "_symmetry_space_group_name_H-M").as_deref(), Some("I m -3 m"));
     }
 }
+
+// ---------------------------------------------------------------- NIST ASD emission lines
+
+/// Leading number of a NIST cell like `"540bl*"` -> 540.0.
+fn leading_number(s: &str) -> Option<f64> {
+    let s = s.trim().trim_matches('"').trim();
+    let end = s.find(|c: char| !(c.is_ascii_digit() || c == '.' || c == 'e' || c == 'E' || c == '-' || c == '+')).unwrap_or(s.len());
+    s[..end].parse().ok()
+}
+
+/// Parse NIST ASD tab-delimited output (nm, visible range): keep allowed transitions that have an
+/// intensity, return the `keep` strongest as (wavelength_nm, intensity), sorted by wavelength.
+pub fn parse_nist_lines(tsv: &str, keep: usize) -> Vec<(f64, f64)> {
+    let mut lines = tsv.lines();
+    if !lines.next().is_some_and(|h| h.starts_with("obs_wl")) {
+        return Vec::new(); // error page / unknown spectrum
+    }
+    let mut rows: Vec<(f64, f64)> = lines
+        .filter_map(|l| {
+            let c: Vec<&str> = l.split('\t').collect();
+            // columns: wavelength, intens, Aki, Acc, Type — Type is set for forbidden (E2/M1/...) lines
+            if c.len() >= 5 && !c[4].trim().is_empty() {
+                return None;
+            }
+            let wl = leading_number(c.first()?)?;
+            let inten = leading_number(c.get(1)?)?;
+            (inten > 0.0).then_some((wl, inten))
+        })
+        .collect();
+    rows.sort_by(|a, b| b.1.total_cmp(&a.1));
+    rows.truncate(keep);
+    rows.sort_by(|a, b| a.0.total_cmp(&b.0));
+    rows.dedup_by(|a, b| a.0 == b.0);
+    rows
+}
+
+/// NIST ASD: neutral-atom (`X I`) emission lines in 380–780 nm, strongest 200 per element.
+pub async fn import_spectra(pool: &AnyPool, symbols: &[String]) -> anyhow::Result<usize> {
+    let http = client()?;
+    let mut total = 0;
+    for sym in symbols {
+        let url = reqwest::Url::parse_with_params(
+            "https://physics.nist.gov/cgi-bin/ASD/lines1.pl",
+            &[
+                ("spectra", format!("{sym} I").as_str()),
+                ("limits_type", "0"), ("low_w", "380"), ("upp_w", "780"), ("unit", "1"),
+                ("format", "3"), ("line_out", "0"), ("en_unit", "0"), ("output", "0"),
+                ("page_size", "100"), ("show_obs_wl", "1"), ("order_out", "0"), ("show_av", "2"),
+                ("tsb_value", "0"), ("A_out", "0"), ("intens_out", "on"), ("allowed_out", "1"),
+                ("forbid_out", "1"), ("submit", "Retrieve Data"),
+            ],
+        )?;
+        let lines = parse_nist_lines(&get_text(&http, url.as_str()).await?, 200);
+        let mut tx = pool.begin().await?;
+        sqlx::query("DELETE FROM spectral_lines WHERE symbol = $1").bind(sym).execute(&mut *tx).await?;
+        for (wl, inten) in &lines {
+            sqlx::query("INSERT INTO spectral_lines (symbol, wavelength_nm, intensity) VALUES ($1,$2,$3)")
+                .bind(sym)
+                .bind(*wl)
+                .bind(*inten)
+                .execute(&mut *tx)
+                .await?;
+        }
+        tx.commit().await?;
+        total += lines.len();
+    }
+    Ok(total)
+}
+
+#[cfg(test)]
+mod nist_tests {
+    use super::*;
+
+    #[test]
+    fn parses_flags_filters_forbidden_and_keeps_strongest() {
+        let tsv = "obs_wl_air(nm)\tintens\tAki(s^-1)\tAcc\tType\t\n\
+            \"410.17\"\t\"70000\"\t\"9.7e5\"\t\"AAA\"\t\t\n\
+            \"410.20\"\t\"\"\t\"\"\t\t\"E2\"\t\n\
+            \"486.13\"\t\"540bl*\"\t\"\"\t\t\t\n\
+            \"500.00\"\t\"5\"\t\"\"\t\t\t\n\
+            \"656.28\"\t\"500000\"\t\"4.4e7\"\t\"AAA\"\t\t\n";
+        assert_eq!(parse_nist_lines(tsv, 10), vec![(410.17, 70000.0), (486.13, 540.0), (500.0, 5.0), (656.28, 500000.0)]);
+        assert_eq!(parse_nist_lines(tsv, 2), vec![(410.17, 70000.0), (656.28, 500000.0)]);
+        assert!(parse_nist_lines("<html>Input Error", 10).is_empty());
+    }
+}

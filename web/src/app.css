@@ -1,0 +1,32 @@
+/* Theme tokens. Dark is the default; [data-theme=light] overrides. */
+:root, [data-theme='dark'] {
+	color-scheme: dark;
+	--bg: #0d1117;
+	--surface: #151b23;
+	--surface-2: #1d2530;
+	--border: #2d3748;
+	--text: #e6edf3;
+	--muted: #8b98a9;
+	--accent: #58a6ff;
+	--electron: #ff7b72;
+}
+[data-theme='light'] {
+	color-scheme: light;
+	--bg: #f5f7fa;
+	--surface: #ffffff;
+	--surface-2: #eef1f5;
+	--border: #d0d7de;
+	--text: #1f2328;
+	--muted: #59636e;
+	--accent: #0969da;
+	--electron: #cf222e;
+}
+* { box-sizing: border-box; }
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--text);
+	font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+a { color: var(--accent); }
+h1, h2 { margin: 0 0 0.5rem; }
