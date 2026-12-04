@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { rank, bestMatch } from '#lib/elementSearch.ts';
-	import { onMount } from 'svelte';
+	import { onMount, onDestroy } from 'svelte';
 	let { data } = $props();
 
 	let labels = $state(true);
@@ -18,6 +18,36 @@
 	const searching = $derived(q.trim().length > 0);
 	const hits = $derived(searching ? data.elements.filter((e) => rank(e, q) > 0) : []);
 	const best = $derived(bestMatch(data.elements, q));
+
+	// ---- discovery timeline: elements discovered after the slider year are greyed out ----
+	const START = 1650; // slider minimum: only the elements known since antiquity
+	const known = (e: (typeof data.elements)[number]) =>
+		e.year_discovered === 'Ancient' || e.year_discovered == null ? START : parseInt(e.year_discovered) || START;
+	const LATEST = $derived(Math.max(...data.elements.map(known)));
+	let yearPick = $state<number | null>(null); // null = follow the latest year
+	const year = $derived(yearPick ?? LATEST);
+	const isKnown = (e: (typeof data.elements)[number]) => known(e) <= year;
+	const knownCount = $derived(data.elements.filter(isKnown).length);
+	const newThisYear = $derived(year > START ? data.elements.filter((e) => known(e) === year).map((e) => e.name) : []);
+	let playing = $state(false);
+	let timer: ReturnType<typeof setInterval> | undefined;
+	function stop() {
+		clearInterval(timer);
+		playing = false;
+	}
+	function play() {
+		if (playing) return stop();
+		if (year >= LATEST) yearPick = START;
+		playing = true;
+		timer = setInterval(() => {
+			const next = year + 1;
+			if (next >= LATEST) {
+				yearPick = null;
+				stop();
+			} else yearPick = next;
+		}, 30);
+	}
+	onDestroy(() => clearInterval(timer));
 
 	// f-block rows rendered below the main table (rows 9 & 10)
 	function pos(e: (typeof data.elements)[number]) {
@@ -72,6 +102,27 @@
 	</span>
 </div>
 
+<div class="timeline">
+	<button class="play" onclick={play} aria-label={playing ? 'Pause' : 'Play the timeline'}>{playing ? '❚❚' : '▶'}</button>
+	<input
+		type="range"
+		min={START}
+		max={LATEST}
+		step="1"
+		value={year}
+		oninput={(ev) => {
+			stop();
+			const v = +ev.currentTarget.value;
+			yearPick = v >= LATEST ? null : v;
+		}}
+		aria-label="Show elements discovered by this year"
+	/>
+	<span class="yr">{year <= START ? 'Antiquity' : year}</span>
+	<span class="tl-status">
+		{knownCount} of {data.elements.length} known{#if newThisYear.length}{' · new: ' + newThisYear.join(', ')}{/if}
+	</span>
+</div>
+
 <div class="table" class:labels>
 	{#if labels}
 		{#each Array(18) as _, i}
@@ -91,6 +142,7 @@
 			class:dim={searching && r === 0}
 			class:hit={searching && r > 0}
 			class:best={best?.symbol === e.symbol}
+			class:unknown={!isKnown(e)}
 			href="/element/{e.symbol}"
 			style="grid-row:{p.row + 1};grid-column:{p.col + 1};--c:#{e.cpk_hex ?? 'ccc'}"
 			onmouseenter={() => (hov = { group: e.group_num ?? null, period: e.period })}
@@ -116,6 +168,12 @@
 	.status { color: var(--muted); font-size: 0.9rem; }
 	.status b { color: var(--text); font-weight: 600; }
 
+	.timeline { display: flex; align-items: center; gap: 0.8rem; margin: 0 0 0.9rem; flex-wrap: wrap; }
+	.timeline input[type='range'] { flex: 1 1 260px; max-width: 560px; accent-color: var(--accent); }
+	.play { width: 2rem; height: 2rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; font-size: 0.8rem; }
+	.play:hover { border-color: var(--accent); }
+	.yr { font-weight: 700; min-width: 5.2ch; font-variant-numeric: tabular-nums; }
+	.tl-status { color: var(--muted); font-size: 0.9rem; }
 	.table { display: grid; grid-template-columns: 0 repeat(18, 1fr); grid-template-rows: 0 repeat(10, auto); gap: 4px; }
 	.table.labels { grid-template-columns: 1.4rem repeat(18, 1fr); grid-template-rows: 1rem repeat(10, auto); }
 	.hdr { font-size: 0.7rem; color: var(--muted); opacity: 0.6; display: flex; align-items: center; justify-content: center;
@@ -132,6 +190,8 @@
 		color: var(--text); background: var(--surface); border: 1px solid var(--border);
 		border-top: 3px solid var(--c); border-radius: 4px; transition: opacity 0.12s, transform 0.12s; }
 	.cell:hover { background: var(--surface-2); border-color: var(--c); }
+	.cell.unknown { --c: var(--border) !important; background: transparent; color: var(--muted); border-color: var(--border); }
+	.cell.unknown strong { color: var(--muted); font-weight: 500; }
 	.cell.dim { opacity: 0.18; }
 	.cell.hit { border-color: var(--accent); background: var(--surface-2); }
 	.cell.best { outline: 2px solid var(--accent); outline-offset: 1px; transform: scale(1.08); position: relative; z-index: 1; }
