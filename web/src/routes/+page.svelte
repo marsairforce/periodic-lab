@@ -1,7 +1,17 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { rank, bestMatch } from '#lib/elementSearch.ts';
+	import { onMount } from 'svelte';
 	let { data } = $props();
+
+	let labels = $state(true);
+	let hov: { group: number | null; period: number } | null = $state(null);
+	onMount(() => {
+		labels = localStorage.getItem('table-labels') !== 'off';
+	});
+	function toggleLabels() {
+		localStorage.setItem('table-labels', labels ? 'on' : 'off');
+	}
 
 	let q = $state('');
 	let input: HTMLInputElement;
@@ -48,6 +58,7 @@
 		spellcheck="false"
 	/>
 	<kbd title="Press / to search">/</kbd>
+	<label class="toggle"><input type="checkbox" bind:checked={labels} onchange={toggleLabels} /> Group / period</label>
 	<span class="status" aria-live="polite">
 		{#if !searching}
 			{data.elements.length} elements
@@ -61,7 +72,17 @@
 	</span>
 </div>
 
-<div class="table">
+<div class="table" class:labels>
+	{#if labels}
+		{#each Array(18) as _, i}
+			<span class="hdr" class:on={hov?.group === i + 1} style="grid-row:1;grid-column:{i + 2}">{i + 1}</span>
+		{/each}
+		{#each Array(7) as _, i}
+			<span class="hdr side" class:on={hov?.period === i + 1} style="grid-row:{i + 2};grid-column:1">{i + 1}</span>
+		{/each}
+		<span class="hdr tag" style="grid-row:10;grid-column:1 / 3">La–Lu</span>
+		<span class="hdr tag" style="grid-row:11;grid-column:1 / 3">Ac–Lr</span>
+	{/if}
 	{#each data.elements as e}
 		{@const p = pos(e)}
 		{@const r = rank(e, q)}
@@ -71,7 +92,11 @@
 			class:hit={searching && r > 0}
 			class:best={best?.symbol === e.symbol}
 			href="/element/{e.symbol}"
-			style="grid-row:{p.row};grid-column:{p.col};--c:#{e.cpk_hex ?? 'ccc'}"
+			style="grid-row:{p.row + 1};grid-column:{p.col + 1};--c:#{e.cpk_hex ?? 'ccc'}"
+			onmouseenter={() => (hov = { group: e.group_num ?? null, period: e.period })}
+			onmouseleave={() => (hov = null)}
+			onfocus={() => (hov = { group: e.group_num ?? null, period: e.period })}
+			onblur={() => (hov = null)}
 		>
 			<small>{e.atomic_number}</small>
 			<strong>{e.symbol}</strong>
@@ -91,7 +116,18 @@
 	.status { color: var(--muted); font-size: 0.9rem; }
 	.status b { color: var(--text); font-weight: 600; }
 
-	.table { display: grid; grid-template-columns: repeat(18, 1fr); gap: 4px; }
+	.table { display: grid; grid-template-columns: 0 repeat(18, 1fr); grid-template-rows: 0 repeat(10, auto); gap: 4px; }
+	.table.labels { grid-template-columns: 1.4rem repeat(18, 1fr); grid-template-rows: 1rem repeat(10, auto); }
+	.hdr { font-size: 0.7rem; color: var(--muted); opacity: 0.6; display: flex; align-items: center; justify-content: center;
+		transition: color 0.12s, opacity 0.12s; user-select: none; }
+	.hdr.on { color: var(--accent); opacity: 1; font-weight: 600; }
+	.hdr.tag { justify-content: flex-end; padding-right: 0.5rem; font-size: 0.65rem; opacity: 0.5; }
+	.toggle { color: var(--muted); font-size: 0.85rem; display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+	.toggle input { width: auto; max-width: none; padding: 0; margin: 0; accent-color: var(--accent); }
+	@media (max-width: 760px) {
+		.table.labels { grid-template-columns: 0 repeat(18, 1fr); grid-template-rows: 0 repeat(10, auto); }
+		.hdr, .toggle { display: none; }
+	}
 	.cell { display: flex; flex-direction: column; align-items: center; padding: 4px 2px; text-decoration: none;
 		color: var(--text); background: var(--surface); border: 1px solid var(--border);
 		border-top: 3px solid var(--c); border-radius: 4px; transition: opacity 0.12s, transform 0.12s; }
