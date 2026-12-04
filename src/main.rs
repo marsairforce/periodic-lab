@@ -1,6 +1,7 @@
 mod api;
 mod db;
 mod descriptions;
+mod glossary;
 mod import;
 mod isotopes;
 mod models;
@@ -107,6 +108,8 @@ async fn main() -> anyhow::Result<()> {
             let n = models::import_dir(&pool, std::path::Path::new(models::DEFAULT_DIR)).await?;
             println!("loaded {n} generated 3D models");
             uses::import_all(&pool).await?;
+            let n = glossary::import_file(&pool, std::path::Path::new(glossary::DEFAULT_FILE)).await?;
+            println!("loaded {n} glossary terms");
             let dir = env::var("CRYSTAL_DIR").unwrap_or_else(|_| "data/crystals".into());
             let n = import::import_crystals(&pool, std::path::Path::new(&dir)).await?;
             println!("loaded {n} crystal structures from {dir}");

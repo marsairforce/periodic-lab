@@ -1,0 +1,507 @@
+[
+ {
+  "term": "Atom",
+  "category": "Atoms",
+  "definition": "The smallest unit of an element that still behaves like that element. A tiny dense nucleus of protons and neutrons, surrounded by electrons.",
+  "see_also": [
+   "proton",
+   "neutron",
+   "electron"
+  ]
+ },
+ {
+  "term": "Proton",
+  "category": "Atoms",
+  "definition": "A positively charged particle in the nucleus. The number of protons is the atomic number and decides which element an atom is.",
+  "see_also": [
+   "atomic-number",
+   "neutron"
+  ]
+ },
+ {
+  "term": "Neutron",
+  "category": "Atoms",
+  "definition": "An uncharged particle in the nucleus. Atoms of one element can have different numbers of neutrons; those are isotopes.",
+  "see_also": [
+   "isotope",
+   "mass-number"
+  ]
+ },
+ {
+  "term": "Electron",
+  "category": "Atoms",
+  "definition": "A tiny negatively charged particle that occupies orbitals around the nucleus. Chemistry is mostly about how electrons are shared, given or taken.",
+  "see_also": [
+   "orbital",
+   "valence-electron"
+  ]
+ },
+ {
+  "term": "Atomic number",
+  "category": "Atoms",
+  "definition": "The number of protons in an atom's nucleus (symbol Z). It is the element's identity and its position in the periodic table.",
+  "see_also": [
+   "proton",
+   "mass-number"
+  ]
+ },
+ {
+  "term": "Mass number",
+  "category": "Atoms",
+  "definition": "Protons plus neutrons in one atom's nucleus (symbol A). Carbon-12 has mass number 12: 6 protons and 6 neutrons.",
+  "see_also": [
+   "atomic-number",
+   "isotope"
+  ]
+ },
+ {
+  "term": "Isotope",
+  "category": "Atoms",
+  "definition": "Atoms of the same element with different numbers of neutrons. They behave almost identically in chemistry but have different masses, and some are radioactive.",
+  "see_also": [
+   "neutron",
+   "natural-abundance",
+   "atomic-mass"
+  ]
+ },
+ {
+  "term": "Ion",
+  "category": "Atoms",
+  "definition": "An atom or molecule that has gained or lost electrons, so it carries a charge. Losing electrons gives a positive ion (cation); gaining gives a negative ion (anion).",
+  "see_also": [
+   "electron",
+   "ionic-bond",
+   "oxidation-state"
+  ]
+ },
+ {
+  "term": "Valence electron",
+  "category": "Atoms",
+  "definition": "An electron in the outermost shell. Valence electrons decide how an atom bonds, and elements in the same group have the same number.",
+  "see_also": [
+   "electron-shell",
+   "group",
+   "covalent-bond"
+  ]
+ },
+ {
+  "term": "Electron shell",
+  "category": "Atoms",
+  "definition": "A group of orbitals at similar distance from the nucleus, numbered n = 1, 2, 3… Shells hold 2, 8, 18, 32 electrons and so on. Each shell is split into subshells named s, p, d and f.",
+  "see_also": [
+   "orbital",
+   "quantum-number",
+   "electron-configuration"
+  ]
+ },
+ {
+  "term": "Orbital",
+  "category": "Atoms",
+  "definition": "The region around a nucleus where an electron is likely to be found. Each orbital holds at most two electrons. s orbitals are spheres, p orbitals are dumbbells, d and f orbitals have more lobes.",
+  "see_also": [
+   "electron-shell",
+   "quantum-number",
+   "electron-configuration"
+  ]
+ },
+ {
+  "term": "Electron configuration",
+  "category": "Atoms",
+  "definition": "The list of which orbitals an atom's electrons occupy, for example 1s² 2s² 2p⁶ 3s¹ for sodium. Square brackets like [Ne] stand for the filled inner shells of that noble gas.",
+  "see_also": [
+   "orbital",
+   "valence-electron",
+   "ground-state"
+  ]
+ },
+ {
+  "term": "Ground state",
+  "category": "Atoms",
+  "definition": "The lowest-energy arrangement of an atom's electrons. Adding energy can lift an electron to a higher orbital, which is an excited state.",
+  "see_also": [
+   "electron-configuration",
+   "spectral-line"
+  ]
+ },
+ {
+  "term": "Quantum number",
+  "category": "Atoms",
+  "definition": "One of a set of numbers (n, l, m) that label an orbital: n is the shell, l the shape (s, p, d, f) and m the orientation, such as the px, py and pz dumbbells.",
+  "see_also": [
+   "orbital",
+   "electron-shell"
+  ]
+ },
+ {
+  "term": "Group",
+  "category": "Periodic trends",
+  "definition": "A column of the periodic table. Elements in a group have the same number of valence electrons, so they react in similar ways.",
+  "see_also": [
+   "period",
+   "valence-electron"
+  ]
+ },
+ {
+  "term": "Period",
+  "category": "Periodic trends",
+  "definition": "A row of the periodic table. Moving along a period fills the same shell with more and more electrons.",
+  "see_also": [
+   "group",
+   "electron-shell"
+  ]
+ },
+ {
+  "term": "Block",
+  "category": "Periodic trends",
+  "definition": "A region of the table named for the subshell being filled: s, p, d or f. The block explains the table's shape.",
+  "see_also": [
+   "orbital",
+   "f-block"
+  ]
+ },
+ {
+  "term": "F-block",
+  "category": "Periodic trends",
+  "definition": "The two rows normally drawn below the main table: lanthanides (La–Lu) and actinides (Ac–Lr). They are pulled out only so the table is not stretched very wide.",
+  "see_also": [
+   "block",
+   "group"
+  ]
+ },
+ {
+  "term": "Noble gas",
+  "category": "Periodic trends",
+  "definition": "A group 18 element (He, Ne, Ar, Kr, Xe, Rn). Its outer shell is full, so it hardly reacts.",
+  "see_also": [
+   "valence-electron",
+   "group"
+  ]
+ },
+ {
+  "term": "Metalloid",
+  "category": "Periodic trends",
+  "definition": "An element with properties between metals and nonmetals, such as silicon and germanium. Many are semiconductors.",
+  "see_also": [
+   "semiconductor"
+  ]
+ },
+ {
+  "term": "Electronegativity",
+  "category": "Periodic trends",
+  "definition": "How strongly an atom pulls shared electrons toward itself in a bond. Fluorine is highest. A big difference between two atoms makes the bond ionic or polar.",
+  "see_also": [
+   "covalent-bond",
+   "ionic-bond",
+   "ionization-energy"
+  ]
+ },
+ {
+  "term": "Ionization energy",
+  "category": "Periodic trends",
+  "definition": "The energy needed to remove one electron from a gas atom. It generally rises across a period and falls down a group.",
+  "see_also": [
+   "electron-affinity",
+   "electronegativity"
+  ]
+ },
+ {
+  "term": "Electron affinity",
+  "category": "Periodic trends",
+  "definition": "The energy released when a gas atom gains an electron. A large value means the atom readily becomes a negative ion.",
+  "see_also": [
+   "ionization-energy",
+   "ion"
+  ]
+ },
+ {
+  "term": "Atomic radius",
+  "category": "Periodic trends",
+  "definition": "A measure of an atom's size. It shrinks across a period (more pull from the nucleus) and grows down a group (more shells).",
+  "see_also": [
+   "period",
+   "group"
+  ]
+ },
+ {
+  "term": "Oxidation state",
+  "category": "Periodic trends",
+  "definition": "The charge an atom would have if its bonds were fully ionic. Iron in Fe₂O₃ is +3. It is a bookkeeping tool for tracking where electrons go in reactions.",
+  "see_also": [
+   "ion",
+   "electronegativity"
+  ]
+ },
+ {
+  "term": "Molecule",
+  "category": "Molecules & moles",
+  "definition": "Two or more atoms joined by covalent bonds and acting as one unit, like H₂O or CO₂.",
+  "see_also": [
+   "covalent-bond",
+   "chemical-formula"
+  ]
+ },
+ {
+  "term": "Covalent bond",
+  "category": "Molecules & moles",
+  "definition": "A bond made by two atoms sharing a pair of electrons. It is typical between nonmetals.",
+  "see_also": [
+   "ionic-bond",
+   "electronegativity"
+  ]
+ },
+ {
+  "term": "Ionic bond",
+  "category": "Molecules & moles",
+  "definition": "An attraction between a positive and a negative ion, formed when one atom hands electrons to another. Table salt, NaCl, is the classic example.",
+  "see_also": [
+   "ion",
+   "covalent-bond"
+  ]
+ },
+ {
+  "term": "Chemical formula",
+  "category": "Molecules & moles",
+  "definition": "Element symbols with small numbers telling how many atoms of each are present. H₂SO₄ has 2 hydrogen, 1 sulfur and 4 oxygen atoms.",
+  "see_also": [
+   "hill-order",
+   "molar-mass"
+  ]
+ },
+ {
+  "term": "Hill order",
+  "category": "Molecules & moles",
+  "definition": "A standard way to order a formula: carbon first, then hydrogen, then everything else alphabetically (or all alphabetical when there is no carbon). That is why HCl is listed as ClH and H₂SO₄ as H₂O₄S.",
+  "see_also": [
+   "chemical-formula"
+  ]
+ },
+ {
+  "term": "SMILES",
+  "category": "Molecules & moles",
+  "definition": "A line of text that describes a molecule's structure, for example CCO for ethanol. Software can turn it into a 2D drawing or a 3D model.",
+  "see_also": [
+   "molecule",
+   "vsepr"
+  ]
+ },
+ {
+  "term": "VSEPR",
+  "category": "Molecules & moles",
+  "definition": "A rule of thumb: electron pairs around a central atom repel each other and spread as far apart as possible. It predicts shapes such as linear, bent, trigonal planar and tetrahedral.",
+  "see_also": [
+   "bond-angle",
+   "covalent-bond"
+  ]
+ },
+ {
+  "term": "Bond angle",
+  "category": "Molecules & moles",
+  "definition": "The angle between two bonds sharing an atom. Water's is about 104.5°, methane's about 109.5°.",
+  "see_also": [
+   "vsepr"
+  ]
+ },
+ {
+  "term": "Atomic mass",
+  "category": "Molecules & moles",
+  "definition": "The average mass of an element's atoms, in unified atomic mass units (u). It is a weighted average over the natural isotopes, which is why it is not a whole number.",
+  "see_also": [
+   "isotope",
+   "natural-abundance",
+   "molar-mass"
+  ]
+ },
+ {
+  "term": "Mole",
+  "category": "Molecules & moles",
+  "definition": "A counting unit for atoms and molecules, like a dozen but much bigger: 6.022 × 10²³ particles. It links the tiny scale of atoms to grams you can weigh.",
+  "see_also": [
+   "avogadro-constant",
+   "molar-mass"
+  ]
+ },
+ {
+  "term": "Avogadro constant",
+  "category": "Molecules & moles",
+  "definition": "6.02214076 × 10²³ per mole: the number of particles in one mole of anything.",
+  "see_also": [
+   "mole"
+  ]
+ },
+ {
+  "term": "Molar mass",
+  "category": "Molecules & moles",
+  "definition": "The mass of one mole of a substance in grams (g/mol). It has the same number as the atomic or molecular mass in u: water is 18.015 u per molecule and 18.015 g per mole.",
+  "see_also": [
+   "mole",
+   "atomic-mass",
+   "percent-composition"
+  ]
+ },
+ {
+  "term": "Percent composition",
+  "category": "Molecules & moles",
+  "definition": "The share of a compound's mass that comes from each element. Water is about 11.2% hydrogen and 88.8% oxygen by mass.",
+  "see_also": [
+   "molar-mass"
+  ]
+ },
+ {
+  "term": "Hydrate",
+  "category": "Molecules & moles",
+  "definition": "A crystal that holds water molecules inside it, written with a dot: CuSO₄·5H₂O has five waters per copper sulfate. The water counts toward the molar mass.",
+  "see_also": [
+   "molar-mass",
+   "chemical-formula"
+  ]
+ },
+ {
+  "term": "Crystal",
+  "category": "Solids & materials",
+  "definition": "A solid whose atoms repeat in an orderly pattern in three dimensions.",
+  "see_also": [
+   "unit-cell",
+   "space-group"
+  ]
+ },
+ {
+  "term": "Unit cell",
+  "category": "Solids & materials",
+  "definition": "The smallest box that, repeated in every direction, builds the whole crystal. The 3D viewer draws it as a wireframe box.",
+  "see_also": [
+   "crystal",
+   "crystal-system"
+  ]
+ },
+ {
+  "term": "Crystal system",
+  "category": "Solids & materials",
+  "definition": "One of seven families of unit-cell shape: cubic, tetragonal, orthorhombic, hexagonal, trigonal, monoclinic and triclinic.",
+  "see_also": [
+   "unit-cell",
+   "space-group"
+  ]
+ },
+ {
+  "term": "Space group",
+  "category": "Solids & materials",
+  "definition": "The full description of a crystal's symmetry, one of 230 possibilities, such as Fm-3m for table salt. It is listed with a number from 1 to 230.",
+  "see_also": [
+   "crystal-system",
+   "unit-cell"
+  ]
+ },
+ {
+  "term": "Band gap",
+  "category": "Solids & materials",
+  "definition": "The energy an electron needs to jump into a state where it can carry current. Metals have none, insulators have a large gap, and semiconductors fall in between.",
+  "see_also": [
+   "semiconductor",
+   "dft"
+  ]
+ },
+ {
+  "term": "Semiconductor",
+  "category": "Solids & materials",
+  "definition": "A material with a small band gap, so its conductivity can be tuned. Silicon is the basis of computer chips.",
+  "see_also": [
+   "band-gap",
+   "metalloid"
+  ]
+ },
+ {
+  "term": "DFT",
+  "category": "Solids & materials",
+  "definition": "Density functional theory, a computer method that estimates a material's properties from quantum mechanics. Values from DFT are predictions, and band gaps in particular tend to come out too small.",
+  "see_also": [
+   "band-gap",
+   "energy-above-hull"
+  ]
+ },
+ {
+  "term": "Energy above hull",
+  "category": "Solids & materials",
+  "definition": "How far a material's energy sits above the most stable combination of other materials with the same elements, in eV per atom. Zero means it should be stable; larger values mean it tends to decompose or needs special conditions to make.",
+  "see_also": [
+   "dft"
+  ]
+ },
+ {
+  "term": "Magnetic ordering",
+  "category": "Solids & materials",
+  "definition": "How the tiny magnetic moments of atoms line up: ferromagnetic (all the same way), antiferromagnetic (alternating, cancelling out), ferrimagnetic (alternating but unequal) or non-magnetic.",
+  "see_also": [
+   "ferromagnetism",
+   "bohr-magneton"
+  ]
+ },
+ {
+  "term": "Ferromagnetism",
+  "category": "Solids & materials",
+  "definition": "The strong magnetism of iron, cobalt, nickel and many magnets: atomic moments line up and can stay lined up. Rare-earth magnets such as Nd₂Fe₁₄B are ferromagnetic or ferrimagnetic.",
+  "see_also": [
+   "magnetic-ordering"
+  ]
+ },
+ {
+  "term": "Bohr magneton",
+  "category": "Solids & materials",
+  "definition": "The natural unit for an atom's magnetic moment (μB), roughly the moment of one unpaired electron.",
+  "see_also": [
+   "magnetic-ordering"
+  ]
+ },
+ {
+  "term": "Spectral line",
+  "category": "Spectra & decay",
+  "definition": "A narrow color at a particular wavelength that an element emits when excited electrons drop to lower orbitals. Each element has its own pattern, like a fingerprint.",
+  "see_also": [
+   "wavelength",
+   "ground-state",
+   "spectrum"
+  ]
+ },
+ {
+  "term": "Spectrum",
+  "category": "Spectra & decay",
+  "definition": "Light spread out by wavelength. An emission spectrum shows the colors an element gives off when heated or electrically excited.",
+  "see_also": [
+   "spectral-line",
+   "wavelength"
+  ]
+ },
+ {
+  "term": "Wavelength",
+  "category": "Spectra & decay",
+  "definition": "The distance between wave crests, here measured in nanometres (nm). Visible light runs from about 380 nm (violet) to 750 nm (red).",
+  "see_also": [
+   "spectrum"
+  ]
+ },
+ {
+  "term": "Natural abundance",
+  "category": "Spectra & decay",
+  "definition": "The share of each isotope found in nature. Chlorine is about 75.8% chlorine-35 and 24.2% chlorine-37.",
+  "see_also": [
+   "isotope",
+   "atomic-mass"
+  ]
+ },
+ {
+  "term": "Radioactive decay",
+  "category": "Spectra & decay",
+  "definition": "The process by which an unstable nucleus changes, giving off radiation (alpha, beta, gamma or others) and often becoming a different element.",
+  "see_also": [
+   "half-life",
+   "isotope"
+  ]
+ },
+ {
+  "term": "Half-life",
+  "category": "Spectra & decay",
+  "definition": "The time for half of a sample of a radioactive isotope to decay. It can range from fractions of a second to billions of years.",
+  "see_also": [
+   "radioactive-decay"
+  ]
+ }
+]

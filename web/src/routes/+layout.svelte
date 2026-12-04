@@ -13,6 +13,7 @@
 		{ href: '/molecules', label: 'Molecules', match: (p: string) => p.startsWith('/molecules') && !p.startsWith('/molecules/draw') },
 		{ href: '/materials', label: 'Materials', match: (p: string) => p.startsWith('/materials') },
 		{ href: '/calculator', label: 'Molar Mass', match: (p: string) => p.startsWith('/calculator') },
+		{ href: '/glossary', label: 'Glossary', match: (p: string) => p.startsWith('/glossary') },
 		{ href: '/molecules/draw', label: 'SMILES Sketch', match: (p: string) => p.startsWith('/molecules/draw') }
 	];
 </script>

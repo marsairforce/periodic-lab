@@ -249,6 +249,7 @@ pub fn router(pool: AnyPool) -> Router {
         .route("/api/health", get(|| async { "ok" }))
         .route("/api/elements", get(list))
         .route("/api/elements/{id}", get(one))
+        .route("/api/glossary", get(glossary))
         .route("/api/elements/{id}/crystals", get(crystals))
         .route("/api/elements/{id}/spectrum", get(spectrum))
         .route("/api/elements/{id}/isotopes", get(isotopes))
@@ -292,6 +293,42 @@ async fn one(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result<Json
         .map_err(internal)?
         .map(Json)
         .ok_or((StatusCode::NOT_FOUND, "no such element".into()))
+}
+
+#[derive(Serialize, FromRow)]
+struct GlossaryRow {
+    slug: String,
+    term: String,
+    category: String,
+    definition: String,
+    see_also: String,
+}
+
+#[derive(Serialize)]
+struct GlossaryEntry {
+    slug: String,
+    term: String,
+    category: String,
+    definition: String,
+    see_also: Vec<String>,
+}
+
+async fn glossary(State(pool): State<AnyPool>) -> Result<Json<Vec<GlossaryEntry>>, ApiErr> {
+    let rows = sqlx::query_as::<_, GlossaryRow>("SELECT slug, term, category, definition, see_also FROM glossary ORDER BY LOWER(term)")
+        .fetch_all(&pool)
+        .await
+        .map_err(internal)?;
+    Ok(Json(
+        rows.into_iter()
+            .map(|r| GlossaryEntry {
+                see_also: r.see_also.split(',').filter(|s| !s.is_empty()).map(String::from).collect(),
+                slug: r.slug,
+                term: r.term,
+                category: r.category,
+                definition: r.definition,
+            })
+            .collect(),
+    ))
 }
 
 async fn crystals(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result<Json<Vec<Crystal>>, ApiErr> {

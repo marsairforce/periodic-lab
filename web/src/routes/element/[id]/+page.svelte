@@ -7,6 +7,7 @@
 	import Spectrum from '#lib/Spectrum.svelte';
 	import SpectrumPlot from '#lib/SpectrumPlot.svelte';
 	import Formula from '#lib/Formula.svelte';
+	import Term from '#lib/Term.svelte';
 	import MoleConverter from '#lib/MoleConverter.svelte';
 	let { data } = $props();
 	const e = $derived(data.element);
@@ -42,6 +43,7 @@
 	const crystal = $derived(data.crystals[picked] ?? data.crystals[0]);
 
 	const n = (v: number | null, unit = '') => (v == null ? '—' : `${v}${unit ? ' ' + unit : ''}`);
+	const glossed: Record<string, string> = { 'Atomic mass': 'atomic-mass', Electronegativity: 'electronegativity', 'Atomic radius': 'atomic-radius', 'Ionization energy': 'ionization-energy', 'Electron affinity': 'electron-affinity' };
 	const stats = $derived([
 		['Atomic mass', n(e.atomic_mass, 'u')],
 		['Density', n(e.density, 'g/cm³')],
@@ -99,13 +101,13 @@
 	{#if tab === 'overview'}
 		<div class="stats">
 			{#each stats as [label, value]}
-				<div class="stat"><span class="v">{value}</span><span class="l">{label}</span></div>
+				<div class="stat"><span class="v">{value}</span><span class="l">{#if glossed[label]}<Term id={glossed[label]}>{label}</Term>{:else}{label}{/if}</span></div>
 			{/each}
-			<div class="stat wide"><span class="v">{e.oxidation_states ?? '—'}</span><span class="l">Oxidation states</span></div>
+			<div class="stat wide"><span class="v">{e.oxidation_states ?? '—'}</span><span class="l"><Term id="oxidation-state">Oxidation states</Term></span></div>
 		</div>
 		{#if e.atomic_mass}
 			<section class="mole">
-				<h2>Molar mass: {Number(e.atomic_mass.toPrecision(7))} g/mol</h2>
+				<h2><Term id="molar-mass">Molar mass</Term>: {Number(e.atomic_mass.toPrecision(7))} g/mol</h2>
 				<p class="meta">The atomic mass in u is the same number as the mass of one mole of atoms in grams. Type in any box to convert.</p>
 				<MoleConverter molarMass={e.atomic_mass} particle="atoms" density={e.density} />
 			</section>
@@ -148,7 +150,7 @@
 		{#if data.isotopes.length}
 			{@const max = Math.max(...data.isotopes.map((i) => i.abundance))}
 			<table class="iso">
-				<thead><tr><th>Isotope</th><th>Mass number</th><th>Atomic mass (u)</th><th>Stability</th><th>Half-life</th><th>Decay</th><th colspan="2">Natural abundance</th></tr></thead>
+				<thead><tr><th>Isotope</th><th><Term id="mass-number">Mass number</Term></th><th>Atomic mass (u)</th><th>Stability</th><th><Term id="half-life">Half-life</Term></th><th>Decay</th><th colspan="2"><Term id="natural-abundance">Natural abundance</Term></th></tr></thead>
 				<tbody>
 					{#each data.isotopes as i}
 						<tr>

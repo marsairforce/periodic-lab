@@ -99,12 +99,15 @@ Notes:
 | `GET /api/materials/facets` | family, tag and magnetic-ordering counts |
 | `GET /api/materials/{id\|formula\|name}` | one material with its CIF, space group, density, DFT band gap, magnetic ordering and magnetization |
 | `GET /api/molecules/{CID\|name}` | one molecule, including its 3D SDF |
+| `GET /api/glossary` | glossary terms (slug, term, category, definition, see_also), loaded from `data/glossary.json` at startup |
 
 ## Pages
 - `/` periodic table with search (type a name, symbol, number, group or state such as `iron`, `fe`, `26`, `halogen`, `gas`; Enter opens the best match, `/` focuses the box, Esc clears). A "Color by" picker recolours the table by family or any numeric property (default: CPK element colors), a temperature slider shows solid/liquid/gas at any temperature, and a year slider greys out elements not yet discovered. `/element/{symbol}` element card (overview with description and photo, orbitals (Bohr model, filling diagram and draggable 3D orbital shapes built from the electron configuration), spectrum, crystal, and the materials and molecules containing the element; ←/→ keys step through elements)
 - `/molecules` searchable molecule gallery with family/tag filter chips and grouping by family, `/molecules/{CID|name}` with 2D (SmilesDrawer), 3D (3Dmol.js) and details tabs
 - `/materials` filterable crystal gallery, `/materials/{id}` with a 3D unit cell (1x1x1 or 2x2x2 supercell, per-element colors), properties, and links to each element
 - `/molecules/draw` type a SMILES string and see its 2D structure live
+- `/calculator` molar mass calculator: type a formula such as `H2SO4`, `Ca(OH)2` or `CuSO4·5H2O` for the molar mass, per-element percent by mass and a grams / moles / particles converter. The same breakdown is on each element (Overview, plus the weighted-average isotope sum on Isotopes), molecule and material page
+- `/glossary` searchable glossary (category chips, A–Z jump bar, `/glossary#band-gap` anchors). Edit `data/glossary.json` and restart; dotted-underlined terms around the site link to it
 
 ## Data sources
 - PubChem periodic table (element properties)
