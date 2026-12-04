@@ -4,6 +4,7 @@
 	import Crystal from '#lib/Crystal.svelte';
 	import OrbitalDiagram from '#lib/OrbitalDiagram.svelte';
 	import Spectrum from '#lib/Spectrum.svelte';
+	import SpectrumPlot from '#lib/SpectrumPlot.svelte';
 	import Formula from '#lib/Formula.svelte';
 	let { data } = $props();
 	const e = $derived(data.element);
@@ -126,6 +127,7 @@
 	{:else if tab === 'spectrum'}
 		{#if data.spectrum.length}
 			<Spectrum lines={data.spectrum} />
+			<SpectrumPlot lines={data.spectrum} />
 			<p class="meta">Neutral-atom emission lines, 380–780 nm, strongest {data.spectrum.length}. Source: NIST ASD. Brightness is relative within this element.</p>
 		{:else}
 			<p class="empty">No visible emission lines on file for {e.name}.</p>
