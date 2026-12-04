@@ -1,5 +1,7 @@
 import type { Element } from '#lib/types.ts';
 import { error } from '@sveltejs/kit';
+import type { MaterialSummary } from '../../materials/+page.ts';
+import type { MoleculeSummary } from '../../molecules/+page.ts';
 
 export interface CrystalStructure {
 	symbol: string;
@@ -18,10 +20,17 @@ export const load = async ({ fetch, params }) => {
 	]);
 	if (!res.ok) error(404, 'Element not found');
 	const element = (await res.json()) as Element;
+	// compounds containing this element (the API tokenizes formulas, so C never matches Ca/Cu)
+	const [mres, mores] = await Promise.all([
+		fetch(`/api/materials?element=${encodeURIComponent(element.symbol)}`),
+		fetch(`/api/molecules?element=${encodeURIComponent(element.symbol)}`)
+	]);
 	const all = (lres.ok ? await lres.json() : []) as Element[];
 	const at = (z: number) => all.find((x) => x.atomic_number === z) ?? null;
 	return {
 		element,
+		materials: (mres.ok ? await mres.json() : []) as MaterialSummary[],
+		molecules: (mores.ok ? await mores.json() : []) as MoleculeSummary[],
 		prev: at(element.atomic_number - 1),
 		next: at(element.atomic_number + 1),
 		crystals: (cres.ok ? await cres.json() : []) as CrystalStructure[],

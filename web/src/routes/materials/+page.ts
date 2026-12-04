@@ -20,15 +20,18 @@ export const load = async ({ fetch, url }) => {
 	const q = url.searchParams.get('q') ?? '';
 	const family = url.searchParams.get('family') ?? '';
 	const tag = url.searchParams.get('tag') ?? '';
+	const element = url.searchParams.get('element') ?? '';
 	const qs = new URLSearchParams();
 	if (q) qs.set('q', q);
 	if (family) qs.set('family', family);
 	if (tag) qs.set('tag', tag);
+	if (element) qs.set('element', element);
 	const [res, fres] = await Promise.all([fetch(`/api/materials?${qs}`), fetch('/api/materials/facets')]);
 	return {
 		q,
 		family,
 		tag,
+		element,
 		materials: (res.ok ? await res.json() : []) as MaterialSummary[],
 		facets: (fres.ok ? await fres.json() : { families: [], tags: [] }) as Facets
 	};

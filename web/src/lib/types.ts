@@ -21,4 +21,8 @@ export interface Element {
 	cpk_hex: string | null;
 	summary: string | null;
 	image_url: string | null;
+	summary_source: string | null;
+	summary_license: string | null;
+	image_credit: string | null;
+	image_page: string | null;
 }

@@ -4,15 +4,20 @@
 	import Crystal from '#lib/Crystal.svelte';
 	import OrbitalDiagram from '#lib/OrbitalDiagram.svelte';
 	import Spectrum from '#lib/Spectrum.svelte';
+	import Formula from '#lib/Formula.svelte';
 	let { data } = $props();
 	const e = $derived(data.element);
 	const color = $derived(`#${e.cpk_hex ?? '8b98a9'}`);
 
-	type Tab = 'overview' | 'orbitals' | 'spectrum' | 'crystal';
+	type Tab = 'overview' | 'orbitals' | 'spectrum' | 'crystal' | 'compounds';
 	let tab = $state<Tab>('overview');
 	let picked = $state(0);
+	let showAllMaterials = $state(false);
+	let showAllMolecules = $state(false);
+	const LIMIT = 12;
+	const paragraphs = $derived((e.summary ?? '').split(/\n{2,}/).filter(Boolean));
 	// a different element may have fewer polymorphs; reset the selection when navigating
-	$effect(() => { e.atomic_number; picked = 0; });
+	$effect(() => { e.atomic_number; picked = 0; showAllMaterials = false; showAllMolecules = false; });
 
 	function onkey(ev: KeyboardEvent) {
 		const t = ev.target as HTMLElement;
@@ -33,7 +38,7 @@
 		['Ionization energy', n(e.ionization_energy, 'eV')],
 		['Electron affinity', n(e.electron_affinity, 'eV')]
 	]);
-	const tabs: [Tab, string][] = [['overview', 'Overview'], ['orbitals', 'Orbitals'], ['spectrum', 'Spectrum'], ['crystal', 'Crystal']];
+	const tabs: [Tab, string][] = [['overview', 'Overview'], ['orbitals', 'Orbitals'], ['spectrum', 'Spectrum'], ['crystal', 'Crystal'], ['compounds', 'Compounds']];
 </script>
 
 <svelte:window onkeydown={onkey} />
@@ -71,7 +76,7 @@
 <div class="tabs" role="tablist">
 	{#each tabs as [id, label]}
 		<button role="tab" aria-selected={tab === id} class:active={tab === id} onclick={() => (tab = id)}>
-			{label}{#if id === 'crystal' && data.crystals.length}<sup>{data.crystals.length}</sup>{/if}{#if id === 'spectrum' && data.spectrum.length}<sup>{data.spectrum.length}</sup>{/if}
+			{label}{#if id === 'crystal' && data.crystals.length}<sup>{data.crystals.length}</sup>{/if}{#if id === 'spectrum' && data.spectrum.length}<sup>{data.spectrum.length}</sup>{/if}{#if id === 'compounds' && data.materials.length + data.molecules.length}<sup>{data.materials.length + data.molecules.length}</sup>{/if}
 		</button>
 	{/each}
 </div>
@@ -84,6 +89,25 @@
 			{/each}
 			<div class="stat wide"><span class="v">{e.oxidation_states ?? '—'}</span><span class="l">Oxidation states</span></div>
 		</div>
+		{#if paragraphs.length}
+			<section class="about">
+				<div class="text">
+					<h2>About {e.name}</h2>
+					{#each paragraphs as para}<p>{para}</p>{/each}
+					<p class="attr">
+						Text from <a href={e.summary_source} target="_blank" rel="noreferrer">Wikipedia</a>{#if e.summary_license}{', ' + e.summary_license}{/if}.
+					</p>
+				</div>
+				{#if e.image_url}
+					<figure class="photo">
+						<img src={e.image_url} alt="Photo of {e.name}" loading="lazy" referrerpolicy="no-referrer" />
+						<figcaption>
+							{#if e.image_page}<a href={e.image_page} target="_blank" rel="noreferrer">{e.image_credit}</a>{:else}{e.image_credit}{/if}
+						</figcaption>
+					</figure>
+				{/if}
+			</section>
+		{/if}
 	{:else if tab === 'orbitals'}
 		<div class="two">
 			<figure><Bohr config={e.electron_configuration} z={e.atomic_number} color={color} /><figcaption>Bohr model</figcaption></figure>
@@ -95,6 +119,34 @@
 			<p class="meta">Neutral-atom emission lines, 380–780 nm, strongest {data.spectrum.length}. Source: NIST ASD. Brightness is relative within this element.</p>
 		{:else}
 			<p class="empty">No visible emission lines on file for {e.name}.</p>
+		{/if}
+	{:else if tab === 'compounds'}
+		{#snippet more(total: number, shown: boolean, toggle: () => void)}
+			{#if total > LIMIT}<button class="more" onclick={toggle}>{shown ? 'Show fewer' : `Show all ${total}`}</button>{/if}
+		{/snippet}
+		<h2>Materials containing {e.name} <small>{data.materials.length}</small></h2>
+		{#if data.materials.length}
+			<div class="cmps">
+				{#each showAllMaterials ? data.materials : data.materials.slice(0, LIMIT) as m (m.id)}
+					<a class="cmp" href="/materials/{m.id}"><span class="f"><Formula formula={m.formula} /></span><small>{m.name}</small></a>
+				{/each}
+			</div>
+			{@render more(data.materials.length, showAllMaterials, () => (showAllMaterials = !showAllMaterials))}
+			<p class="browse"><a href="/materials?element={e.symbol}">Browse these in Materials →</a></p>
+		{:else}
+			<p class="empty">No materials containing {e.name} in the library yet.</p>
+		{/if}
+		<h2>Molecules containing {e.name} <small>{data.molecules.length}</small></h2>
+		{#if data.molecules.length}
+			<div class="cmps">
+				{#each showAllMolecules ? data.molecules : data.molecules.slice(0, LIMIT) as m (m.cid)}
+					<a class="cmp" href="/molecules/{m.cid}"><span class="f"><Formula formula={m.formula} /></span><small>{m.name}</small></a>
+				{/each}
+			</div>
+			{@render more(data.molecules.length, showAllMolecules, () => (showAllMolecules = !showAllMolecules))}
+			<p class="browse"><a href="/molecules?element={e.symbol}">Browse these in Molecules →</a></p>
+		{:else}
+			<p class="empty">No molecules containing {e.name} in the library yet.</p>
 		{/if}
 	{:else if tab === 'crystal'}
 		{#if crystal}
@@ -148,4 +200,25 @@
 	select { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem; }
 	.meta, .empty { color: var(--muted); }
 	@media (max-width: 640px) { .card { flex-direction: column; align-items: flex-start; } .stat.wide { grid-column: auto; } }
+	.about { display: flex; gap: 1.75rem; align-items: flex-start; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+	.about .text { flex: 1; min-width: 0; max-width: 75ch; }
+	.about p { line-height: 1.6; margin: 0 0 0.8rem; }
+	.about .attr { color: var(--muted); font-size: 0.8rem; }
+	.photo { flex: none; width: 300px; margin: 0; }
+	.photo img { width: 100%; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); display: block; }
+	.photo figcaption { color: var(--muted); font-size: 0.75rem; margin-top: 0.35rem; line-height: 1.35; }
+	.photo figcaption a { color: var(--muted); }
+	h2 { font-size: 1.1rem; margin: 1.25rem 0 0.6rem; }
+	h2:first-child { margin-top: 0; }
+	h2 small { color: var(--muted); font-weight: 400; }
+	.cmps { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+	.cmp { display: flex; flex-direction: column; gap: 0.1rem; text-decoration: none; color: var(--text); background: var(--surface-2);
+		border: 1px solid var(--border); border-radius: 8px; padding: 0.4rem 0.75rem; min-width: 7rem; }
+	.cmp:hover { border-color: var(--accent); }
+	.cmp .f { color: var(--accent); font-weight: 700; }
+	.cmp small { color: var(--muted); }
+	.cmp small::first-letter { text-transform: uppercase; }
+	.more { margin-top: 0.6rem; background: none; color: var(--accent); border: 1px solid var(--border); border-radius: 6px; padding: 0.2rem 0.7rem; cursor: pointer; }
+	.browse { margin: 0.5rem 0 0; font-size: 0.9rem; }
+	@media (max-width: 800px) { .about { flex-direction: column; } .photo { width: 100%; max-width: 360px; } }
 </style>

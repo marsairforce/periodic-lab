@@ -39,6 +39,11 @@ for a big `--all` run, stop the API first to avoid lock contention).
     # Crystal structures from Materials Project: needs MP_API_KEY. Up to 5 polymorphs per element.
     cargo run -- import-mp --all
 
+    # Element descriptions and photos. Already committed in data/element_descriptions.json and loaded on every
+    # start (and by `cargo run -- import-descriptions`, offline). To refresh from Wikipedia (network):
+    cargo run -- fetch-descriptions --all        # or: fetch-descriptions Fe Au
+    # Hand-edit an entry in the JSON and add "locked": true to keep a refresh from overwriting it.
+
     # Molecules from PubChem (name, SMILES, 3D conformer): no key needed. Seeds ~36 common molecules
     # from data/molecules.txt (common molecules plus semiconductor-manufacturing and superconductor compounds). Each line is `name | family | tag, tag`; edit the file to add your own.
     # Re-running is safe and also refreshes the labels.
@@ -77,21 +82,22 @@ Notes:
 | `GET /api/elements/{Z\|symbol}` | one element |
 | `GET /api/elements/{Z\|symbol}/crystals` | CIF structures (source, space group) |
 | `GET /api/elements/{Z\|symbol}/spectrum` | emission lines (wavelength nm, intensity) |
-| `GET /api/molecules[?q=&family=&tag=]` | molecules; `q` matches name, formula or SMILES; filters combine |
+| `GET /api/molecules[?q=&family=&tag=&element=]` | molecules; `q` matches name, formula or SMILES; `element` is a symbol such as `Ga`; filters combine |
 | `GET /api/molecules/facets` | family and tag counts for the filter chips |
-| `GET /api/materials[?q=&family=&tag=]` | solid-state materials (no CIF in list) |
+| `GET /api/materials[?q=&family=&tag=&element=]` | solid-state materials (no CIF in list) |
 | `GET /api/materials/facets` | family and tag counts |
 | `GET /api/materials/{id\|formula\|name}` | one material with its CIF, space group, density, DFT band gap |
 | `GET /api/molecules/{CID\|name}` | one molecule, including its 3D SDF |
 
 ## Pages
-- `/` periodic table, `/element/{symbol}` element card (overview, orbitals, spectrum, crystal; ←/→ keys step through elements)
+- `/` periodic table, `/element/{symbol}` element card (overview with description and photo, orbitals, spectrum, crystal, and the materials and molecules containing the element; ←/→ keys step through elements)
 - `/molecules` searchable molecule gallery with family/tag filter chips and grouping by family, `/molecules/{CID|name}` with 2D (SmilesDrawer), 3D (3Dmol.js) and details tabs
 - `/materials` filterable crystal gallery, `/materials/{id}` with a 3D unit cell (1x1x1 or 2x2x2 supercell, per-element colors), properties, and links to each element
 - `/molecules/draw` type a SMILES string and see its 2D structure live
 
 ## Data sources
 - PubChem periodic table (element properties)
+- Wikipedia (element descriptions, CC BY-SA 4.0) and Wikimedia Commons (element photos, each with its own credit and license); both are stored with attribution in `data/element_descriptions.json` and shown on the element page
 - NIST Atomic Spectra Database (emission lines)
 - PubChem compounds (molecules, SMILES, 3D conformers)
 - Materials Project (element polymorphs and solid-state materials; band gaps are DFT values, which underestimate real gaps)

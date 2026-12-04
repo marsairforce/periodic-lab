@@ -10,7 +10,7 @@
 	let timer: ReturnType<typeof setTimeout>;
 	const href = (over: Record<string, string>) => {
 		const p = new URLSearchParams();
-		const cur: Record<string, string> = { q: data.q, family: data.family, tag: data.tag, ...over };
+		const cur: Record<string, string> = { q: data.q, family: data.family, tag: data.tag, element: data.element, ...over };
 		for (const [k, v] of Object.entries(cur)) if (v) p.set(k, v);
 		return `/materials${p.size ? `?${p}` : ''}`;
 	};
@@ -27,7 +27,7 @@
 		}
 		return [...m].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
 	});
-	const active = $derived(!!(data.q || data.family || data.tag));
+	const active = $derived(!!(data.q || data.family || data.tag || data.element));
 </script>
 
 <h1>Materials</h1>
@@ -41,6 +41,7 @@
 	{#if active}
 		<span class="sel">
 			{#if data.q}<a class="chip q" href={href({ q: '' })} title="Remove search">“{data.q}” ✕</a>{/if}
+			{#if data.element}<a class="chip q" href={href({ element: '' })} title="Remove element filter">Contains {data.element} ✕</a>{/if}
 			{#if data.family}<a class="chip fam on" href={href({ family: '' })} title="Remove family filter">Family: {data.family} ✕</a>{/if}
 			{#if data.tag}<a class="chip tag on" href={href({ tag: '' })} title="Remove tag filter">Tag: {data.tag} ✕</a>{/if}
 		</span>
