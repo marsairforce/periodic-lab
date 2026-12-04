@@ -1,4 +1,5 @@
 import type { Element } from '#lib/types.ts';
+import { ABUNDANCE, abundanceStats } from '#lib/abundance.ts';
 import { error } from '@sveltejs/kit';
 import type { MaterialSummary } from '../../materials/+page.ts';
 import type { MoleculeSummary } from '../../molecules/+page.ts';
@@ -38,7 +39,12 @@ export const load = async ({ fetch, params }) => {
 	]);
 	const all = (lres.ok ? await lres.json() : []) as Element[];
 	const at = (z: number) => all.find((x) => x.atomic_number === z) ?? null;
+	const abundance = ABUNDANCE.flatMap((a) => {
+		const v = element[a.key];
+		return v != null && v > 0 ? [{ ...a, value: v, ...abundanceStats(all, a.key, v) }] : [];
+	});
 	return {
+		abundance,
 		element,
 		materials: (mres.ok ? await mres.json() : []) as MaterialSummary[],
 		molecules: (mores.ok ? await mores.json() : []) as MoleculeSummary[],

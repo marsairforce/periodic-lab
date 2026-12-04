@@ -503,5 +503,21 @@
   "see_also": [
    "radioactive-decay"
   ]
+ },
+ {
+  "term": "Abundance",
+  "category": "Periodic trends",
+  "definition": "How much of an element there is in a given place, such as Earth's crust, the oceans, the Solar System or the human body. It is usually quoted in ppm or as a percentage, and it spans many orders of magnitude, so charts use a log scale.",
+  "see_also": [
+   "ppm"
+  ]
+ },
+ {
+  "term": "ppm",
+  "category": "Measurement",
+  "definition": "Parts per million: one part in 1,000,000. For solids it is the same as milligrams per kilogram (mg/kg), and 10,000 ppm is 1%. Gold in Earth's crust is about 0.004 ppm.",
+  "see_also": [
+   "abundance"
+  ]
  }
 ]

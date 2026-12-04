@@ -36,6 +36,10 @@ pub struct Element {
     pub summary_license: Option<String>,
     pub image_credit: Option<String>,
     pub image_page: Option<String>,
+    pub crust_ppm: Option<f64>,
+    pub ocean_mg_l: Option<f64>,
+    pub solar_ppma: Option<f64>,
+    pub human_ppm: Option<f64>,
 }
 
 /// Element symbols in a formula, e.g. "Sr2CaCu2(BiO4)2" -> ["Sr","Ca","Cu","Bi","O"]. An uppercase letter starts a

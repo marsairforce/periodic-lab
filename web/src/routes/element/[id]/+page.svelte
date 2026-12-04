@@ -8,6 +8,7 @@
 	import SpectrumPlot from '#lib/SpectrumPlot.svelte';
 	import Formula from '#lib/Formula.svelte';
 	import Term from '#lib/Term.svelte';
+	import { fmtAbundance } from '#lib/abundance.ts';
 	import MoleConverter from '#lib/MoleConverter.svelte';
 	let { data } = $props();
 	const e = $derived(data.element);
@@ -111,6 +112,21 @@
 				<p class="meta">The atomic mass in u is the same number as the mass of one mole of atoms in grams. Type in any box to convert.</p>
 				<MoleConverter molarMass={e.atomic_mass} particle="atoms" density={e.density} />
 			</section>
+		{/if}
+		{#if data.abundance.length}
+			<section class="abund">
+				<h2><Term id="abundance">Abundance</Term></h2>
+				<p class="meta">How much of {e.name.toLowerCase()} there is. Bars use a log scale: each step right is ten times more. Rank is out of the elements with data.</p>
+				{#each data.abundance as a}
+					<div class="arow">
+						<span class="al">{a.label}<small>{a.where}</small></span>
+						<span class="ab"><span style="width:{a.t * 100}%;background:{color}"></span></span>
+						<span class="av"><b>{fmtAbundance(a.value, a.unit)}</b><small>#{a.rank} of {a.of}</small></span>
+					</div>
+				{/each}
+			</section>
+		{:else if e.atomic_number > 0}
+			<p class="meta abund-none">No abundance data for {e.name}: it has no stable isotopes or is too rare to measure.</p>
 		{/if}
 		{#if paragraphs.length}
 			<section class="about">
@@ -262,6 +278,15 @@
 	.tabs button:hover { color: var(--text); }
 	.tabs button.active { color: var(--text); border-bottom-color: var(--c); }
 	.panel { background: var(--surface); border: 1px solid var(--border); border-top: none; border-radius: 0 0 10px 10px; padding: 1.25rem; }
+	.abund { margin-top: 1.25rem; }
+	.abund h2 { font-size: 1.05rem; margin: 0 0 0.2rem; }
+	.arow { display: grid; grid-template-columns: 15rem 1fr 11rem; gap: 0.8rem; align-items: center; padding: 0.3rem 0; border-bottom: 1px solid var(--border); }
+	.al small, .av small { display: block; color: var(--muted); font-size: 0.75rem; }
+	.ab { height: 0.7rem; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+	.ab span { display: block; height: 100%; border-radius: 4px; }
+	.av { text-align: right; font-variant-numeric: tabular-nums; }
+	.abund-none { margin-top: 1rem; }
+	@media (max-width: 700px) { .arow { grid-template-columns: 1fr; gap: 0.2rem; } .av { text-align: left; } }
 	.mole, .avg { margin-top: 1.25rem; padding-top: 0.5rem; }
 	.mole h2, .avg h2 { font-size: 1.05rem; margin: 0 0 0.2rem; }
 	.sum { line-height: 1.9; font-variant-numeric: tabular-nums; }

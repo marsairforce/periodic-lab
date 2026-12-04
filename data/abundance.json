@@ -1,0 +1,483 @@
+{
+"_comment": "Abundance per element. crust_ppm and human_ppm: mg/kg; ocean_mg_l: mg/L; solar_ppma: atoms per million atoms in the Solar System. Compiled by scripts/gen_abundance.py from Wikipedia's data pages (CRC Handbook, Kaye & Laby, Greenwood, Ahrens, Emsley).",
+"H": {
+"crust_ppm": 1400.0,
+"ocean_mg_l": 108000.0,
+"solar_ppma": 910000.0,
+"human_ppm": 100000.0
+},
+"He": {
+"crust_ppm": 0.008,
+"ocean_mg_l": 7e-06,
+"solar_ppma": 88700.0,
+"human_ppm": 2.04e-14
+},
+"Li": {
+"crust_ppm": 20.0,
+"ocean_mg_l": 0.18,
+"solar_ppma": 0.00186,
+"human_ppm": 0.031
+},
+"Be": {
+"crust_ppm": 2.8,
+"ocean_mg_l": 5.6e-06,
+"solar_ppma": 2.38e-05
+},
+"B": {
+"crust_ppm": 10.0,
+"ocean_mg_l": 4.44,
+"solar_ppma": 0.000691,
+"human_ppm": 0.69
+},
+"C": {
+"crust_ppm": 200.0,
+"ocean_mg_l": 28.0,
+"solar_ppma": 329.0,
+"human_ppm": 180000.0
+},
+"N": {
+"crust_ppm": 19.0,
+"ocean_mg_l": 0.5,
+"solar_ppma": 102.0,
+"human_ppm": 30000.0
+},
+"O": {
+"crust_ppm": 461000.0,
+"ocean_mg_l": 857000.0,
+"solar_ppma": 776.0,
+"human_ppm": 650000.0
+},
+"F": {
+"crust_ppm": 585.0,
+"ocean_mg_l": 1.3,
+"solar_ppma": 0.0275,
+"human_ppm": 37.0
+},
+"Ne": {
+"crust_ppm": 0.005,
+"ocean_mg_l": 0.00012,
+"solar_ppma": 112.0,
+"human_ppm": 8.5e-17
+},
+"Na": {
+"crust_ppm": 23600.0,
+"ocean_mg_l": 10800.0,
+"solar_ppma": 1.87,
+"human_ppm": 1500.0
+},
+"Mg": {
+"crust_ppm": 23300.0,
+"ocean_mg_l": 1290.0,
+"solar_ppma": 35.0,
+"human_ppm": 500.0
+},
+"Al": {
+"crust_ppm": 82300.0,
+"ocean_mg_l": 0.002,
+"solar_ppma": 2.77,
+"human_ppm": 0.87
+},
+"Si": {
+"crust_ppm": 282000.0,
+"ocean_mg_l": 2.2,
+"solar_ppma": 32.6,
+"human_ppm": 20.0
+},
+"P": {
+"crust_ppm": 1050.0,
+"ocean_mg_l": 0.06,
+"solar_ppma": 0.339,
+"human_ppm": 11000.0
+},
+"S": {
+"crust_ppm": 350.0,
+"ocean_mg_l": 905.0,
+"solar_ppma": 16.8,
+"human_ppm": 2500.0
+},
+"Cl": {
+"crust_ppm": 145.0,
+"ocean_mg_l": 19400.0,
+"solar_ppma": 0.171,
+"human_ppm": 1500.0
+},
+"Ar": {
+"crust_ppm": 3.5,
+"ocean_mg_l": 0.45,
+"solar_ppma": 3.29,
+"human_ppm": 4.25e-17
+},
+"K": {
+"crust_ppm": 20900.0,
+"ocean_mg_l": 399.0,
+"solar_ppma": 0.123,
+"human_ppm": 2500.0
+},
+"Ca": {
+"crust_ppm": 41500.0,
+"ocean_mg_l": 412.0,
+"solar_ppma": 1.99,
+"human_ppm": 14000.0
+},
+"Sc": {
+"crust_ppm": 22.0,
+"ocean_mg_l": 6e-07,
+"solar_ppma": 0.00112
+},
+"Ti": {
+"crust_ppm": 5650.0,
+"ocean_mg_l": 0.001,
+"solar_ppma": 0.0783,
+"human_ppm": 0.13
+},
+"V": {
+"crust_ppm": 120.0,
+"ocean_mg_l": 0.0025,
+"solar_ppma": 0.00956,
+"human_ppm": 0.26
+},
+"Cr": {
+"crust_ppm": 102.0,
+"ocean_mg_l": 0.0003,
+"solar_ppma": 0.44,
+"human_ppm": 0.024
+},
+"Mn": {
+"crust_ppm": 950.0,
+"ocean_mg_l": 0.0002,
+"solar_ppma": 0.311,
+"human_ppm": 0.17
+},
+"Fe": {
+"crust_ppm": 56300.0,
+"ocean_mg_l": 0.002,
+"solar_ppma": 29.4
+},
+"Co": {
+"crust_ppm": 25.0,
+"ocean_mg_l": 2e-05,
+"solar_ppma": 0.0734,
+"human_ppm": 0.021
+},
+"Ni": {
+"crust_ppm": 84.0,
+"ocean_mg_l": 0.00056,
+"solar_ppma": 1.61,
+"human_ppm": 0.14
+},
+"Cu": {
+"crust_ppm": 60.0,
+"ocean_mg_l": 0.00025,
+"solar_ppma": 0.017,
+"human_ppm": 1.0
+},
+"Zn": {
+"crust_ppm": 70.0,
+"ocean_mg_l": 0.0049,
+"solar_ppma": 0.0411,
+"human_ppm": 32.0
+},
+"Ga": {
+"crust_ppm": 19.0,
+"ocean_mg_l": 3e-05,
+"solar_ppma": 0.00123,
+"human_ppm": 20.0
+},
+"Ge": {
+"crust_ppm": 1.5,
+"ocean_mg_l": 5e-05,
+"solar_ppma": 0.00388,
+"human_ppm": 0.05
+},
+"As": {
+"crust_ppm": 1.8,
+"ocean_mg_l": 0.0037,
+"solar_ppma": 0.000214,
+"human_ppm": 0.26
+},
+"Se": {
+"crust_ppm": 0.05,
+"ocean_mg_l": 0.0002,
+"solar_ppma": 0.00203,
+"human_ppm": 0.19
+},
+"Br": {
+"crust_ppm": 2.4,
+"ocean_mg_l": 67.3,
+"solar_ppma": 0.000385,
+"human_ppm": 2.9
+},
+"Kr": {
+"crust_ppm": 0.0001,
+"ocean_mg_l": 0.00021,
+"solar_ppma": 0.00147,
+"human_ppm": 2.13e-17
+},
+"Rb": {
+"crust_ppm": 90.0,
+"ocean_mg_l": 0.12,
+"solar_ppma": 0.000231,
+"human_ppm": 4.6
+},
+"Sr": {
+"crust_ppm": 370.0,
+"ocean_mg_l": 7.9,
+"solar_ppma": 0.000766,
+"human_ppm": 4.6
+},
+"Y": {
+"crust_ppm": 33.0,
+"ocean_mg_l": 1.3e-05,
+"solar_ppma": 0.000151
+},
+"Zr": {
+"crust_ppm": 165.0,
+"ocean_mg_l": 3e-05,
+"solar_ppma": 0.000372,
+"human_ppm": 6.0
+},
+"Nb": {
+"crust_ppm": 20.0,
+"ocean_mg_l": 1e-05,
+"solar_ppma": 2.28e-05,
+"human_ppm": 1.6
+},
+"Mo": {
+"crust_ppm": 1.2,
+"ocean_mg_l": 0.01,
+"solar_ppma": 8.32e-05,
+"human_ppm": 0.13
+},
+"Ru": {
+"crust_ppm": 0.001,
+"ocean_mg_l": 7e-07,
+"solar_ppma": 6.07e-05,
+"human_ppm": 0.022
+},
+"Rh": {
+"crust_ppm": 0.001,
+"solar_ppma": 1.12e-05
+},
+"Pd": {
+"crust_ppm": 0.015,
+"solar_ppma": 4.53e-05
+},
+"Ag": {
+"crust_ppm": 0.075,
+"ocean_mg_l": 4e-05,
+"solar_ppma": 1.58e-05,
+"human_ppm": 0.01
+},
+"Cd": {
+"crust_ppm": 0.15,
+"ocean_mg_l": 0.00011,
+"solar_ppma": 5.25e-05,
+"human_ppm": 0.72
+},
+"In": {
+"crust_ppm": 0.25,
+"ocean_mg_l": 0.02,
+"solar_ppma": 6e-06
+},
+"Sn": {
+"crust_ppm": 2.3,
+"ocean_mg_l": 4e-06,
+"solar_ppma": 0.000125,
+"human_ppm": 0.24
+},
+"Sb": {
+"crust_ppm": 0.2,
+"ocean_mg_l": 0.00024,
+"solar_ppma": 1.01e-05,
+"human_ppm": 0.11
+},
+"Te": {
+"crust_ppm": 0.001,
+"solar_ppma": 0.000157,
+"human_ppm": 0.12
+},
+"I": {
+"crust_ppm": 0.45,
+"ocean_mg_l": 0.06,
+"solar_ppma": 2.94e-05,
+"human_ppm": 0.16
+},
+"Xe": {
+"crust_ppm": 3e-05,
+"ocean_mg_l": 5e-05,
+"solar_ppma": 0.000153
+},
+"Cs": {
+"crust_ppm": 3.0,
+"ocean_mg_l": 0.0003,
+"solar_ppma": 1.21e-05,
+"human_ppm": 0.021
+},
+"Ba": {
+"crust_ppm": 425.0,
+"ocean_mg_l": 0.013,
+"solar_ppma": 0.000146,
+"human_ppm": 0.31
+},
+"La": {
+"crust_ppm": 39.0,
+"ocean_mg_l": 3.4e-06,
+"solar_ppma": 1.45e-05,
+"human_ppm": 1.37
+},
+"Ce": {
+"crust_ppm": 66.5,
+"ocean_mg_l": 1.2e-06,
+"solar_ppma": 3.7e-05,
+"human_ppm": 0.57
+},
+"Pr": {
+"crust_ppm": 9.2,
+"ocean_mg_l": 6.4e-07,
+"solar_ppma": 5.44e-06
+},
+"Nd": {
+"crust_ppm": 41.5,
+"ocean_mg_l": 2.8e-06,
+"solar_ppma": 2.7e-05
+},
+"Sm": {
+"crust_ppm": 7.05,
+"ocean_mg_l": 4.5e-07,
+"solar_ppma": 8.42e-06
+},
+"Eu": {
+"crust_ppm": 2.0,
+"ocean_mg_l": 1.3e-07,
+"solar_ppma": 3.17e-06
+},
+"Gd": {
+"crust_ppm": 6.2,
+"ocean_mg_l": 7e-07,
+"solar_ppma": 1.08e-05
+},
+"Tb": {
+"crust_ppm": 1.2,
+"ocean_mg_l": 1.4e-07,
+"solar_ppma": 1.97e-06
+},
+"Dy": {
+"crust_ppm": 5.2,
+"ocean_mg_l": 9.1e-07,
+"solar_ppma": 1.29e-05
+},
+"Ho": {
+"crust_ppm": 1.3,
+"ocean_mg_l": 2.2e-07,
+"solar_ppma": 2.9e-06
+},
+"Er": {
+"crust_ppm": 3.5,
+"ocean_mg_l": 8.7e-07,
+"solar_ppma": 8.18e-06
+},
+"Tm": {
+"crust_ppm": 0.52,
+"ocean_mg_l": 1.7e-07,
+"solar_ppma": 1.23e-06
+},
+"Yb": {
+"crust_ppm": 3.2,
+"ocean_mg_l": 8.2e-07,
+"solar_ppma": 8.08e-06
+},
+"Lu": {
+"crust_ppm": 0.8,
+"ocean_mg_l": 1.5e-07,
+"solar_ppma": 1.2e-06
+},
+"Hf": {
+"crust_ppm": 3.0,
+"ocean_mg_l": 7e-06,
+"solar_ppma": 5.02e-06
+},
+"Ta": {
+"crust_ppm": 2.0,
+"ocean_mg_l": 2e-06,
+"solar_ppma": 6.75e-07
+},
+"W": {
+"crust_ppm": 1.25,
+"ocean_mg_l": 0.0001,
+"solar_ppma": 4.34e-06
+},
+"Re": {
+"crust_ppm": 0.0007,
+"ocean_mg_l": 4e-06,
+"solar_ppma": 1.69e-06
+},
+"Os": {
+"crust_ppm": 0.0015,
+"solar_ppma": 2.2e-05
+},
+"Ir": {
+"crust_ppm": 0.001,
+"solar_ppma": 2.16e-05
+},
+"Pt": {
+"crust_ppm": 0.005,
+"solar_ppma": 4.37e-05
+},
+"Au": {
+"crust_ppm": 0.004,
+"ocean_mg_l": 4e-06,
+"solar_ppma": 6.1e-06,
+"human_ppm": 0.003
+},
+"Hg": {
+"crust_ppm": 0.085,
+"ocean_mg_l": 3e-05,
+"solar_ppma": 1.11e-05,
+"human_ppm": 0.19
+},
+"Tl": {
+"crust_ppm": 0.85,
+"ocean_mg_l": 1.9e-05,
+"solar_ppma": 6e-06
+},
+"Pb": {
+"crust_ppm": 14.0,
+"ocean_mg_l": 3e-05,
+"solar_ppma": 0.000103,
+"human_ppm": 1.7
+},
+"Bi": {
+"crust_ppm": 0.0085,
+"ocean_mg_l": 2e-05,
+"solar_ppma": 4.7e-06
+},
+"Po": {
+"crust_ppm": 2e-10,
+"ocean_mg_l": 1.5e-14
+},
+"Rn": {
+"crust_ppm": 4e-13,
+"ocean_mg_l": 6e-16
+},
+"Ra": {
+"crust_ppm": 9e-07,
+"ocean_mg_l": 8.9e-11
+},
+"Ac": {
+"crust_ppm": 5.5e-10
+},
+"Th": {
+"crust_ppm": 9.6,
+"ocean_mg_l": 1e-06,
+"solar_ppma": 1.09e-06
+},
+"Pa": {
+"crust_ppm": 1.4e-06,
+"ocean_mg_l": 5e-11
+},
+"U": {
+"crust_ppm": 2.7,
+"ocean_mg_l": 0.0032,
+"solar_ppma": 2.94e-07
+}
+}

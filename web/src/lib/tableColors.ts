@@ -11,7 +11,10 @@ export type ColorMode =
 	| 'atomic_radius'
 	| 'ionization_energy'
 	| 'electron_affinity'
-	| 'atomic_mass';
+	| 'atomic_mass'
+	| 'crust_ppm'
+	| 'ocean_mg_l'
+	| 'solar_ppma';
 
 export const NO_DATA = '#6b7686';
 
@@ -32,7 +35,10 @@ export const NUMERIC: Record<string, NumericDef> = {
 	atomic_radius: { label: 'Atomic radius', unit: 'pm', get: (e) => e.atomic_radius, digits: 0 },
 	ionization_energy: { label: 'Ionization energy', unit: 'eV', get: (e) => e.ionization_energy, digits: 2 },
 	electron_affinity: { label: 'Electron affinity', unit: 'eV', get: (e) => e.electron_affinity, digits: 2 },
-	atomic_mass: { label: 'Atomic mass', unit: 'u', get: (e) => e.atomic_mass, log: true, digits: 1 }
+	atomic_mass: { label: 'Atomic mass', unit: 'u', get: (e) => e.atomic_mass, log: true, digits: 1 },
+	crust_ppm: { label: 'Abundance in Earth’s crust', unit: 'ppm', get: (e) => e.crust_ppm, log: true, digits: 1 },
+	ocean_mg_l: { label: 'Abundance in seawater', unit: 'mg/L', get: (e) => e.ocean_mg_l, log: true, digits: 1 },
+	solar_ppma: { label: 'Abundance in the Solar System', unit: 'ppm of atoms', get: (e) => e.solar_ppma, log: true, digits: 1 }
 };
 
 export const MODES: [ColorMode, string][] = [
@@ -98,6 +104,6 @@ export function scaleFor(elements: Element[], key: string): Scale | null {
 
 export function formatValue(v: number, digits: number): string {
 	// very small values (gas densities) would round to 0, so keep two significant figures instead
-	if (v !== 0 && Math.abs(v) < 0.01) return String(Number(v.toPrecision(2)));
+	if (v !== 0 && Math.abs(v) < 0.01 || (v !== 0 && Math.abs(v) < 1 && digits < 2)) return String(Number(v.toPrecision(2)));
 	return v.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: 0 });
 }

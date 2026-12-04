@@ -1,3 +1,4 @@
+mod abundance;
 mod api;
 mod db;
 mod descriptions;
@@ -108,6 +109,8 @@ async fn main() -> anyhow::Result<()> {
             let n = models::import_dir(&pool, std::path::Path::new(models::DEFAULT_DIR)).await?;
             println!("loaded {n} generated 3D models");
             uses::import_all(&pool).await?;
+            let n = abundance::import_file(&pool, std::path::Path::new(abundance::DEFAULT_FILE)).await?;
+            println!("loaded abundance for {n} elements");
             let n = glossary::import_file(&pool, std::path::Path::new(glossary::DEFAULT_FILE)).await?;
             println!("loaded {n} glossary terms");
             let dir = env::var("CRYSTAL_DIR").unwrap_or_else(|_| "data/crystals".into());

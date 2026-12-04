@@ -25,4 +25,8 @@ export interface Element {
 	summary_license: string | null;
 	image_credit: string | null;
 	image_page: string | null;
+	crust_ppm: number | null;
+	ocean_mg_l: number | null;
+	solar_ppma: number | null;
+	human_ppm: number | null;
 }
