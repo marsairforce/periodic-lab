@@ -43,6 +43,10 @@ for a big `--all` run, stop the API first to avoid lock contention).
     # start (and by `cargo run -- import-descriptions`, offline). To refresh from Wikipedia (network):
     cargo run -- fetch-descriptions --all        # or: fetch-descriptions Fe Au
     # Hand-edit an entry in the JSON and add "locked": true to keep a refresh from overwriting it.
+    # Element photos are bundled in web/static/elements (committed). To re-download or add missing ones
+    # (network), then reload so the site uses the local copies:
+    cargo run -- download-images --all           # or: download-images Fe Au
+    cargo run -- import-descriptions             # falls back to the remote URL for any missing local file
 
     # Molecules from PubChem (name, SMILES, 3D conformer): no key needed. Seeds ~36 common molecules
     # from data/molecules.txt (common molecules plus semiconductor-manufacturing and superconductor compounds). Each line is `name | family | tag, tag`; edit the file to add your own.
@@ -90,14 +94,14 @@ Notes:
 | `GET /api/molecules/{CID\|name}` | one molecule, including its 3D SDF |
 
 ## Pages
-- `/` periodic table, `/element/{symbol}` element card (overview with description and photo, orbitals, spectrum, crystal, and the materials and molecules containing the element; ←/→ keys step through elements)
+- `/` periodic table with search (type a name, symbol, number, group or state such as `iron`, `fe`, `26`, `halogen`, `gas`; Enter opens the best match, `/` focuses the box, Esc clears), `/element/{symbol}` element card (overview with description and photo, orbitals, spectrum, crystal, and the materials and molecules containing the element; ←/→ keys step through elements)
 - `/molecules` searchable molecule gallery with family/tag filter chips and grouping by family, `/molecules/{CID|name}` with 2D (SmilesDrawer), 3D (3Dmol.js) and details tabs
 - `/materials` filterable crystal gallery, `/materials/{id}` with a 3D unit cell (1x1x1 or 2x2x2 supercell, per-element colors), properties, and links to each element
 - `/molecules/draw` type a SMILES string and see its 2D structure live
 
 ## Data sources
 - PubChem periodic table (element properties)
-- Wikipedia (element descriptions, CC BY-SA 4.0) and Wikimedia Commons (element photos, each with its own credit and license); both are stored with attribution in `data/element_descriptions.json` and shown on the element page
+- Wikipedia (element descriptions, CC BY-SA 4.0) and Wikimedia Commons (element photos, each with its own credit and license); both are stored with attribution in `data/element_descriptions.json` and shown on the element page. Photos are served from local copies in `web/static/elements` (each file keeps its own license; see the credit under the photo)
 - NIST Atomic Spectra Database (emission lines)
 - PubChem compounds (molecules, SMILES, 3D conformers)
 - Materials Project (element polymorphs and solid-state materials; band gaps are DFT values, which underestimate real gaps)
