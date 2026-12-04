@@ -11,12 +11,20 @@ export interface CrystalStructure {
 	space_group: string | null;
 }
 
+export interface Isotope {
+	label: string;
+	mass_number: number;
+	atomic_mass: number;
+	abundance: number;
+}
+
 export const load = async ({ fetch, params }) => {
-	const [res, cres, sres, lres] = await Promise.all([
+	const [res, cres, sres, lres, ires] = await Promise.all([
 		fetch(`/api/elements/${params.id}`),
 		fetch(`/api/elements/${params.id}/crystals`),
 		fetch(`/api/elements/${params.id}/spectrum`),
-		fetch('/api/elements')
+		fetch('/api/elements'),
+		fetch(`/api/elements/${params.id}/isotopes`)
 	]);
 	if (!res.ok) error(404, 'Element not found');
 	const element = (await res.json()) as Element;
@@ -34,6 +42,7 @@ export const load = async ({ fetch, params }) => {
 		prev: at(element.atomic_number - 1),
 		next: at(element.atomic_number + 1),
 		crystals: (cres.ok ? await cres.json() : []) as CrystalStructure[],
+		isotopes: (ires.ok ? await ires.json() : []) as Isotope[],
 		spectrum: (sres.ok ? await sres.json() : []) as { wavelength_nm: number; intensity: number }[]
 	};
 };

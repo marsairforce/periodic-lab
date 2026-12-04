@@ -47,6 +47,9 @@ for a big `--all` run, stop the API first to avoid lock contention).
     # (network), then reload so the site uses the local copies:
     cargo run -- download-images --all           # or: download-images Fe Au
     cargo run -- import-descriptions             # falls back to the remote URL for any missing local file
+    # Natural isotopes (NIST) are bundled in data/isotopes.csv and loaded at startup. To refresh (network):
+    cargo run -- fetch-isotopes                  # rewrites data/isotopes.csv and loads it
+    cargo run -- import-isotopes                 # offline: reload from the CSV
 
     # Molecules from PubChem (name, SMILES, 3D conformer): no key needed. Seeds ~36 common molecules
     # from data/molecules.txt (common molecules plus semiconductor-manufacturing and superconductor compounds). Each line is `name | family | tag, tag`; edit the file to add your own.
@@ -86,6 +89,7 @@ Notes:
 | `GET /api/elements/{Z\|symbol}` | one element |
 | `GET /api/elements/{Z\|symbol}/crystals` | CIF structures (source, space group) |
 | `GET /api/elements/{Z\|symbol}/spectrum` | emission lines (wavelength nm, intensity) |
+| `GET /api/elements/{Z\|symbol}/isotopes` | natural isotopes (mass number, atomic mass, abundance) |
 | `GET /api/molecules[?q=&family=&tag=&element=]` | molecules; `q` matches name, formula or SMILES; `element` is a symbol such as `Ga`; filters combine |
 | `GET /api/molecules/facets` | family and tag counts for the filter chips |
 | `GET /api/materials[?q=&family=&tag=&element=]` | solid-state materials (no CIF in list) |

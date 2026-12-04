@@ -77,6 +77,14 @@ pub struct SpectralLine {
     pub intensity: f64,
 }
 
+#[derive(Debug, Serialize, FromRow)]
+pub struct IsotopeRow {
+    pub label: String,
+    pub mass_number: i64,
+    pub atomic_mass: f64,
+    pub abundance: f64,
+}
+
 /// Molecule without the (large) 3D SDF, for lists.
 #[derive(Debug, Serialize, FromRow)]
 pub struct MoleculeSummary {
@@ -147,6 +155,7 @@ pub fn router(pool: AnyPool) -> Router {
         .route("/api/elements/{id}", get(one))
         .route("/api/elements/{id}/crystals", get(crystals))
         .route("/api/elements/{id}/spectrum", get(spectrum))
+        .route("/api/elements/{id}/isotopes", get(isotopes))
         .route("/api/molecules", get(molecules))
         .route("/api/molecules/facets", get(facets))
         .route("/api/molecules/{id}", get(molecule))
@@ -212,6 +221,22 @@ async fn spectrum(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result
          JOIN elements e ON e.symbol = s.symbol
          WHERE e.atomic_number = $1 OR LOWER(e.symbol) = LOWER($2)
          ORDER BY s.wavelength_nm",
+    )
+    .bind(z)
+    .bind(id)
+    .fetch_all(&pool)
+    .await
+    .map(Json)
+    .map_err(internal)
+}
+
+async fn isotopes(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result<Json<Vec<IsotopeRow>>, ApiErr> {
+    let z: i64 = id.parse().unwrap_or(-1);
+    sqlx::query_as::<_, IsotopeRow>(
+        "SELECT i.label, i.mass_number, i.atomic_mass, i.abundance FROM isotopes i
+         JOIN elements e ON e.atomic_number = i.atomic_number
+         WHERE e.atomic_number = $1 OR LOWER(e.symbol) = LOWER($2)
+         ORDER BY i.mass_number",
     )
     .bind(z)
     .bind(id)

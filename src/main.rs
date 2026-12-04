@@ -2,6 +2,7 @@ mod api;
 mod db;
 mod descriptions;
 mod import;
+mod isotopes;
 mod sources;
 
 use std::env;
@@ -55,6 +56,19 @@ async fn main() -> anyhow::Result<()> {
             let n = descriptions::download_images(&args[1..], std::path::Path::new(descriptions::DEFAULT_FILE), std::path::Path::new(descriptions::STATIC_DIR)).await?;
             println!("downloaded {n} images; run `import-descriptions` (or restart) to use them");
         }
+        // periodic-lab fetch-isotopes   NIST natural isotopes -> data/isotopes.csv, then load into the DB
+        Some("fetch-isotopes") => {
+            let path = std::path::Path::new(isotopes::DEFAULT_FILE);
+            let n = isotopes::fetch(path).await?;
+            println!("wrote {n} natural isotopes to {}", isotopes::DEFAULT_FILE);
+            let n = isotopes::import_file(&pool, path).await?;
+            println!("loaded {n} isotopes");
+        }
+        // periodic-lab import-isotopes   data/isotopes.csv -> database (offline)
+        Some("import-isotopes") => {
+            let n = isotopes::import_file(&pool, std::path::Path::new(isotopes::DEFAULT_FILE)).await?;
+            println!("loaded {n} isotopes");
+        }
         // periodic-lab import-descriptions   data/element_descriptions.json -> database (offline)
         Some("import-descriptions") => {
             let n = descriptions::import_file(&pool, std::path::Path::new(descriptions::DEFAULT_FILE)).await?;
@@ -66,6 +80,8 @@ async fn main() -> anyhow::Result<()> {
             }
             let n = descriptions::import_file(&pool, std::path::Path::new(descriptions::DEFAULT_FILE)).await?;
             println!("loaded {n} element descriptions");
+            let n = isotopes::import_file(&pool, std::path::Path::new(isotopes::DEFAULT_FILE)).await?;
+            println!("loaded {n} isotopes");
             let dir = env::var("CRYSTAL_DIR").unwrap_or_else(|_| "data/crystals".into());
             let n = import::import_crystals(&pool, std::path::Path::new(&dir)).await?;
             println!("loaded {n} crystal structures from {dir}");

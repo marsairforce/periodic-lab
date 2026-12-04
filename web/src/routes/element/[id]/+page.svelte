@@ -9,7 +9,7 @@
 	const e = $derived(data.element);
 	const color = $derived(`#${e.cpk_hex ?? '8b98a9'}`);
 
-	type Tab = 'overview' | 'orbitals' | 'spectrum' | 'crystal' | 'compounds';
+	type Tab = 'overview' | 'orbitals' | 'spectrum' | 'isotopes' | 'crystal' | 'compounds';
 	let tab = $state<Tab>('overview');
 	let picked = $state(0);
 	let showAllMaterials = $state(false);
@@ -38,7 +38,7 @@
 		['Ionization energy', n(e.ionization_energy, 'eV')],
 		['Electron affinity', n(e.electron_affinity, 'eV')]
 	]);
-	const tabs: [Tab, string][] = [['overview', 'Overview'], ['orbitals', 'Orbitals'], ['spectrum', 'Spectrum'], ['crystal', 'Crystal'], ['compounds', 'Compounds']];
+	const tabs: [Tab, string][] = [['overview', 'Overview'], ['orbitals', 'Orbitals'], ['spectrum', 'Spectrum'], ['isotopes', 'Isotopes'], ['crystal', 'Crystal'], ['compounds', 'Compounds']];
 </script>
 
 <svelte:window onkeydown={onkey} />
@@ -76,7 +76,7 @@
 <div class="tabs" role="tablist">
 	{#each tabs as [id, label]}
 		<button role="tab" aria-selected={tab === id} class:active={tab === id} onclick={() => (tab = id)}>
-			{label}{#if id === 'crystal' && data.crystals.length}<sup>{data.crystals.length}</sup>{/if}{#if id === 'spectrum' && data.spectrum.length}<sup>{data.spectrum.length}</sup>{/if}{#if id === 'compounds' && data.materials.length + data.molecules.length}<sup>{data.materials.length + data.molecules.length}</sup>{/if}
+			{label}{#if id === 'crystal' && data.crystals.length}<sup>{data.crystals.length}</sup>{/if}{#if id === 'spectrum' && data.spectrum.length}<sup>{data.spectrum.length}</sup>{/if}{#if id === 'isotopes' && data.isotopes.length}<sup>{data.isotopes.length}</sup>{/if}{#if id === 'compounds' && data.materials.length + data.molecules.length}<sup>{data.materials.length + data.molecules.length}</sup>{/if}
 		</button>
 	{/each}
 </div>
@@ -119,6 +119,27 @@
 			<p class="meta">Neutral-atom emission lines, 380–780 nm, strongest {data.spectrum.length}. Source: NIST ASD. Brightness is relative within this element.</p>
 		{:else}
 			<p class="empty">No visible emission lines on file for {e.name}.</p>
+		{/if}
+	{:else if tab === 'isotopes'}
+		{#if data.isotopes.length}
+			{@const max = Math.max(...data.isotopes.map((i) => i.abundance))}
+			<table class="iso">
+				<thead><tr><th>Isotope</th><th>Mass number</th><th>Atomic mass (u)</th><th colspan="2">Natural abundance</th></tr></thead>
+				<tbody>
+					{#each data.isotopes as i}
+						<tr>
+							<td class="nm"><sup>{i.mass_number}</sup>{i.label}{#if i.label !== e.symbol}<small> ({i.label === 'D' ? 'deuterium' : 'tritium'})</small>{/if}</td>
+							<td>{i.mass_number}</td>
+							<td>{i.atomic_mass.toFixed(6)}</td>
+							<td class="pct">{i.abundance >= 0.0001 ? (i.abundance * 100).toFixed(i.abundance >= 0.1 ? 2 : 3) : (i.abundance * 100).toPrecision(2)}%</td>
+							<td class="bar"><span style="width:{Math.max(1, (i.abundance / max) * 100)}%;background:{color}"></span></td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+			<p class="meta">Naturally occurring isotopes only. Source: NIST Atomic Weights and Isotopic Compositions. Bars are scaled to the most abundant isotope.</p>
+		{:else}
+			<p class="empty">{e.name} has no naturally occurring isotopes (all of its isotopes are synthetic or too short-lived to persist).</p>
 		{/if}
 	{:else if tab === 'compounds'}
 		{#snippet more(total: number, shown: boolean, toggle: () => void)}
@@ -164,6 +185,12 @@
 </section>
 
 <style>
+	.iso { border-collapse: collapse; width: 100%; max-width: 720px; }
+	.iso th { text-align: left; color: var(--muted); font-weight: 500; font-size: 0.8rem; padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--border); }
+	.iso td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+	.iso .nm { font-weight: 600; } .iso .nm small { color: var(--muted); font-weight: 400; }
+	.iso .pct { text-align: right; white-space: nowrap; width: 5.5rem; }
+	.iso .bar { width: 40%; } .iso .bar span { display: block; height: 0.55rem; border-radius: 3px; }
 	.nav { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 	.back { font-size: 0.9rem; }
 	.step { display: inline-flex; gap: 0.4rem; align-items: baseline; padding: 0.35rem 0.8rem; text-decoration: none;
