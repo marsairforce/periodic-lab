@@ -1,0 +1,22 @@
+# docker compose up --build        -> http://localhost:8080
+# The first start seeds elements, descriptions, isotopes, crystals and generated 3D models from the bundled data.
+# Molecules and materials come from PubChem / Materials Project: see scripts/docker-seed.sh.
+services:
+  api:
+    build: { context: ., target: api }
+    environment:
+      DATABASE_URL: sqlite:///app/db/periodic-lab.db?mode=rwc   # swap for postgres://... to use PostgreSQL (untested)
+      MP_API_KEY: ${MP_API_KEY:-}                                # only needed for import-materials / import-mp
+    volumes:
+      - db:/app/db
+    restart: unless-stopped
+
+  web:
+    build: { context: ., target: web }
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on: [api]
+    restart: unless-stopped
+
+volumes:
+  db:

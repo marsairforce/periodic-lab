@@ -134,3 +134,18 @@ Element photos tab, more spectrum views (absorption, ions), draw-a-molecule edit
   `cargo run -- import-models` loads them (also done at startup). `cargo run -- fetch-3d` first retries PubChem.
 
 See [tools/README.md](tools/README.md).
+
+## Docker
+
+Two containers: `api` (the Rust service) and `web` (nginx serving the built SvelteKit app and proxying `/api` to `api`).
+The frontend is a static single-page app, so there is no Node process at runtime.
+
+```sh
+docker compose up --build            # http://localhost:8080  (WEB_PORT=9000 to change)
+./scripts/docker-seed.sh             # molecules, spectra, materials (needs MP_API_KEY in .env), missing 3D models
+```
+
+- The first start seeds elements, descriptions, isotopes, crystals and computed 3D models from the bundled `data/`.
+  Molecules and materials are fetched from PubChem and Materials Project, hence `docker-seed.sh`. It is safe to repeat.
+- The SQLite database lives in the `db` volume, so it survives rebuilds. For PostgreSQL (untested) set `DATABASE_URL` for `api`.
+- Any importer works the same way: `docker compose run --rm api import-spectra Fe Cu`.

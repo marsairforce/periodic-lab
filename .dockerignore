@@ -1,0 +1,12 @@
+target
+node_modules
+.git
+.env
+*.db
+*.db-shm
+*.db-wal
+web/node_modules
+web/build
+web/.svelte-kit
+tools
+scripts

@@ -1,4 +1,4 @@
-import adapter from '@sveltejs/adapter-auto';
+import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
@@ -9,7 +9,8 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter()
+			// single-page app: pages load data from /api in the browser, so nginx (or `vite dev`) only serves static files
+			adapter: adapter({ fallback: 'index.html' })
 		})
 	],
 	server: { proxy: { '/api': 'http://127.0.0.1:3000' } }
