@@ -58,6 +58,92 @@ pub fn elements_in(formula: &str) -> Vec<String> {
     out
 }
 
+/// Case-insensitive substring match against any of the fields.
+fn contains_ci(fields: &[&str], q: &str) -> bool {
+    let q = q.to_lowercase();
+    fields.iter().any(|f| f.to_lowercase().contains(&q))
+}
+
+type Counts = std::collections::BTreeMap<String, u32>;
+
+/// Expand parenthesised groups textually: "Ca(OH)2" -> "CaOHOH", "(CH3)2" -> "CH3CH3".
+fn expand_groups(s: &str) -> String {
+    let mut s = s.to_string();
+    while let Some(open) = s.rfind('(') {
+        let Some(close) = s[open..].find(')').map(|i| open + i) else { break };
+        let digits: String = s[close + 1..].chars().take_while(char::is_ascii_digit).collect();
+        let times = digits.parse::<usize>().unwrap_or(1).clamp(1, 99);
+        let inner = s[open + 1..close].repeat(times);
+        s = format!("{}{}{}", &s[..open], inner, &s[close + 1 + digits.len()..]);
+    }
+    s
+}
+
+/// Element counts of a stored formula: "ClH" -> {Cl:1, H:1}. A trailing charge ("AmO2-4") is ignored.
+/// Returns None if it contains anything that is not an element symbol.
+pub fn formula_counts(formula: &str) -> Option<Counts> {
+    let body = expand_groups(formula);
+    let body = body.split(['-', '+']).next().unwrap_or("");
+    let chars: Vec<char> = body.chars().collect();
+    let (mut i, mut out) = (0, Counts::new());
+    while i < chars.len() {
+        if !chars[i].is_ascii_uppercase() {
+            return None;
+        }
+        let mut sym = chars[i].to_string();
+        i += 1;
+        if i < chars.len() && chars[i].is_ascii_lowercase() {
+            sym.push(chars[i]);
+            i += 1;
+        }
+        if !crate::sources::SYMBOLS.contains(&sym.as_str()) {
+            return None;
+        }
+        let digits: String = chars[i..].iter().take_while(|c| c.is_ascii_digit()).collect();
+        i += digits.len();
+        *out.entry(sym).or_default() += digits.parse::<u32>().unwrap_or(1);
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+/// Every way to read what the user typed as a formula, ignoring case: "hcl" is H+Cl (C+L is not an element), "co"
+/// is either Co (cobalt) or C+O (carbon monoxide). Empty if it does not look like a formula.
+pub fn query_counts(q: &str) -> Vec<Counts> {
+    let q: Vec<char> = expand_groups(&q.replace(' ', "")).chars().collect();
+    if q.is_empty() || !q.iter().all(|c| c.is_ascii_alphanumeric()) {
+        return Vec::new();
+    }
+    fn go(q: &[char], i: usize, cur: Counts, out: &mut Vec<Counts>) {
+        if out.len() >= 32 {
+            return;
+        }
+        if i == q.len() {
+            out.push(cur);
+            return;
+        }
+        for len in [2, 1] {
+            if i + len > q.len() {
+                continue;
+            }
+            let word: String = q[i..i + len].iter().collect::<String>().to_lowercase();
+            let Some(sym) = crate::sources::SYMBOLS.iter().find(|s| s.to_lowercase() == word) else { continue };
+            let digits: String = q[i + len..].iter().take_while(|c| c.is_ascii_digit()).collect();
+            let mut next = cur.clone();
+            *next.entry(sym.to_string()).or_default() += digits.parse::<u32>().unwrap_or(1);
+            go(q, i + len + digits.len(), next, out);
+        }
+    }
+    let mut out = Vec::new();
+    go(&q, 0, Counts::new(), &mut out);
+    out
+}
+
+/// True if the query reads as a formula with the same atoms as `formula`, in any order ("HCl" finds "ClH").
+fn formula_match(query: &str, formula: &str) -> bool {
+    let Some(have) = formula_counts(formula) else { return false };
+    query_counts(query).iter().any(|c| *c == have)
+}
+
 fn has_element(formula: &str, element: &Option<String>) -> bool {
     element.as_deref().is_none_or(|e| elements_in(formula).iter().any(|x| x == e))
 }
@@ -258,24 +344,34 @@ async fn isotopes(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result
 
 /// `?q=` matches name, formula or SMILES; `?family=` and `?tag=` filter by taxonomy. All case-insensitive.
 async fn molecules(State(pool): State<AnyPool>, Query(p): Query<MoleculeParams>) -> Result<Json<Vec<MoleculeSummary>>, ApiErr> {
-    let pat = p.q.filter(|q| !q.is_empty()).map(|q| format!("%{}%", q.to_lowercase()));
+    let q = p.q.filter(|q| !q.trim().is_empty()).map(|q| q.trim().to_string());
     let family = p.family.filter(|f| !f.is_empty()).map(|f| f.to_lowercase());
     // tags are stored as "a,b,c"; match a whole tag by wrapping both sides in commas
     let tag = p.tag.filter(|t| !t.is_empty()).map(|t| format!("%,{},%", t.to_lowercase()));
     let element = p.element.filter(|e| !e.is_empty());
     sqlx::query_as::<_, MoleculeSummary>(
         "SELECT cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, family, tags FROM molecules
-         WHERE ($1 IS NULL OR LOWER(name) LIKE $1 OR LOWER(formula) LIKE $1 OR LOWER(smiles) LIKE $1)
-           AND ($2 IS NULL OR LOWER(family) = $2)
-           AND ($3 IS NULL OR (',' || COALESCE(tags, '') || ',') LIKE $3)
+         WHERE ($1 IS NULL OR LOWER(family) = $1)
+           AND ($2 IS NULL OR (',' || COALESCE(tags, '') || ',') LIKE $2)
          ORDER BY name",
     )
-    .bind(pat)
     .bind(family)
     .bind(tag)
     .fetch_all(&pool)
     .await
-    .map(|rows| Json(rows.into_iter().filter(|m| has_element(&m.formula, &element)).collect()))
+    .map(|rows| {
+        let mut hits: Vec<MoleculeSummary> = rows
+            .into_iter()
+            .filter(|m| has_element(&m.formula, &element))
+            // text in name/formula/SMILES, or the same atoms in any order ("HCl" finds "ClH")
+            .filter(|m| q.as_deref().is_none_or(|q| contains_ci(&[&m.name, &m.formula, &m.smiles], q) || formula_match(q, &m.formula)))
+            .collect();
+        // an exact formula match ("HCl" = ClH) comes before incidental substring hits (CHCl3)
+        if let Some(q) = &q {
+            hits.sort_by_key(|m| !formula_match(q, &m.formula));
+        }
+        Json(hits)
+    })
     .map_err(internal)
 }
 
@@ -332,26 +428,34 @@ const MATERIAL_COLS: &str = "id, name, formula, family, tags, crystal_system, sp
 
 /// `?q=` matches name, formula or id; `?family=` / `?tag=` filter by taxonomy (same semantics as molecules).
 async fn materials(State(pool): State<AnyPool>, Query(p): Query<MoleculeParams>) -> Result<Json<Vec<MaterialSummary>>, ApiErr> {
-    let pat = p.q.filter(|q| !q.is_empty()).map(|q| format!("%{}%", q.to_lowercase()));
+    let q = p.q.filter(|q| !q.trim().is_empty()).map(|q| q.trim().to_string());
     let family = p.family.filter(|f| !f.is_empty()).map(|f| f.to_lowercase());
     let tag = p.tag.filter(|t| !t.is_empty()).map(|t| format!("%,{},%", t.to_lowercase()));
     let element = p.element.filter(|e| !e.is_empty());
     let ordering = p.ordering.filter(|o| !o.is_empty()).map(|o| o.to_uppercase());
     sqlx::query_as::<_, MaterialSummary>(&format!(
         "SELECT {MATERIAL_COLS} FROM materials
-         WHERE ($1 IS NULL OR LOWER(name) LIKE $1 OR LOWER(formula) LIKE $1 OR LOWER(id) LIKE $1)
-           AND ($2 IS NULL OR LOWER(family) = $2)
-           AND ($3 IS NULL OR (',' || COALESCE(tags, '') || ',') LIKE $3)
-           AND ($4 IS NULL OR UPPER(magnetic_ordering) = $4)
+         WHERE ($1 IS NULL OR LOWER(family) = $1)
+           AND ($2 IS NULL OR (',' || COALESCE(tags, '') || ',') LIKE $2)
+           AND ($3 IS NULL OR UPPER(magnetic_ordering) = $3)
          ORDER BY name"
     ))
-    .bind(pat)
     .bind(family)
     .bind(tag)
     .bind(ordering)
     .fetch_all(&pool)
     .await
-    .map(|rows| Json(rows.into_iter().filter(|m| has_element(&m.formula, &element)).collect()))
+    .map(|rows| {
+        let mut hits: Vec<MaterialSummary> = rows
+            .into_iter()
+            .filter(|m| has_element(&m.formula, &element))
+            .filter(|m| q.as_deref().is_none_or(|q| contains_ci(&[&m.name, &m.formula, &m.id], q) || formula_match(q, &m.formula)))
+            .collect();
+        if let Some(q) = &q {
+            hits.sort_by_key(|m| !formula_match(q, &m.formula));
+        }
+        Json(hits)
+    })
     .map_err(internal)
 }
 
@@ -389,6 +493,18 @@ async fn molecule(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn formulas_match_in_any_order() {
+        let hit = |q: &str, f: &str| formula_match(q, f);
+        assert!(hit("HCl", "ClH") && hit("hcl", "ClH") && hit("HCL", "ClH"));
+        assert!(hit("H2SO4", "H2O4S") && hit("h2so4", "H2O4S"));
+        assert!(hit("Ca(OH)2", "CaH2O2"));
+        assert!(hit("CO", "CO") && hit("co", "CO") && hit("co", "Co"));
+        assert!(!hit("C", "CH4") && !hit("HCl", "Cl2H") && !hit("water", "H2O"));
+        assert_eq!(formula_counts("AmO2-4"), formula_counts("AmO2"));
+        assert!(hit("ethanol", "C2H6O") == false);
+    }
 
     #[test]
     fn tokenizes_formulas() {
