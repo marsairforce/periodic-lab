@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { wavelengthToRgb } from './spectrum.ts';
-	let { lines }: { lines: { wavelength_nm: number; intensity: number }[] } = $props();
+	let { lines, axis = $bindable('wavelength') }: { lines: { wavelength_nm: number; intensity: number }[]; axis?: 'wavelength' | 'frequency' } = $props();
 
 	const C = 299792.458; // nm * THz
 	const LO = 380, HI = 780;
 	const W = 800, H = 260, L = 48, R = 14, T = 22, B = 40;
-	let axis = $state<'wavelength' | 'frequency'>('wavelength');
 	let scale = $state<'linear' | 'log'>('linear');
 	let hover = $state<{ wavelength_nm: number; intensity: number } | null>(null);
 

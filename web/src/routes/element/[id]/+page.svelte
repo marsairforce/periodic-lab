@@ -13,6 +13,7 @@
 	type Tab = 'overview' | 'orbitals' | 'spectrum' | 'isotopes' | 'crystal' | 'compounds';
 	let tab = $state<Tab>('overview');
 	let picked = $state(0);
+	let specAxis = $state<'wavelength' | 'frequency'>('wavelength');
 	let showAllMaterials = $state(false);
 	let showAllMolecules = $state(false);
 	const LIMIT = 12;
@@ -126,8 +127,8 @@
 		</div>
 	{:else if tab === 'spectrum'}
 		{#if data.spectrum.length}
-			<Spectrum lines={data.spectrum} />
-			<SpectrumPlot lines={data.spectrum} />
+			<Spectrum lines={data.spectrum} axis={specAxis} />
+			<SpectrumPlot lines={data.spectrum} bind:axis={specAxis} />
 			<p class="meta">Neutral-atom emission lines, 380–780 nm, strongest {data.spectrum.length}. Source: NIST ASD. Brightness is relative within this element.</p>
 		{:else}
 			<p class="empty">No visible emission lines on file for {e.name}.</p>
