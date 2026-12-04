@@ -1,0 +1,26 @@
+# Hand-specified geometries for small molecules RDKit can't embed (noble-gas, hypervalent and metal compounds).
+# name must match molecules.name in the database. ligand is an atom ("F") or a chain ("C-O": C bonded to the center, then O).
+# geometry: atom | diatomic | linear | bent | trigonal_planar | trigonal_pyramidal | tetrahedral | square_planar | trigonal_bipyramidal | octahedral
+# order = bond order center-ligand (2 for M=O); chain bonds use order_tail (3 for C#O).
+name,center,ligand,count,geometry,order,order_tail,note
+helium,He,,0,atom,,,
+neon,Ne,,0,atom,,,
+argon,Ar,,0,atom,,,
+radon,Rn,,0,atom,,,
+hydrogen,H,H,1,diatomic,1,,
+astatine,At,At,1,diatomic,1,,
+germane,Ge,H,4,tetrahedral,1,,
+krypton difluoride,Kr,F,2,linear,1,,
+xenon difluoride,Xe,F,2,linear,1,,
+xenon tetrafluoride,Xe,F,4,square_planar,1,,
+antimony trichloride,Sb,Cl,3,trigonal_pyramidal,1,,
+titanium tetrachloride,Ti,Cl,4,tetrahedral,1,,
+zirconium tetrachloride,Zr,Cl,4,tetrahedral,1,,
+hafnium tetrachloride,Hf,Cl,4,tetrahedral,1,,
+tantalum pentachloride,Ta,Cl,5,trigonal_bipyramidal,1,,
+osmium tetroxide,Os,O,4,tetrahedral,2,,
+ruthenium tetroxide,Ru,O,4,tetrahedral,2,,
+tungsten hexafluoride,W,F,6,octahedral,1,,
+uranium hexafluoride,U,F,6,octahedral,1,,
+chromium hexacarbonyl,Cr,C-O,6,octahedral,1,3,
+nickel tetracarbonyl,Ni,C-O,4,tetrahedral,1,3,

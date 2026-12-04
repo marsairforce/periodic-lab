@@ -124,3 +124,13 @@ Set `DATABASE_URL=postgres://...` in `.env`. The sqlx `Any` driver and portable 
 
 ## Roadmap
 Element photos tab, more spectrum views (absorption, ions), draw-a-molecule editor (JSME/Ketcher), link elements to the molecules and materials containing them.
+
+## 3D model tools (optional Python)
+
+`tools/` is a separate [uv](https://docs.astral.sh/uv/) project; the app itself never needs Python.
+
+- `cd tools && uv run smiles-to-3d "CCO" -o ethanol.sdf` converts any SMILES to an SDF/MOL/XYZ/PDB file, handy on its own.
+- `uv run gen-models` stages computed 3D models in `data/molecules_3d/` for molecules PubChem has no conformer for;
+  `cargo run -- import-models` loads them (also done at startup). `cargo run -- fetch-3d` first retries PubChem.
+
+See [tools/README.md](tools/README.md).

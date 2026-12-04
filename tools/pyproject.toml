@@ -1,0 +1,19 @@
+[project]
+name = "periodic-lab-tools"
+version = "0.1.0"
+description = "Offline data tooling for Periodic Lab. Not needed to run the app; stages files under ../data."
+requires-python = ">=3.11"
+dependencies = [
+    "rdkit>=2024.3",
+]
+
+[project.scripts]
+gen-models = "periodic_lab_tools.gen_models:main"
+smiles-to-3d = "periodic_lab_tools.smiles_to_3d:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/periodic_lab_tools"]

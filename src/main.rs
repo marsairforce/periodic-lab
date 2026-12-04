@@ -3,6 +3,7 @@ mod db;
 mod descriptions;
 mod import;
 mod isotopes;
+mod models;
 mod sources;
 
 use std::env;
@@ -40,6 +41,16 @@ async fn main() -> anyhow::Result<()> {
         Some("import-molecules") => {
             let n = sources::import_molecules(&pool, &args[1..], "data/molecules.txt").await?;
             println!("imported {n} molecules from PubChem");
+        }
+        // periodic-lab fetch-3d   retry PubChem 3D conformers for molecules that have none
+        Some("fetch-3d") => {
+            let n = sources::fetch_missing_3d(&pool).await?;
+            println!("found {n} conformers; for the rest, run `tools` gen-models (see README) then `import-models`");
+        }
+        // periodic-lab import-models   data/molecules_3d/<cid>.sdf (staged by tools/) -> database (offline)
+        Some("import-models") => {
+            let n = models::import_dir(&pool, std::path::Path::new(models::DEFAULT_DIR)).await?;
+            println!("loaded {n} generated 3D models");
         }
         // periodic-lab import-materials --seed | <formula>...   needs MP_API_KEY. e.g. `import-materials GaAs Fe2O3`
         Some("import-materials") => {
@@ -90,6 +101,8 @@ async fn main() -> anyhow::Result<()> {
             println!("loaded {n} element descriptions");
             let n = isotopes::import_file(&pool, std::path::Path::new(isotopes::DEFAULT_FILE)).await?;
             println!("loaded {n} isotopes");
+            let n = models::import_dir(&pool, std::path::Path::new(models::DEFAULT_DIR)).await?;
+            println!("loaded {n} generated 3D models");
             let dir = env::var("CRYSTAL_DIR").unwrap_or_else(|_| "data/crystals".into());
             let n = import::import_crystals(&pool, std::path::Path::new(&dir)).await?;
             println!("loaded {n} crystal structures from {dir}");

@@ -375,18 +375,16 @@ pub async fn import_molecule(
 
     // 3D conformer (not available for every compound, e.g. ions or very large molecules)
     tokio::time::sleep(Duration::from_millis(250)).await;
-    let sdf = match http.get(format!("{BASE}/cid/{cid}/SDF?record_type=3d")).send().await? {
-        r if r.status().is_success() => Some(r.text().await?),
-        _ => None,
-    };
+    let sdf = fetch_sdf(http, cid).await?;
 
     // keep the user's own wording when they searched by name, else PubChem's title
     let name = if ns == "name" { query.to_string() } else { s("Title").unwrap_or_else(|| cid.to_string()) };
     sqlx::query(
-        "INSERT INTO molecules (cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, sdf_3d, family, tags)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+        "INSERT INTO molecules (cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, sdf_3d, family, tags, model_source)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
          ON CONFLICT (cid) DO UPDATE SET name=excluded.name, iupac_name=excluded.iupac_name, formula=excluded.formula,
-            molecular_weight=excluded.molecular_weight, smiles=excluded.smiles, inchikey=excluded.inchikey, sdf_3d=excluded.sdf_3d,
+            molecular_weight=excluded.molecular_weight, smiles=excluded.smiles, inchikey=excluded.inchikey,
+            sdf_3d=COALESCE(excluded.sdf_3d, molecules.sdf_3d), model_source=COALESCE(excluded.model_source, molecules.model_source),
             family=COALESCE(excluded.family, molecules.family), tags=COALESCE(excluded.tags, molecules.tags)",
     )
     .bind(cid)
@@ -396,12 +394,56 @@ pub async fn import_molecule(
     .bind(weight)
     .bind(s("SMILES").context("smiles")?)
     .bind(s("InChIKey"))
-    .bind(sdf)
+    .bind(sdf.as_deref())
     .bind(family)
     .bind(tags)
+    .bind(sdf.as_ref().map(|_| "pubchem"))
     .execute(pool)
     .await?;
     Ok(true)
+}
+
+/// PubChem's 3D conformer for a CID. `Ok(None)` means PubChem has none (404); busy responses (429/503) are
+/// retried with backoff and become an error if they persist, so a busy server is never mistaken for "no model".
+async fn fetch_sdf(http: &reqwest::Client, cid: i64) -> anyhow::Result<Option<String>> {
+    let url = format!("https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/{cid}/SDF?record_type=3d");
+    for attempt in 0..5u64 {
+        let r = http.get(&url).send().await?;
+        match r.status() {
+            s if s.is_success() => return Ok(Some(r.text().await?)),
+            reqwest::StatusCode::NOT_FOUND => return Ok(None),
+            reqwest::StatusCode::TOO_MANY_REQUESTS | reqwest::StatusCode::SERVICE_UNAVAILABLE => {
+                tokio::time::sleep(Duration::from_secs(2 << attempt)).await;
+            }
+            s => anyhow::bail!("PubChem returned {s} for CID {cid}"),
+        }
+    }
+    anyhow::bail!("PubChem stayed busy for CID {cid}")
+}
+
+/// Retry the 3D conformer fetch for every molecule that has no model. Returns how many were found.
+pub async fn fetch_missing_3d(pool: &AnyPool) -> anyhow::Result<usize> {
+    let http = client()?;
+    let rows: Vec<(i64, String)> =
+        sqlx::query_as("SELECT cid, name FROM molecules WHERE sdf_3d IS NULL OR sdf_3d = '' ORDER BY name").fetch_all(pool).await?;
+    let mut found = 0;
+    for (i, (cid, name)) in rows.iter().enumerate() {
+        match fetch_sdf(&http, *cid).await {
+            Ok(Some(sdf)) => {
+                sqlx::query("UPDATE molecules SET sdf_3d = $1, model_source = 'pubchem' WHERE cid = $2")
+                    .bind(sdf)
+                    .bind(*cid)
+                    .execute(pool)
+                    .await?;
+                found += 1;
+                println!("[{}/{}] {name}: ok", i + 1, rows.len());
+            }
+            Ok(None) => println!("[{}/{}] {name}: PubChem has no 3D conformer", i + 1, rows.len()),
+            Err(e) => eprintln!("[{}/{}] {name}: FAILED: {e:#}", i + 1, rows.len()),
+        }
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+    Ok(found)
 }
 
 fn urlencode(s: &str) -> String {

@@ -55,9 +55,9 @@
 	{:else if tab === '3d'}
 		{#if m.sdf_3d}
 			<Molecule3D sdf={m.sdf_3d} />
-			<p class="meta">Drag to rotate, scroll to zoom. 3D conformer from PubChem.</p>
+			<p class="meta">Drag to rotate, scroll to zoom. {m.model_source === 'rdkit' ? 'Computed geometry (RDKit, approximate), not an experimental structure.' : '3D conformer from PubChem.'}</p>
 		{:else}
-			<p class="empty">PubChem has no 3D conformer for {m.name} (common for ionic compounds and salts).</p>
+			<p class="empty">No 3D model for {m.name}: PubChem has no conformer, and the compound (a salt, metal complex or similar) is not one we can generate reliably.</p>
 		{/if}
 	{:else}
 		<dl>
