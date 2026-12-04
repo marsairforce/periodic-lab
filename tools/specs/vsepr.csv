@@ -24,3 +24,15 @@ tungsten hexafluoride,W,F,6,octahedral,1,,
 uranium hexafluoride,U,F,6,octahedral,1,,
 chromium hexacarbonyl,Cr,C-O,6,octahedral,1,3,
 nickel tetracarbonyl,Ni,C-O,4,tetrahedral,1,3,
+arsine,As,H,3,trigonal_pyramidal,1,,
+potassium chloride,K,Cl,1,diatomic,1,,gas-phase ion pair
+potassium iodide,K,I,1,diatomic,1,,gas-phase ion pair
+rubidium chloride,Rb,Cl,1,diatomic,1,,gas-phase ion pair
+cesium chloride,Cs,Cl,1,diatomic,1,,gas-phase ion pair
+cesium iodide,Cs,I,1,diatomic,1,,gas-phase ion pair
+silver chloride,Ag,Cl,1,diatomic,1,,gas-phase ion pair
+beryllium chloride,Be,Cl,2,linear,1,,gas-phase monomer
+cobalt(II) chloride,Co,Cl,2,linear,1,,gas-phase monomer
+chromium trioxide,Cr,O,3,trigonal_pyramidal,2,,gas-phase monomer
+polonium hydride,Po,H,2,bent,1,,
+polonium tetrachloride,Po,Cl,4,tetrahedral,1,,

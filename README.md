@@ -107,6 +107,7 @@ Notes:
 - `/materials` filterable crystal gallery, `/materials/{id}` with a 3D unit cell (1x1x1 or 2x2x2 supercell, per-element colors), properties, and links to each element
 - `/molecules/draw` type a SMILES string and see its 2D structure live
 - `/calculator` molar mass calculator: type a formula such as `H2SO4`, `Ca(OH)2` or `CuSO4·5H2O` for the molar mass, per-element percent by mass and a grams / moles / particles converter. The same breakdown is on each element (Overview, plus the weighted-average isotope sum on Isotopes), molecule and material page
+- `/compare?a=Fe&b=Cu` two elements side by side: properties with scaled bars, plain-language takeaways and Bohr models; linked from the periodic table and each element page
 - `/glossary` searchable glossary (category chips, A–Z jump bar, `/glossary#band-gap` anchors). Edit `data/glossary.json` and restart; dotted-underlined terms around the site link to it
 
 ## Data sources

@@ -120,6 +120,7 @@
 		spellcheck="false"
 	/>
 	<kbd title="Press / to search">/</kbd>
+	<a class="cmp" href="/compare">⇄ Compare two elements</a>
 	<label class="toggle"><input type="checkbox" bind:checked={labels} onchange={toggleLabels} /> Group / period</label>
 	<span class="status" aria-live="polite">
 		{#if !searching}
@@ -229,6 +230,8 @@
 </div>
 
 <style>
+	.cmp { color: var(--accent); text-decoration: none; font-size: 0.9rem; white-space: nowrap; }
+	.cmp:hover { text-decoration: underline; }
 	.search { position: relative; display: flex; align-items: center; gap: 0.9rem; margin: 0 0 1rem; flex-wrap: wrap; }
 	input { width: 100%; max-width: 440px; padding: 0.55rem 2.2rem 0.55rem 0.8rem; font-size: 1rem; background: var(--surface);
 		color: var(--text); border: 1px solid var(--border); border-radius: 8px; }

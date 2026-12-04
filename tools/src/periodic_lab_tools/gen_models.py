@@ -17,6 +17,7 @@ from pathlib import Path
 from rdkit import Chem, RDLogger
 
 from .embed import embed, skip_reason
+from .fullerene import c60_molblock
 from .vsepr import build_molblock, load_specs
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -52,6 +53,11 @@ def main() -> None:
             except ValueError as e:
                 failed += 1
                 print(f"FAILED {name}: {e}")
+            continue
+        if name == "buckminsterfullerene":
+            dest.write_text(c60_molblock())
+            made += 1
+            print(f"ok     {name} (built geometry)")
             continue
         mol = Chem.MolFromSmiles(smiles)
         if mol is None:

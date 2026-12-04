@@ -63,7 +63,7 @@
 	{#if data.prev}
 		<a class="step" href="/element/{data.prev.symbol}" rel="prev" title="Previous (←)">← {data.prev.symbol} <small>{data.prev.name}</small></a>
 	{:else}<span class="step off">←</span>{/if}
-	<a class="back" href="/">Periodic table</a>
+	<span class="mid"><a class="back" href="/">Periodic table</a> · <a href="/compare?a={e.symbol}&b={data.next?.symbol ?? data.prev?.symbol ?? 'H'}">Compare {e.symbol} with…</a></span>
 	{#if data.next}
 		<a class="step" href="/element/{data.next.symbol}" rel="next" title="Next (→)"><small>{data.next.name}</small> {data.next.symbol} →</a>
 	{:else}<span class="step off">→</span>{/if}
@@ -195,6 +195,8 @@
 			</div>
 			{@render more(data.materials.length, showAllMaterials, () => (showAllMaterials = !showAllMaterials))}
 			<p class="browse"><a href="/materials?element={e.symbol}">Browse these in Materials →</a></p>
+		{:else if data.molecules.length === 0 && (e.atomic_number >= 98 || e.symbol === "Fr")}
+			<p class="empty">No compounds of {e.name} in the library. {e.name} is made only a few atoms at a time and lasts seconds to days, so almost nothing is known about its chemistry.</p>
 		{:else}
 			<p class="empty">No materials containing {e.name} in the library yet.</p>
 		{/if}
@@ -207,7 +209,7 @@
 			</div>
 			{@render more(data.molecules.length, showAllMolecules, () => (showAllMolecules = !showAllMolecules))}
 			<p class="browse"><a href="/molecules?element={e.symbol}">Browse these in Molecules →</a></p>
-		{:else}
+		{:else if !(data.materials.length === 0 && (e.atomic_number >= 98 || e.symbol === "Fr"))}
 			<p class="empty">No molecules containing {e.name} in the library yet.</p>
 		{/if}
 	{:else if tab === 'crystal'}
@@ -237,7 +239,7 @@
 	.iso .pct { text-align: right; white-space: nowrap; width: 5.5rem; }
 	.iso .bar { width: 40%; } .iso .bar span { display: block; height: 0.55rem; border-radius: 3px; }
 	.nav { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-	.back { font-size: 0.9rem; }
+	.mid { font-size: 0.9rem; color: var(--muted); }
 	.step { display: inline-flex; gap: 0.4rem; align-items: baseline; padding: 0.35rem 0.8rem; text-decoration: none;
 		color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; font-weight: 600; }
 	.step small { color: var(--muted); font-weight: 400; }

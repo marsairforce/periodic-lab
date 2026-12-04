@@ -222,3 +222,8 @@ astatine | elemental | radioactive
 radon | elemental | radioactive, noble-gas, gas
 neon | elemental | noble-gas, gas, lighting
 argon | elemental | noble-gas, gas, inert-atmosphere
+polonium tetrachloride | halide | radioactive
+polonium hydride | inorganic | radioactive
+berkelium trichloride | halide | radioactive, nuclear
+berkelium(IV) oxide | inorganic | radioactive, nuclear
+einsteinium(III) chloride | halide | radioactive
