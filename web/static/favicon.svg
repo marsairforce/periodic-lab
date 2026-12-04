@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>Periodic Lab</title>
+<defs><clipPath id="f"><path d="M25 6h14v4h-2v16l15 27a5 5 0 0 1-4.4 7.5H16.4A5 5 0 0 1 12 53l15-27V10h-2z"/></clipPath>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc3ff"/><stop offset="1" stop-color="#1f6feb"/></linearGradient></defs>
+<g clip-path="url(#f)"><rect width="64" height="64" fill="#0f1b2d"/><rect x="0" y="38" width="64" height="30" fill="url(#g)"/></g>
+<path d="M25 6h14v4h-2v16l15 27a5 5 0 0 1-4.4 7.5H16.4A5 5 0 0 1 12 53l15-27V10h-2z" fill="none" stroke="#4ea1ff" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="26" cy="46" r="2.4" fill="#fff" opacity=".8"/><circle cx="35" cy="42" r="1.7" fill="#fff" opacity=".7"/><circle cx="38" cy="50" r="2" fill="#fff" opacity=".8"/>
+</svg>

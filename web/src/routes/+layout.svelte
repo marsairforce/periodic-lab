@@ -19,7 +19,8 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
+	<link rel="icon" href={favicon} type="image/svg+xml" />
+	<link rel="alternate icon" href="/favicon.ico" sizes="64x64" />
 </svelte:head>
 
 <header>
