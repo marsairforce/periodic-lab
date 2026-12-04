@@ -1,5 +1,6 @@
 mod api;
 mod db;
+mod descriptions;
 mod import;
 mod sources;
 
@@ -44,10 +45,22 @@ async fn main() -> anyhow::Result<()> {
             let n = sources::import_materials(&pool, &args[1..], "data/materials.txt").await?;
             println!("imported {n} materials from Materials Project");
         }
+        // periodic-lab fetch-descriptions --all | <Symbol>...   Wikipedia -> data/element_descriptions.json (network)
+        Some("fetch-descriptions") => {
+            let n = descriptions::fetch(&pool, &args[1..], std::path::Path::new(descriptions::DEFAULT_FILE)).await?;
+            println!("fetched {n} descriptions into {}", descriptions::DEFAULT_FILE);
+        }
+        // periodic-lab import-descriptions   data/element_descriptions.json -> database (offline)
+        Some("import-descriptions") => {
+            let n = descriptions::import_file(&pool, std::path::Path::new(descriptions::DEFAULT_FILE)).await?;
+            println!("loaded {n} element descriptions");
+        }
         _ => {
             if import::seed_if_empty(&pool).await? {
                 println!("seeded database from bundled PubChem CSV");
             }
+            let n = descriptions::import_file(&pool, std::path::Path::new(descriptions::DEFAULT_FILE)).await?;
+            println!("loaded {n} element descriptions");
             let dir = env::var("CRYSTAL_DIR").unwrap_or_else(|_| "data/crystals".into());
             let n = import::import_crystals(&pool, std::path::Path::new(&dir)).await?;
             println!("loaded {n} crystal structures from {dir}");

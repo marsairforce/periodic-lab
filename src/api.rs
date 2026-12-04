@@ -32,6 +32,34 @@ pub struct Element {
     pub cpk_hex: Option<String>,
     pub summary: Option<String>,
     pub image_url: Option<String>,
+    pub summary_source: Option<String>,
+    pub summary_license: Option<String>,
+    pub image_credit: Option<String>,
+    pub image_page: Option<String>,
+}
+
+/// Element symbols in a formula, e.g. "Sr2CaCu2(BiO4)2" -> ["Sr","Ca","Cu","Bi","O"]. An uppercase letter starts a
+/// symbol and one following lowercase letter belongs to it, so "C" never matches "Ca" or "Cu".
+pub fn elements_in(formula: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut chars = formula.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c.is_ascii_uppercase() {
+            let mut s = c.to_string();
+            if let Some(n) = chars.peek().copied().filter(char::is_ascii_lowercase) {
+                s.push(n);
+                chars.next();
+            }
+            if !out.contains(&s) {
+                out.push(s);
+            }
+        }
+    }
+    out
+}
+
+fn has_element(formula: &str, element: &Option<String>) -> bool {
+    element.as_deref().is_none_or(|e| elements_in(formula).iter().any(|x| x == e))
 }
 
 #[derive(Debug, Serialize, FromRow)]
@@ -102,6 +130,8 @@ struct MoleculeParams {
     q: Option<String>,
     family: Option<String>,
     tag: Option<String>,
+    /// Element symbol, e.g. `Ga`: only compounds whose formula contains it.
+    element: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -197,6 +227,7 @@ async fn molecules(State(pool): State<AnyPool>, Query(p): Query<MoleculeParams>)
     let family = p.family.filter(|f| !f.is_empty()).map(|f| f.to_lowercase());
     // tags are stored as "a,b,c"; match a whole tag by wrapping both sides in commas
     let tag = p.tag.filter(|t| !t.is_empty()).map(|t| format!("%,{},%", t.to_lowercase()));
+    let element = p.element.filter(|e| !e.is_empty());
     sqlx::query_as::<_, MoleculeSummary>(
         "SELECT cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, family, tags FROM molecules
          WHERE ($1 IS NULL OR LOWER(name) LIKE $1 OR LOWER(formula) LIKE $1 OR LOWER(smiles) LIKE $1)
@@ -209,7 +240,7 @@ async fn molecules(State(pool): State<AnyPool>, Query(p): Query<MoleculeParams>)
     .bind(tag)
     .fetch_all(&pool)
     .await
-    .map(Json)
+    .map(|rows| Json(rows.into_iter().filter(|m| has_element(&m.formula, &element)).collect()))
     .map_err(internal)
 }
 
@@ -258,6 +289,7 @@ async fn materials(State(pool): State<AnyPool>, Query(p): Query<MoleculeParams>)
     let pat = p.q.filter(|q| !q.is_empty()).map(|q| format!("%{}%", q.to_lowercase()));
     let family = p.family.filter(|f| !f.is_empty()).map(|f| f.to_lowercase());
     let tag = p.tag.filter(|t| !t.is_empty()).map(|t| format!("%,{},%", t.to_lowercase()));
+    let element = p.element.filter(|e| !e.is_empty());
     sqlx::query_as::<_, MaterialSummary>(&format!(
         "SELECT {MATERIAL_COLS} FROM materials
          WHERE ($1 IS NULL OR LOWER(name) LIKE $1 OR LOWER(formula) LIKE $1 OR LOWER(id) LIKE $1)
@@ -270,7 +302,7 @@ async fn materials(State(pool): State<AnyPool>, Query(p): Query<MoleculeParams>)
     .bind(tag)
     .fetch_all(&pool)
     .await
-    .map(Json)
+    .map(|rows| Json(rows.into_iter().filter(|m| has_element(&m.formula, &element)).collect()))
     .map_err(internal)
 }
 
@@ -303,4 +335,26 @@ async fn molecule(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result
     .map_err(internal)?
     .map(Json)
     .ok_or((StatusCode::NOT_FOUND, "no such molecule".into()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tokenizes_formulas() {
+        assert_eq!(elements_in("C2H6O"), ["C", "H", "O"]);
+        assert_eq!(elements_in("Sr2CaCu2(BiO4)2"), ["Sr", "Ca", "Cu", "Bi", "O"]);
+        assert_eq!(elements_in("CaF2"), ["Ca", "F"]);
+    }
+
+    #[test]
+    fn carbon_does_not_match_calcium_or_copper() {
+        let c = Some("C".to_string());
+        assert!(has_element("C2H6", &c));
+        assert!(!has_element("CaF2", &c));
+        assert!(!has_element("Cu2O", &c));
+        assert!(!has_element("HCl", &c));
+        assert!(has_element("anything", &None));
+    }
 }
