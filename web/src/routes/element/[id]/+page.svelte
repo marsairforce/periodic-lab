@@ -3,6 +3,7 @@
 	import Bohr from '#lib/Bohr.svelte';
 	import Crystal from '#lib/Crystal.svelte';
 	import OrbitalDiagram from '#lib/OrbitalDiagram.svelte';
+	import Orbital3D from '#lib/Orbital3D.svelte';
 	import Spectrum from '#lib/Spectrum.svelte';
 	import SpectrumPlot from '#lib/SpectrumPlot.svelte';
 	import Formula from '#lib/Formula.svelte';
@@ -125,6 +126,8 @@
 			<figure><Bohr config={e.electron_configuration} z={e.atomic_number} color={color} /><figcaption>Bohr model</figcaption></figure>
 			<figure><OrbitalDiagram config={e.electron_configuration} /><figcaption>Orbital filling (Hund's rule)</figcaption></figure>
 		</div>
+		<h3 class="sub">Orbital shapes in 3D</h3>
+		<Orbital3D config={e.electron_configuration} symbol={e.symbol} />
 	{:else if tab === 'spectrum'}
 		{#if data.spectrum.length}
 			<Spectrum lines={data.spectrum} axis={specAxis} />
@@ -201,6 +204,7 @@
 </section>
 
 <style>
+	.sub { margin: 1.6rem 0 0.7rem; font-size: 1rem; }
 	.iso { border-collapse: collapse; width: 100%; max-width: 980px; }
 	.iso th { text-align: left; color: var(--muted); font-weight: 500; font-size: 0.8rem; padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--border); }
 	.iso td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
