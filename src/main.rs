@@ -5,6 +5,7 @@ mod import;
 mod isotopes;
 mod models;
 mod sources;
+mod uses;
 
 use std::env;
 
@@ -42,6 +43,8 @@ async fn main() -> anyhow::Result<()> {
             let n = sources::import_molecules(&pool, &args[1..], "data/molecules.txt").await?;
             println!("imported {n} molecules from PubChem");
         }
+        // periodic-lab import-uses   data/{molecule,material}_uses.json -> database (offline)
+        Some("import-uses") => uses::import_all(&pool).await?,
         // periodic-lab fetch-3d   retry PubChem 3D conformers for molecules that have none
         Some("fetch-3d") => {
             let n = sources::fetch_missing_3d(&pool).await?;
@@ -103,6 +106,7 @@ async fn main() -> anyhow::Result<()> {
             println!("loaded {n} isotopes");
             let n = models::import_dir(&pool, std::path::Path::new(models::DEFAULT_DIR)).await?;
             println!("loaded {n} generated 3D models");
+            uses::import_all(&pool).await?;
             let dir = env::var("CRYSTAL_DIR").unwrap_or_else(|_| "data/crystals".into());
             let n = import::import_crystals(&pool, std::path::Path::new(&dir)).await?;
             println!("loaded {n} crystal structures from {dir}");

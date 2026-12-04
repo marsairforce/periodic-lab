@@ -27,6 +27,7 @@
 <section class="card">
 	<h1>{m.name}</h1>
 	<p class="formula"><Formula formula={m.formula} /></p>
+	{#if m.uses}<p class="uses"><b>What it's for</b> {m.uses}</p>{/if}
 	{#if m.family || tags.length}
 		<div class="badges">
 			{#if m.family}<a class="chip fam" title="Family" href="/materials?family={encodeURIComponent(m.family)}">{m.family}</a>{/if}
@@ -76,6 +77,8 @@
 </section>
 
 <style>
+	.uses { margin: 0.2rem 0 0.8rem; max-width: 70ch; line-height: 1.5; }
+	.uses b { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; margin-right: 0.5rem; }
 	.card { margin: 0.75rem 0 1rem; padding: 1.1rem 1.25rem; background: var(--surface); border: 1px solid var(--border);
 		border-left: 6px solid var(--tag); border-radius: 10px; }
 	.formula { font-size: 1.6rem; color: var(--accent); margin: 0 0 0.6rem; font-weight: 700; }

@@ -109,6 +109,7 @@ pub struct Molecule {
     pub summary: MoleculeSummary,
     pub sdf_3d: Option<String>,
     pub model_source: Option<String>,
+    pub uses: Option<String>,
 }
 
 /// Material without the (large) CIF, for lists.
@@ -137,6 +138,7 @@ pub struct Material {
     #[sqlx(flatten)]
     pub summary: MaterialSummary,
     pub cif: String,
+    pub uses: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -356,7 +358,7 @@ async fn materials(State(pool): State<AnyPool>, Query(p): Query<MoleculeParams>)
 /// `id` is a source id (mp-1234), a formula, or a name (case-insensitive).
 async fn material(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result<Json<Material>, ApiErr> {
     sqlx::query_as::<_, Material>(&format!(
-        "SELECT {MATERIAL_COLS}, cif FROM materials
+        "SELECT {MATERIAL_COLS}, cif, uses FROM materials
          WHERE LOWER(id) = LOWER($1) OR LOWER(name) = LOWER($1) OR LOWER(formula) = LOWER($1)
          ORDER BY energy_above_hull LIMIT 1"
     ))
@@ -372,7 +374,7 @@ async fn material(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result
 async fn molecule(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result<Json<Molecule>, ApiErr> {
     let cid: i64 = id.parse().unwrap_or(-1);
     sqlx::query_as::<_, Molecule>(
-        "SELECT cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, family, tags, sdf_3d, model_source FROM molecules
+        "SELECT cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, family, tags, sdf_3d, model_source, uses FROM molecules
          WHERE cid = $1 OR LOWER(name) = LOWER($2)",
     )
     .bind(cid)

@@ -50,6 +50,7 @@ for a big `--all` run, stop the API first to avoid lock contention).
     # Natural isotopes (NIST) are bundled in data/isotopes.csv and loaded at startup. To refresh (network):
     cargo run -- fetch-isotopes                  # rewrites data/isotopes.csv and loads it
     cargo run -- fetch-decay                     # PubChem: stable / half-life / decay modes into the same CSV
+    cargo run -- import-uses                     # one-line "what it's for" text: data/molecule_uses.json, data/material_uses.json
     cargo run -- import-isotopes                 # offline: reload from the CSV
     # data/isotopes.csv is the curated layer: edit a row and set locked=true so fetch-decay won't overwrite it.
 
