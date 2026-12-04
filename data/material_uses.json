@@ -104,5 +104,8 @@
   "Yttrium iron garnet": "A low-loss magnetic material used in microwave filters, isolators and spin-wave research.",
   "Zinc oxide": "A semiconductor and UV absorber used in sunscreen, varistors and rubber.",
   "Zinc selenide": "An infrared-transparent optical material for CO2 laser lenses and a blue-green semiconductor.",
-  "Zirconium dioxide": "Zirconia: a tough ceramic used in dental crowns, oxygen sensors and fuel cells."
+  "Zirconium dioxide": "Zirconia: a tough ceramic used in dental crowns, oxygen sensors and fuel cells.",
+  "Graphene": "A single sheet of carbon atoms in a honeycomb pattern: extremely strong, thin and conductive, studied for electronics, batteries and coatings. The density shown includes the empty space above the sheet, so it is not the density of the carbon itself.",
+  "Graphite": "Stacked graphene sheets that slide over each other: used in pencils, lubricants, battery electrodes and as a conductor.",
+  "Diamond": "The hardest common material, used for cutting and polishing tools, heat spreaders and, of course, gemstones."
 }

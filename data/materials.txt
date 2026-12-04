@@ -119,3 +119,8 @@ Fe3Ga | Iron gallium | intermetallic | magnetostrictive, magnet
 CrO2 | Chromium dioxide | oxide | half-metal, data-storage, magnet
 LaMnO3 | Lanthanum manganite | perovskite | spintronics, magnetoresistance, magnet
 
+
+# --- Carbon allotropes
+C | Graphene | carbon allotrope | 2d, conductor, electronics | mp-aaachfcj
+C | Graphite | carbon allotrope | lubricant, electrode, conductor | mp-aaaaaabw
+C | Diamond | carbon allotrope | abrasive, semiconductor, gemstone | mp-aaaaaaco
