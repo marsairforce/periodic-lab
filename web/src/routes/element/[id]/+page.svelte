@@ -7,6 +7,7 @@
 	import Spectrum from '#lib/Spectrum.svelte';
 	import SpectrumPlot from '#lib/SpectrumPlot.svelte';
 	import Formula from '#lib/Formula.svelte';
+	import MoleConverter from '#lib/MoleConverter.svelte';
 	let { data } = $props();
 	const e = $derived(data.element);
 	const color = $derived(`#${e.cpk_hex ?? '8b98a9'}`);
@@ -102,6 +103,13 @@
 			{/each}
 			<div class="stat wide"><span class="v">{e.oxidation_states ?? '—'}</span><span class="l">Oxidation states</span></div>
 		</div>
+		{#if e.atomic_mass}
+			<section class="mole">
+				<h2>Molar mass: {Number(e.atomic_mass.toPrecision(7))} g/mol</h2>
+				<p class="meta">The atomic mass in u is the same number as the mass of one mole of atoms in grams. Type in any box to convert.</p>
+				<MoleConverter molarMass={e.atomic_mass} particle="atoms" density={e.density} />
+			</section>
+		{/if}
 		{#if paragraphs.length}
 			<section class="about">
 				<div class="text">
@@ -156,6 +164,18 @@
 					{/each}
 				</tbody>
 			</table>
+			{#if e.atomic_mass}
+				{@const tot = data.isotopes.reduce((s, i) => s + i.abundance, 0)}
+				{@const avg = data.isotopes.reduce((s, i) => s + i.abundance * i.atomic_mass, 0) / tot}
+				<section class="avg">
+					<h2>Where {Number(e.atomic_mass.toPrecision(6))} u comes from</h2>
+					<p class="meta">The atomic mass on the periodic table is a weighted average: each isotope's mass times its share of natural {e.name.toLowerCase()}, added up.</p>
+					<p class="sum">
+						{#each data.isotopes as i, k}{k ? ' + ' : ''}<span class="term"><sup>{i.mass_number}</sup>{i.label}: {(i.abundance * 100).toPrecision(i.abundance >= 0.1 ? 4 : 2)}% × {i.atomic_mass.toFixed(4)}</span>{/each}
+						<br /><b>= {avg.toFixed(4)} u</b> <span class="muted">(table value {e.atomic_mass})</span>
+					</p>
+				</section>
+			{/if}
 			<p class="meta">Naturally occurring isotopes only. Masses and abundances: NIST. Stability, half-life and decay modes: PubChem (NNDC). Bars are scaled to the most abundant isotope.</p>
 		{:else}
 			<p class="empty">{e.name} has no naturally occurring isotopes (all of its isotopes are synthetic or too short-lived to persist).</p>
@@ -238,6 +258,10 @@
 	.tabs button:hover { color: var(--text); }
 	.tabs button.active { color: var(--text); border-bottom-color: var(--c); }
 	.panel { background: var(--surface); border: 1px solid var(--border); border-top: none; border-radius: 0 0 10px 10px; padding: 1.25rem; }
+	.mole, .avg { margin-top: 1.25rem; padding-top: 0.5rem; }
+	.mole h2, .avg h2 { font-size: 1.05rem; margin: 0 0 0.2rem; }
+	.sum { line-height: 1.9; font-variant-numeric: tabular-nums; }
+	.term { white-space: nowrap; background: var(--surface-2); border-radius: 6px; padding: 0.1rem 0.4rem; }
 	.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.75rem; }
 	.stat { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.8rem 1rem; background: var(--surface-2);
 		border: 1px solid var(--border); border-radius: 8px; }

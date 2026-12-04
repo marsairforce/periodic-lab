@@ -2,10 +2,11 @@
 	import Smiles2D from '#lib/Smiles2D.svelte';
 	import Molecule3D from '#lib/Molecule3D.svelte';
 	import Formula from '#lib/Formula.svelte';
+	import Composition from '#lib/Composition.svelte';
 	let { data } = $props();
 	const m = $derived(data.molecule);
 
-	type Tab = '2d' | '3d' | 'details';
+	type Tab = '2d' | '3d' | 'mass' | 'details';
 	let tab = $state<Tab>('2d');
 	let err = $state<string | null>(null);
 	let copied = $state(false);
@@ -46,6 +47,7 @@
 <div class="tabs" role="tablist">
 	<button role="tab" aria-selected={tab === '2d'} class:active={tab === '2d'} onclick={() => (tab = '2d')}>2D structure</button>
 	<button role="tab" aria-selected={tab === '3d'} class:active={tab === '3d'} onclick={() => (tab = '3d')}>3D model</button>
+	<button role="tab" aria-selected={tab === 'mass'} class:active={tab === 'mass'} onclick={() => (tab = 'mass')}>Molar mass</button>
 	<button role="tab" aria-selected={tab === 'details'} class:active={tab === 'details'} onclick={() => (tab = 'details')}>Details</button>
 </div>
 
@@ -60,6 +62,8 @@
 		{:else}
 			<p class="empty">No 3D model for {m.name}: PubChem has no conformer, and the compound (a salt, metal complex or similar) is not one we can generate reliably.</p>
 		{/if}
+	{:else if tab === 'mass'}
+		<Composition formula={m.formula} elements={data.elements} particle="molecules" />
 	{:else}
 		<dl>
 			{#each rows as [k, v]}

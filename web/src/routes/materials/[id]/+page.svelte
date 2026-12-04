@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Crystal from '#lib/Crystal.svelte';
 	import Formula from '#lib/Formula.svelte';
+	import Composition from '#lib/Composition.svelte';
 	import { elementsIn } from '#lib/formula.ts';
 	let { data } = $props();
 	const m = $derived(data.material);
@@ -13,7 +14,7 @@
 	});
 	const tags = $derived((m.tags ?? '').split(',').filter(Boolean));
 
-	type Tab = 'structure' | 'properties';
+	type Tab = 'structure' | 'mass' | 'properties';
 	let tab = $state<Tab>('structure');
 	let spacefill = $state(false);
 	let supercell = $state<1 | 2>(1);
@@ -42,6 +43,7 @@
 
 <div class="tabs" role="tablist">
 	<button role="tab" aria-selected={tab === 'structure'} class:active={tab === 'structure'} onclick={() => (tab = 'structure')}>Crystal structure</button>
+	<button role="tab" aria-selected={tab === 'mass'} class:active={tab === 'mass'} onclick={() => (tab = 'mass')}>Molar mass</button>
 	<button role="tab" aria-selected={tab === 'properties'} class:active={tab === 'properties'} onclick={() => (tab = 'properties')}>Properties</button>
 </div>
 
@@ -57,6 +59,8 @@
 		</div>
 		<Crystal cif={m.cif} {spacefill} {supercell} {colors} />
 		<p class="meta">Drag to rotate, scroll to zoom. Box = the unit cell. Source: {m.source}.</p>
+	{:else if tab === 'mass'}
+		<Composition formula={m.formula} elements={data.elements} particle="formula units" />
 	{:else}
 		<dl>
 			<dt>Space group</dt><dd>{m.space_group ?? '—'}{#if m.space_group_number}{` (#${m.space_group_number})`}{/if}</dd>
