@@ -519,5 +519,79 @@
   "see_also": [
    "abundance"
   ]
+ },
+ {
+  "term": "Perovskite",
+  "category": "Solids & materials",
+  "definition": "A family of crystals with the formula ABX₃, named after the mineral CaTiO₃. A large A ion sits at the centre of a cube whose corners are small B ions linked by X ions (oxygen or a halogen). Oxide perovskites give ferroelectrics and superconductors; halide perovskites such as CsPbI₃ are a leading new solar-cell material.",
+  "see_also": [
+   "ferroelectric",
+   "band-gap",
+   "crystal"
+  ]
+ },
+ {
+  "term": "Ferroelectric",
+  "category": "Solids & materials",
+  "definition": "A material with a built-in electric polarisation that can be flipped by an electric field, like a magnet for charge. Used in capacitors, memory and sensors. BaTiO₃ is the classic example.",
+  "see_also": [
+   "perovskite",
+   "magnetic-ordering"
+  ]
+ },
+ {
+  "term": "Doping",
+  "category": "Solids & materials",
+  "definition": "Adding a tiny amount of another element to a semiconductor to control its conductivity. Phosphorus in silicon gives n-type (extra electrons); boron gives p-type (missing electrons, called holes).",
+  "see_also": [
+   "semiconductor",
+   "p-type-and-n-type"
+  ]
+ },
+ {
+  "term": "p-type and n-type",
+  "category": "Solids & materials",
+  "definition": "The two kinds of doped semiconductor. In n-type material, current is carried by negative electrons; in p-type, by positive holes (missing electrons). Putting them together makes a diode, the basis of transistors, LEDs and solar cells.",
+  "see_also": [
+   "doping",
+   "semiconductor",
+   "band-gap"
+  ]
+ },
+ {
+  "term": "III-V semiconductor",
+  "category": "Solids & materials",
+  "definition": "A compound of an element from group 13 (Ga, In, Al) with one from group 15 (As, P, N, Sb), such as GaAs, InP or GaN. Many have a direct band gap, so they make efficient LEDs, lasers and fast radio chips.",
+  "see_also": [
+   "semiconductor",
+   "band-gap",
+   "group"
+  ]
+ },
+ {
+  "term": "2D material",
+  "category": "Solids & materials",
+  "definition": "A crystal made of layers held together only weakly, so it can be peeled down to one or a few atoms thick. Graphene and MoS₂ are examples. Single layers often have very different electronic properties from the bulk.",
+  "see_also": [
+   "band-gap",
+   "crystal"
+  ]
+ },
+ {
+  "term": "Thermoelectric",
+  "category": "Solids & materials",
+  "definition": "A material that turns a temperature difference into voltage, or voltage into cooling. Bi₂Te₃ is used in small coolers; the hunt is for ones efficient enough to recover waste heat.",
+  "see_also": [
+   "semiconductor"
+  ]
+ },
+ {
+  "term": "Phase-change material",
+  "category": "Solids & materials",
+  "definition": "A material that switches between a glassy and a crystalline state with a pulse of heat or light, changing its resistance and reflectivity. Rewritable discs and phase-change memory use alloys like Ge₂Sb₂Te₅.",
+  "see_also": [
+   "crystal",
+   "semiconductor"
+  ]
  }
 ]

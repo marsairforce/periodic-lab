@@ -124,3 +124,69 @@ LaMnO3 | Lanthanum manganite | perovskite | spintronics, magnetoresistance, magn
 C | Graphene | carbon allotrope | 2d, conductor, electronics | mp-aaachfcj
 C | Graphite | carbon allotrope | lubricant, electrode, conductor | mp-aaaaaabw
 C | Diamond | carbon allotrope | abrasive, semiconductor, gemstone | mp-aaaaaaco
+
+# --- Halide perovskites (solar cells, LEDs, detectors)
+CsPbI3 | Cesium lead iodide | perovskite | halide-perovskite, solar, photovoltaic
+CsPbBr3 | Cesium lead bromide | perovskite | halide-perovskite, led, photodetector, scintillator
+CsPbCl3 | Cesium lead chloride | perovskite | halide-perovskite, uv-detector, led
+CsSnI3 | Cesium tin iodide | perovskite | halide-perovskite, lead-free, solar
+CsGeI3 | Cesium germanium iodide | perovskite | halide-perovskite, lead-free, solar
+CH6NPbI3 | Methylammonium lead iodide | perovskite | halide-perovskite, solar, photovoltaic
+CH5N2PbI3 | Formamidinium lead iodide | perovskite | halide-perovskite, solar, photovoltaic
+CH6NPbBr3 | Methylammonium lead bromide | perovskite | halide-perovskite, led, solar
+Cs2AgBiBr6 | Cesium silver bismuth bromide | perovskite | halide-perovskite, double-perovskite, lead-free, solar
+Cs2AgInCl6 | Cesium silver indium chloride | perovskite | halide-perovskite, double-perovskite, lead-free, led
+Cs2SnI6 | Cesium tin iodide (vacancy-ordered) | perovskite | halide-perovskite, lead-free, solar
+
+# --- Oxide perovskites and ferroelectrics
+BaTiO3 | Barium titanate | perovskite | ferroelectric, dielectric, capacitor
+KNbO3 | Potassium niobate | perovskite | ferroelectric, piezoelectric, lead-free
+NaNbO3 | Sodium niobate | perovskite | antiferroelectric, piezoelectric, lead-free
+LiNbO3 | Lithium niobate | oxide | ferroelectric, photonics, saw-filter, modulator
+PbZrO3 | Lead zirconate | perovskite | antiferroelectric, piezoelectric
+BiFeO3 | Bismuth ferrite | perovskite | multiferroic, ferroelectric, spintronics
+LaAlO3 | Lanthanum aluminate | perovskite | substrate, 2deg, dielectric
+KTaO3 | Potassium tantalate | perovskite | substrate, 2deg, dielectric
+BaZrO3 | Barium zirconate | perovskite | proton-conductor, fuel-cell, ceramic
+SrZrO3 | Strontium zirconate | perovskite | dielectric, high-k, ceramic
+SrRuO3 | Strontium ruthenate | perovskite | electrode, metallic, ferromagnet
+LaNiO3 | Lanthanum nickelate | perovskite | electrode, metallic, catalyst
+
+# --- More semiconductors (thin-film solar, III-V, 2D, thermoelectric, phase-change)
+SnO2 | Tin dioxide | oxide | transparent-conductor, gas-sensor, semiconductor
+In2O3 | Indium oxide | oxide | transparent-conductor, display, semiconductor
+CuInSe2 | Copper indium selenide | chalcogenide | solar, thin-film, semiconductor
+CuGaSe2 | Copper gallium selenide | chalcogenide | solar, thin-film, semiconductor
+Cu2ZnSnS4 | Copper zinc tin sulfide (CZTS) | chalcogenide | solar, thin-film, earth-abundant
+Sb2Se3 | Antimony selenide | chalcogenide | solar, thin-film, photodetector
+FeS2 | Iron pyrite | chalcogenide | earth-abundant, solar, battery
+CdS | Cadmium sulfide | chalcogenide | semiconductor, solar, buffer-layer
+CdSe | Cadmium selenide | chalcogenide | quantum-dot, semiconductor, display
+InSb | Indium antimonide | compound semiconductor | infrared, hall-sensor, high-mobility
+GaSb | Gallium antimonide | compound semiconductor | infrared, thermophotovoltaic, laser
+AlAs | Aluminum arsenide | compound semiconductor | semiconductor, heterostructure, laser
+AlP | Aluminum phosphide | compound semiconductor | semiconductor, led
+AlSb | Aluminum antimonide | compound semiconductor | semiconductor, infrared
+BP | Boron phosphide | compound semiconductor | semiconductor, hard-coating, thermal
+ZnTe | Zinc telluride | compound semiconductor | semiconductor, solar, terahertz
+WS2 | Tungsten disulfide | chalcogenide | 2d, semiconductor, transistor
+WSe2 | Tungsten diselenide | chalcogenide | 2d, semiconductor, spintronics
+MoSe2 | Molybdenum diselenide | chalcogenide | 2d, semiconductor, photodetector
+MoTe2 | Molybdenum ditelluride | chalcogenide | 2d, semiconductor, phase-change
+SnS2 | Tin disulfide | chalcogenide | 2d, semiconductor, photodetector
+HfS2 | Hafnium disulfide | chalcogenide | 2d, semiconductor, transistor
+In2Se3 | Indium selenide | chalcogenide | 2d, ferroelectric, phase-change
+SnSe | Tin selenide | chalcogenide | thermoelectric, 2d, semiconductor
+Bi2Te3 | Bismuth telluride | chalcogenide | thermoelectric, topological-insulator
+Bi2Se3 | Bismuth selenide | chalcogenide | topological-insulator, 2d, thermoelectric
+Sb2Te3 | Antimony telluride | chalcogenide | thermoelectric, phase-change, topological-insulator
+PbSe | Lead selenide | chalcogenide | infrared, thermoelectric, quantum-dot
+GeTe | Germanium telluride | chalcogenide | phase-change, thermoelectric, memory
+Ge2Sb2Te5 | Germanium antimony telluride (GST) | chalcogenide | phase-change, memory, optical-disc
+GeSe | Germanium selenide | chalcogenide | 2d, solar, semiconductor
+Mg2Si | Magnesium silicide | intermetallic | thermoelectric, semiconductor, earth-abundant
+ZnSnN2 | Zinc tin nitride | nitride | earth-abundant, solar, semiconductor
+Zn3P2 | Zinc phosphide | compound semiconductor | solar, earth-abundant, semiconductor
+CuI | Copper iodide | halide | transparent-conductor, p-type, semiconductor
+NiO | Nickel oxide | oxide | p-type, hole-transport, semiconductor
+MgO | Magnesium oxide | oxide | insulator, tunnel-barrier, spintronics
