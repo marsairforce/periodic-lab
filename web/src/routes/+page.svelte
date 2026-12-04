@@ -22,8 +22,8 @@
 	// f-block rows rendered below the main table (rows 9 & 10)
 	function pos(e: (typeof data.elements)[number]) {
 		if (e.group_num) return { row: e.period, col: e.group_num };
-		const first = e.atomic_number < 90 ? 57 : 89;
-		return { row: e.atomic_number < 90 ? 9 : 10, col: 3 + (e.atomic_number - first) };
+		const lanthanide = e.atomic_number <= 71; // La-Lu is 57-71, Ac-Lr is 89-103
+		return { row: lanthanide ? 9 : 10, col: 3 + (e.atomic_number - (lanthanide ? 57 : 89)) };
 	}
 
 	function onkeydown(ev: KeyboardEvent) {
