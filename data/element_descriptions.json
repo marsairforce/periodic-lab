@@ -7,6 +7,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Hydrogen",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Hydrogen_discharge_tube.jpg/960px-Hydrogen_discharge_tube.jpg",
+    "image_file": "/elements/H.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Hydrogen_discharge_tube.jpg"
   },
@@ -18,6 +19,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Helium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Helium_discharge_tube.jpg/960px-Helium_discharge_tube.jpg",
+    "image_file": "/elements/He.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), GFDL 1.2 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Helium_discharge_tube.jpg"
   },
@@ -29,6 +31,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Lithium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Purified_lithium_in_an_ampoule_under_argon%2C_dark_background.png/960px-Purified_lithium_in_an_ampoule_under_argon%2C_dark_background.png",
+    "image_file": "/elements/Li.png",
     "image_credit": "AdvancedTinkering, CC BY-SA 4.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Purified_lithium_in_an_ampoule_under_argon,_dark_background.png"
   },
@@ -40,6 +43,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Beryllium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/0/0c/Be-140g.jpg",
+    "image_file": "/elements/Be.jpg",
     "image_credit": "Alchemist-hp = Alchemist-hp (pse-mendelejew.de), CC BY-SA 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Be-140g.jpg"
   },
@@ -51,6 +55,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Boron",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Boron_R105.jpg/960px-Boron_R105.jpg",
+    "image_file": "/elements/B.jpg",
     "image_credit": "James L Marshall, CC BY-SA 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Boron_R105.jpg"
   },
@@ -62,6 +67,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Carbon",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Graphite-and-diamond-with-scale.jpg/960px-Graphite-and-diamond-with-scale.jpg",
+    "image_file": "/elements/C.jpg",
     "image_credit": "Robert M. Lavinsky, CC BY-SA 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Graphite-and-diamond-with-scale.jpg"
   },
@@ -73,6 +79,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Nitrogen",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Fluessiger_Stickstoff.jpg/960px-Fluessiger_Stickstoff.jpg",
+    "image_file": "/elements/N.jpg",
     "image_credit": "Robin Müller, CC BY-SA 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Fluessiger_Stickstoff.jpg"
   },
@@ -84,6 +91,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Oxygen",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Liquid_oxygen_in_a_beaker_%28cropped_and_retouched%29.jpg/960px-Liquid_oxygen_in_a_beaker_%28cropped_and_retouched%29.jpg",
+    "image_file": "/elements/O.jpg",
     "image_credit": "Staff Sgt. Nika Glover, U.S. Air Force, Public domain (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Liquid_oxygen_in_a_beaker_(cropped_and_retouched).jpg"
   },
@@ -95,6 +103,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Fluorine",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Fluoro_liquido_a_-196%C2%B0C_1.jpg/960px-Fluoro_liquido_a_-196%C2%B0C_1.jpg",
+    "image_file": "/elements/F.jpg",
     "image_credit": "Fulvio314, CC BY-SA 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Fluoro_liquido_a_-196%C2%B0C_1.jpg"
   },
@@ -106,6 +115,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Neon",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Neon_discharge_tube.jpg/960px-Neon_discharge_tube.jpg",
+    "image_file": "/elements/Ne.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), GFDL 1.2 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Neon_discharge_tube.jpg"
   },
@@ -117,6 +127,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Sodium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Na_%28Sodium%29.jpg/960px-Na_%28Sodium%29.jpg",
+    "image_file": "/elements/Na.jpg",
     "image_credit": "The original uploader was Dnn87 at English Wikipedia., CC BY-SA 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Na_(Sodium).jpg"
   },
@@ -128,6 +139,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Magnesium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/CSIRO_ScienceImage_2893_Crystalised_magnesium.jpg/960px-CSIRO_ScienceImage_2893_Crystalised_magnesium.jpg",
+    "image_file": "/elements/Mg.jpg",
     "image_credit": "Mark Fergus, CSIRO, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_2893_Crystalised_magnesium.jpg"
   },
@@ -139,6 +151,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Aluminium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Aluminium-4.jpg",
+    "image_file": "/elements/Al.jpg",
     "image_credit": "Unknown authorUnknown author, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Aluminium-4.jpg"
   },
@@ -150,6 +163,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Silicon",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/A_piece_of_zone_refined_silicon.JPG/960px-A_piece_of_zone_refined_silicon.JPG",
+    "image_file": "/elements/Si.jpg",
     "image_credit": "Rasiel Suarez on behalf of Luciteria LLC, CC BY-SA 4.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:A_piece_of_zone_refined_silicon.JPG"
   },
@@ -161,6 +175,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Phosphorus",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/cd/Phosphor_rot.jpg",
+    "image_file": "/elements/P.jpg",
     "image_credit": "Tomihahndorf, Public domain (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Phosphor_rot.jpg"
   },
@@ -172,6 +187,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Sulfur",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Sulfur_-_El_Desierto_mine%2C_San_Pablo_de_Napa%2C_Daniel_Campos_Province%2C_Potos%C3%AD%2C_Bolivia.jpg/960px-Sulfur_-_El_Desierto_mine%2C_San_Pablo_de_Napa%2C_Daniel_Campos_Province%2C_Potos%C3%AD%2C_Bolivia.jpg",
+    "image_file": "/elements/S.jpg",
     "image_credit": "Ivar Leidus, CC BY-SA 4.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Sulfur_-_El_Desierto_mine,_San_Pablo_de_Napa,_Daniel_Campos_Province,_Potos%C3%AD,_Bolivia.jpg"
   },
@@ -183,6 +199,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Chlorine",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/4/49/Chlorine_in_bottle.jpg",
+    "image_file": "/elements/Cl.jpg",
     "image_credit": "W. Oelen, CC BY-SA 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Chlorine_in_bottle.jpg"
   },
@@ -194,6 +211,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Argon",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Argon_discharge_tube.jpg/960px-Argon_discharge_tube.jpg",
+    "image_file": "/elements/Ar.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), GFDL 1.2 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Argon_discharge_tube.jpg"
   },
@@ -205,6 +223,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Potassium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/a/a4/Potassium-2.jpg",
+    "image_file": "/elements/K.jpg",
     "image_credit": "Unknown authorUnknown author, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Potassium-2.jpg"
   },
@@ -216,6 +235,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Calcium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Calcium_crystals_in_ampoule_cropped.jpg/960px-Calcium_crystals_in_ampoule_cropped.jpg",
+    "image_file": "/elements/Ca.jpg",
     "image_credit": "Original upload by 范皓程, CC BY 4.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Calcium_crystals_in_ampoule_cropped.jpg"
   },
@@ -227,6 +247,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Scandium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Scandium_sublimed_dendritic_and_1cm3_cube.jpg/960px-Scandium_sublimed_dendritic_and_1cm3_cube.jpg",
+    "image_file": "/elements/Sc.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Scandium_sublimed_dendritic_and_1cm3_cube.jpg"
   },
@@ -238,6 +259,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Titanium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Titan-crystal_bar.JPG/960px-Titan-crystal_bar.JPG",
+    "image_file": "/elements/Ti.jpg",
     "image_credit": "Alchemist-hp (pse-mendelejew.de), CC BY-SA 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Titan-crystal_bar.JPG"
   },
@@ -249,6 +271,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Vanadium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Vanadium_crystal_bar_and_1cm3_cube.jpg/960px-Vanadium_crystal_bar_and_1cm3_cube.jpg",
+    "image_file": "/elements/V.jpg",
     "image_credit": "Alchemist-hp (pse-mendelejew.de)., FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Vanadium_crystal_bar_and_1cm3_cube.jpg"
   },
@@ -260,6 +283,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Chromium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Chromium_crystals_and_1cm3_cube.jpg/960px-Chromium_crystals_and_1cm3_cube.jpg",
+    "image_file": "/elements/Cr.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Chromium_crystals_and_1cm3_cube.jpg"
   },
@@ -271,6 +295,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Manganese",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Manganese_electrolytic_and_1cm3_cube.jpg/960px-Manganese_electrolytic_and_1cm3_cube.jpg",
+    "image_file": "/elements/Mn.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Manganese_electrolytic_and_1cm3_cube.jpg"
   },
@@ -282,6 +307,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Iron",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Iron_electrolytic_and_1cm3_cube.jpg/960px-Iron_electrolytic_and_1cm3_cube.jpg",
+    "image_file": "/elements/Fe.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Iron_electrolytic_and_1cm3_cube.jpg"
   },
@@ -293,6 +319,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Cobalt",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Kobalt_electrolytic_and_1cm3_cube.jpg/960px-Kobalt_electrolytic_and_1cm3_cube.jpg",
+    "image_file": "/elements/Co.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Kobalt_electrolytic_and_1cm3_cube.jpg"
   },
@@ -304,6 +331,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Nickel",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Nickel_electrolytic_and_1cm3_cube.jpg/960px-Nickel_electrolytic_and_1cm3_cube.jpg",
+    "image_file": "/elements/Ni.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Nickel_electrolytic_and_1cm3_cube.jpg"
   },
@@ -315,6 +343,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Copper",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/NatCopper.jpg/960px-NatCopper.jpg",
+    "image_file": "/elements/Cu.jpg",
     "image_credit": "Native_Copper_Macro_Digon3.jpg: “Jonathan Zander (Digon3)\"\nderivative work: Materialscientist (talk), CC BY-SA 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:NatCopper.jpg"
   },
@@ -326,6 +355,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Zinc",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Zinc_fragment_sublimed_and_1cm3_cube.jpg/960px-Zinc_fragment_sublimed_and_1cm3_cube.jpg",
+    "image_file": "/elements/Zn.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Zinc_fragment_sublimed_and_1cm3_cube.jpg"
   },
@@ -337,6 +367,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Gallium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Gallium_bar_cracked_open_to_show_crystal_structure_with_scale_1.png/960px-Gallium_bar_cracked_open_to_show_crystal_structure_with_scale_1.png",
+    "image_file": "/elements/Ga.png",
     "image_credit": "Arònel123, CC BY 4.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Gallium_bar_cracked_open_to_show_crystal_structure_with_scale_1.png"
   },
@@ -348,6 +379,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Germanium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Polycrystalline-germanium.jpg/960px-Polycrystalline-germanium.jpg",
+    "image_file": "/elements/Ge.jpg",
     "image_credit": "Jurii, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Polycrystalline-germanium.jpg"
   },
@@ -359,6 +391,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Arsenic",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Arsen_1a.jpg",
+    "image_file": "/elements/As.jpg",
     "image_credit": "Arsen_1.jpg: Original uploader was Tomihahndorf at de.wikipedia\nderivative work: Materialscientist (talk), CC BY-SA 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Arsen_1a.jpg"
   },
@@ -370,6 +403,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Selenium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/4/47/SeBlackRed.jpg",
+    "image_file": "/elements/Se.jpg",
     "image_credit": "W. Oelen, CC BY-SA 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:SeBlackRed.jpg"
   },
@@ -381,6 +415,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Bromine",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Bromine_vial_in_acrylic_cube.jpg/960px-Bromine_vial_in_acrylic_cube.jpg",
+    "image_file": "/elements/Br.jpg",
     "image_credit": "Alchemist-hp (pse-mendelejew.de), CC BY-SA 3.0 de (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Bromine_vial_in_acrylic_cube.jpg"
   },
@@ -392,6 +427,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Krypton",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Krypton_discharge_tube.jpg/960px-Krypton_discharge_tube.jpg",
+    "image_file": "/elements/Kr.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), GFDL 1.2 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Krypton_discharge_tube.jpg"
   },
@@ -403,6 +439,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Rubidium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Rubidium_crystal.jpg/960px-Rubidium_crystal.jpg",
+    "image_file": "/elements/Rb.jpg",
     "image_credit": "范皓程, CC BY 4.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Rubidium_crystal.jpg"
   },
@@ -414,6 +451,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Strontium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Strontium_dome.jpg/960px-Strontium_dome.jpg",
+    "image_file": "/elements/Sr.jpg",
     "image_credit": "范皓程, CC BY 4.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Strontium_dome.jpg"
   },
@@ -425,6 +463,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Yttrium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Yttrium_sublimed_dendritic_and_1cm3_cube.jpg/960px-Yttrium_sublimed_dendritic_and_1cm3_cube.jpg",
+    "image_file": "/elements/Y.jpg",
     "image_credit": "Alchemist-hp (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Yttrium_sublimed_dendritic_and_1cm3_cube.jpg"
   },
@@ -436,6 +475,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Zirconium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Zirconium_crystal_bar_and_1cm3_cube.jpg/960px-Zirconium_crystal_bar_and_1cm3_cube.jpg",
+    "image_file": "/elements/Zr.jpg",
     "image_credit": "Alchemist-hp (pse-mendelejew.de)., FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Zirconium_crystal_bar_and_1cm3_cube.jpg"
   },
@@ -447,6 +487,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Niobium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Niobium_crystals_and_1cm3_cube.jpg/960px-Niobium_crystals_and_1cm3_cube.jpg",
+    "image_file": "/elements/Nb.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Niobium_crystals_and_1cm3_cube.jpg"
   },
@@ -458,6 +499,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Molybdenum",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Molybdenum_crystaline_fragment_and_1cm3_cube.jpg/960px-Molybdenum_crystaline_fragment_and_1cm3_cube.jpg",
+    "image_file": "/elements/Mo.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Molybdenum_crystaline_fragment_and_1cm3_cube.jpg"
   },
@@ -469,6 +511,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Technetium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Technetium-sample-cropped.jpg/960px-Technetium-sample-cropped.jpg",
+    "image_file": "/elements/Tc.jpg",
     "image_credit": "Marco Cardin, CC BY-SA 4.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Technetium-sample-cropped.jpg"
   },
@@ -480,6 +523,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Ruthenium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Ruthenium_a_half_bar.jpg/960px-Ruthenium_a_half_bar.jpg",
+    "image_file": "/elements/Ru.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Ruthenium_a_half_bar.jpg"
   },
@@ -491,6 +535,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Rhodium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Rhodium_powder_pressed_melted.jpg/960px-Rhodium_powder_pressed_melted.jpg",
+    "image_file": "/elements/Rh.jpg",
     "image_credit": "Alchemist-hp (talk) www.pse-mendelejew.de\nderivative work: Purpy Pupple (talk), CC BY-SA 3.0 de (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Rhodium_powder_pressed_melted.jpg"
   },
@@ -502,6 +547,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Palladium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/d/d7/Palladium_%2846_Pd%29.jpg",
+    "image_file": "/elements/Pd.jpg",
     "image_credit": "Hi-Res Images of\n\nChemical Elements, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Palladium_(46_Pd).jpg"
   },
@@ -513,6 +559,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Silver",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Silver_crystal.jpg/960px-Silver_crystal.jpg",
+    "image_file": "/elements/Ag.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), CC BY-SA 3.0 de (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Silver_crystal.jpg"
   },
@@ -524,6 +571,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Cadmium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Cadmium-crystal_bar.jpg/960px-Cadmium-crystal_bar.jpg",
+    "image_file": "/elements/Cd.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Cadmium-crystal_bar.jpg"
   },
@@ -535,6 +583,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Indium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Indium.jpg/960px-Indium.jpg",
+    "image_file": "/elements/In.jpg",
     "image_credit": "Nerdtalker, CC BY-SA 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Indium.jpg"
   },
@@ -546,6 +595,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Tin",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Sn-Alpha-Beta.jpg/960px-Sn-Alpha-Beta.jpg",
+    "image_file": "/elements/Sn.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), CC BY-SA 3.0 de (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Sn-Alpha-Beta.jpg"
   },
@@ -557,6 +607,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Antimony",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Antimony-4.jpg",
+    "image_file": "/elements/Sb.jpg",
     "image_credit": "Unknown authorUnknown author, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Antimony-4.jpg"
   },
@@ -568,6 +619,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Tellurium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Tellurium2.jpg/960px-Tellurium2.jpg",
+    "image_file": "/elements/Te.jpg",
     "image_credit": "Unknown authorUnknown author, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Tellurium2.jpg"
   },
@@ -579,6 +631,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Iodine",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Sample_of_iodine.jpg/960px-Sample_of_iodine.jpg",
+    "image_file": "/elements/I.jpg",
     "image_credit": "LHcheM, CC BY-SA 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Sample_of_iodine.jpg"
   },
@@ -590,6 +643,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Xenon",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Xenon_discharge_tube.jpg/960px-Xenon_discharge_tube.jpg",
+    "image_file": "/elements/Xe.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Xenon_discharge_tube.jpg"
   },
@@ -601,6 +655,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Caesium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Cesium.jpg/960px-Cesium.jpg",
+    "image_file": "/elements/Cs.jpg",
     "image_credit": "Dnn87 Contact email: Dnn87yahoo.dk, CC BY-SA 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Cesium.jpg"
   },
@@ -612,6 +667,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Barium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Barium_dome.jpg/960px-Barium_dome.jpg",
+    "image_file": "/elements/Ba.jpg",
     "image_credit": "范皓程, CC BY 4.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Barium_dome.jpg"
   },
@@ -623,6 +679,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Lanthanum",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/8c/Lanthanum-2.jpg",
+    "image_file": "/elements/La.jpg",
     "image_credit": "Jurii (Original uploader was Lanthanum-138 at en.wikipedia, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Lanthanum-2.jpg"
   },
@@ -634,6 +691,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Cerium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/0/0d/Cerium2.jpg",
+    "image_file": "/elements/Ce.jpg",
     "image_credit": "Jurii, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Cerium2.jpg"
   },
@@ -645,6 +703,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Praseodymium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Praseodymium.jpg",
+    "image_file": "/elements/Pr.jpg",
     "image_credit": "Jurii, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Praseodymium.jpg"
   },
@@ -656,6 +715,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Neodymium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/7a/Ultrapure_neodymium_under_argon%2C_5_grams.jpg",
+    "image_file": "/elements/Nd.jpg",
     "image_credit": "Hi-Res Images of\n\nChemical Elements, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Ultrapure_neodymium_under_argon,_5_grams.jpg"
   },
@@ -675,6 +735,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Samarium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/88/Samarium-2.jpg",
+    "image_file": "/elements/Sm.jpg",
     "image_credit": "Unknown authorUnknown author, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Samarium-2.jpg"
   },
@@ -686,6 +747,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Europium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/6a/Europium.jpg",
+    "image_file": "/elements/Eu.jpg",
     "image_credit": "Jurii, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Europium.jpg"
   },
@@ -697,6 +759,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Gadolinium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Gadolinium-4.jpg/960px-Gadolinium-4.jpg",
+    "image_file": "/elements/Gd.jpg",
     "image_credit": "Unknown authorUnknown author, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Gadolinium-4.jpg"
   },
@@ -708,6 +771,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Terbium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/9a/Terbium-2.jpg",
+    "image_file": "/elements/Tb.jpg",
     "image_credit": "Unknown authorUnknown author, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Terbium-2.jpg"
   },
@@ -719,6 +783,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Dysprosium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/a/a8/Dy_chips.jpg",
+    "image_file": "/elements/Dy.jpg",
     "image_credit": "Materialscientist at en.wikipedia, CC BY-SA 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Dy_chips.jpg"
   },
@@ -730,6 +795,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Holmium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Holmium2.jpg/960px-Holmium2.jpg",
+    "image_file": "/elements/Ho.jpg",
     "image_credit": "Unknown authorUnknown author, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Holmium2.jpg"
   },
@@ -741,6 +807,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Erbium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Erbium_%2868_Er%29.jpg/960px-Erbium_%2868_Er%29.jpg",
+    "image_file": "/elements/Er.jpg",
     "image_credit": "Hi-Res Images of\n\nChemical Elements, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Erbium_(68_Er).jpg"
   },
@@ -752,6 +819,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Thulium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Thulium_sublimed_dendritic_and_1cm3_cube.jpg/960px-Thulium_sublimed_dendritic_and_1cm3_cube.jpg",
+    "image_file": "/elements/Tm.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Thulium_sublimed_dendritic_and_1cm3_cube.jpg"
   },
@@ -763,6 +831,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Ytterbium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Ytterbium-3.jpg",
+    "image_file": "/elements/Yb.jpg",
     "image_credit": "Jurii, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Ytterbium-3.jpg"
   },
@@ -774,6 +843,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Lutetium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Lutetium_sublimed_dendritic_and_1cm3_cube.jpg/960px-Lutetium_sublimed_dendritic_and_1cm3_cube.jpg",
+    "image_file": "/elements/Lu.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Lutetium_sublimed_dendritic_and_1cm3_cube.jpg"
   },
@@ -793,6 +863,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Tantalum",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Tantalum_single_crystal_and_1cm3_cube.jpg/960px-Tantalum_single_crystal_and_1cm3_cube.jpg",
+    "image_file": "/elements/Ta.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Tantalum_single_crystal_and_1cm3_cube.jpg"
   },
@@ -804,6 +875,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Tungsten",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/Wolfram_evaporated_crystals_and_1cm3_cube.jpg/960px-Wolfram_evaporated_crystals_and_1cm3_cube.jpg",
+    "image_file": "/elements/W.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Wolfram_evaporated_crystals_and_1cm3_cube.jpg"
   },
@@ -815,6 +887,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Rhenium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Rhenium_single_crystal_bar_and_1cm3_cube.jpg/960px-Rhenium_single_crystal_bar_and_1cm3_cube.jpg",
+    "image_file": "/elements/Re.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Rhenium_single_crystal_bar_and_1cm3_cube.jpg"
   },
@@ -826,6 +899,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Osmium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Osmium_crystals.jpg/960px-Osmium_crystals.jpg",
+    "image_file": "/elements/Os.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Osmium_crystals.jpg"
   },
@@ -837,6 +911,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Iridium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/54/Iridium_%2877_Ir%29_%28cropped%29.jpg",
+    "image_file": "/elements/Ir.jpg",
     "image_credit": "Hi-Res Images of\n\nChemical Elements, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Iridium_(77_Ir)_(cropped).jpg"
   },
@@ -848,6 +923,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Platinum",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Platinum_crystals.jpg/960px-Platinum_crystals.jpg",
+    "image_file": "/elements/Pt.jpg",
     "image_credit": "Periodictableru, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Platinum_crystals.jpg"
   },
@@ -859,6 +935,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Gold",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Gold-crystals.jpg/960px-Gold-crystals.jpg",
+    "image_file": "/elements/Au.jpg",
     "image_credit": "Alchemist-hp (talk) www.pse-mendelejew.de, CC BY-SA 3.0 de (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Gold-crystals.jpg"
   },
@@ -870,6 +947,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Mercury_(element)",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Pouring_liquid_mercury_bionerd.jpg/960px-Pouring_liquid_mercury_bionerd.jpg",
+    "image_file": "/elements/Hg.jpg",
     "image_credit": "Bionerd, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Pouring_liquid_mercury_bionerd.jpg"
   },
@@ -881,6 +959,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Thallium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/b/bb/Thallium_pieces_in_ampoule.jpg",
+    "image_file": "/elements/Tl.jpg",
     "image_credit": "W. Oelen, CC BY-SA 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Thallium_pieces_in_ampoule.jpg"
   },
@@ -892,6 +971,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Lead",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Lead_electrolytic_and_1cm3_cube.jpg/960px-Lead_electrolytic_and_1cm3_cube.jpg",
+    "image_file": "/elements/Pb.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Lead_electrolytic_and_1cm3_cube.jpg"
   },
@@ -903,6 +983,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Bismuth",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Bismuth_crystals_and_1cm3_cube.jpg/960px-Bismuth_crystals_and_1cm3_cube.jpg",
+    "image_file": "/elements/Bi.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Bismuth_crystals_and_1cm3_cube.jpg"
   },
@@ -914,6 +995,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Polonium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Polonium_on_brass_sheet.jpg/960px-Polonium_on_brass_sheet.jpg",
+    "image_file": "/elements/Po.jpg",
     "image_credit": "范皓程, CC BY 4.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Polonium_on_brass_sheet.jpg"
   },
@@ -925,6 +1007,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Astatine",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Glow_from_a_sample_of_astatine_%28cropped%29.jpg/960px-Glow_from_a_sample_of_astatine_%28cropped%29.jpg",
+    "image_file": "/elements/At.jpg",
     "image_credit": "NuclearAlex, CC BY 4.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Glow_from_a_sample_of_astatine_(cropped).jpg"
   },
@@ -936,6 +1019,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Radon",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Radon-222_tube_cropped.png/960px-Radon-222_tube_cropped.png",
+    "image_file": "/elements/Rn.png",
     "image_credit": "Boborama, CC BY-SA 4.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Radon-222_tube_cropped.png"
   },
@@ -955,6 +1039,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Radium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/b/bb/Radium226.jpg",
+    "image_file": "/elements/Ra.jpg",
     "image_credit": "grenadier, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Radium226.jpg"
   },
@@ -966,6 +1051,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Actinium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Actinium_sample_%2831481701837%29.png/960px-Actinium_sample_%2831481701837%29.png",
+    "image_file": "/elements/Ac.png",
     "image_credit": "Oak Ridge National Laboratory, CC BY 2.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Actinium_sample_(31481701837).png"
   },
@@ -977,6 +1063,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Thorium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Thorium_sample_0.1g.jpg/960px-Thorium_sample_0.1g.jpg",
+    "image_file": "/elements/Th.jpg",
     "image_credit": "Alchemist-hp (talk) (www.pse-mendelejew.de), FAL (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Thorium_sample_0.1g.jpg"
   },
@@ -988,6 +1075,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Protactinium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Protactinium_%28Element_-_91%29_2.jpg/960px-Protactinium_%28Element_-_91%29_2.jpg",
+    "image_file": "/elements/Pa.jpg",
     "image_credit": "James St. John, CC BY 2.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Protactinium_(Element_-_91)_2.jpg"
   },
@@ -999,6 +1087,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Uranium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/HEUraniumC.jpg/960px-HEUraniumC.jpg",
+    "image_file": "/elements/U.jpg",
     "image_credit": "Unspecified, Public domain (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:HEUraniumC.jpg"
   },
@@ -1010,6 +1099,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Neptunium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Neptunium_%28Element_-_93%29_3.jpg",
+    "image_file": "/elements/Np.jpg",
     "image_credit": "Originally by James St. John, edited by Arònel123, CC BY 2.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Neptunium_(Element_-_93)_3.jpg"
   },
@@ -1021,6 +1111,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Plutonium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Plutonium_ring.jpg/960px-Plutonium_ring.jpg",
+    "image_file": "/elements/Pu.jpg",
     "image_credit": "Los Alamos National Laboratory, Attribution (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Plutonium_ring.jpg"
   },
@@ -1032,6 +1123,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Americium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Americium_microscope.jpg/960px-Americium_microscope.jpg",
+    "image_file": "/elements/Am.jpg",
     "image_credit": "Bionerd, CC BY 3.0 (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Americium_microscope.jpg"
   },
@@ -1051,6 +1143,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Berkelium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/b/b6/Berkelium_metal.jpg",
+    "image_file": "/elements/Bk.jpg",
     "image_credit": "Oak Ridge National Laboratory, US Department of Energy, Public domain (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Berkelium_metal.jpg"
   },
@@ -1062,6 +1155,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Californium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/93/Californium.jpg",
+    "image_file": "/elements/Cf.jpg",
     "image_credit": "United States Department of Energy (see File:Einsteinium.jpg), Public domain (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Californium.jpg"
   },
@@ -1073,6 +1167,7 @@
     "source_url": "https://en.wikipedia.org/wiki/Einsteinium",
     "license": "CC BY-SA 4.0",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/55/Einsteinium.jpg",
+    "image_file": "/elements/Es.jpg",
     "image_credit": "Haire, R. G., US Department of Energy.\n\nTouched up by Materialscientist at en.wikipedia., Public domain (Wikimedia Commons)",
     "image_page": "https://commons.wikimedia.org/wiki/File:Einsteinium.jpg"
   },

@@ -7,6 +7,16 @@ use sqlx::AnyPool;
 use std::{path::Path, time::Duration};
 
 pub const DEFAULT_FILE: &str = "data/element_descriptions.json";
+/// Where SvelteKit serves static files from; `image_file` paths are relative to this.
+pub const STATIC_DIR: &str = "web/static";
+
+/// The image the site should use: the local copy when it exists on disk, otherwise the remote URL.
+fn served_image(e: &Entry, static_dir: &Path) -> Option<String> {
+    match &e.image_file {
+        Some(f) if static_dir.join(f.trim_start_matches('/')).is_file() => Some(f.clone()),
+        _ => e.image_url.clone(),
+    }
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Entry {
@@ -20,6 +30,9 @@ pub struct Entry {
     pub license: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image_url: Option<String>,
+    /// Local copy under `web/static`, as a site path like `/elements/Fe.jpg` (see `download-images`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_file: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image_credit: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -48,7 +61,7 @@ pub async fn import_file(pool: &AnyPool, path: &Path) -> anyhow::Result<usize> {
         .bind(&e.description)
         .bind(&e.source_url)
         .bind(&e.license)
-        .bind(&e.image_url)
+        .bind(served_image(&e, Path::new(STATIC_DIR)))
         .bind(&e.image_credit)
         .bind(&e.image_page)
         .bind(e.atomic_number)
@@ -239,6 +252,7 @@ async fn fetch_entry(http: &reqwest::Client, z: i64, symbol: &str, name: &str) -
         image_url: p.image.filter(|_| image_credit.is_some()), // never show an image without its credit
         image_credit,
         image_page,
+        image_file: None,
         locked: false,
     }))
 }
@@ -287,6 +301,85 @@ pub async fn fetch(pool: &AnyPool, args: &[String], file: &Path) -> anyhow::Resu
     Ok(n)
 }
 
+/// Smaller Wikimedia thumbnail of the same file: `.../960px-X.jpg` -> `.../500px-X.jpg`. Standard thumb widths only.
+pub fn smaller_thumb(url: &str, width: u32) -> String {
+    match url.rfind('/').and_then(|i| url[i + 1..].split_once("px-").map(|(n, _)| (i, n))) {
+        Some((i, n)) if n.chars().all(|c| c.is_ascii_digit()) && !n.is_empty() => {
+            let rest = &url[i + 1 + n.len()..];
+            format!("{}/{width}{rest}", &url[..i])
+        }
+        _ => url.to_string(),
+    }
+}
+
+fn extension_for(content_type: &str, url: &str) -> &'static str {
+    match content_type.split(';').next().unwrap_or("").trim() {
+        "image/jpeg" => "jpg",
+        "image/png" => "png",
+        "image/webp" => "webp",
+        "image/gif" => "gif",
+        "image/svg+xml" => "svg",
+        _ if url.to_lowercase().contains(".png") => "png",
+        _ => "jpg",
+    }
+}
+
+/// Download each entry's photo to `<static_dir>/elements/<Symbol>.<ext>` (500px wide) and record `image_file`
+/// in the JSON. `args`: `--all`, or symbols. Entries that already have a local file are skipped.
+pub async fn download_images(args: &[String], file: &Path, static_dir: &Path) -> anyhow::Result<usize> {
+    let mut entries = read_file(file)?;
+    let http = reqwest::Client::builder().timeout(Duration::from_secs(60)).user_agent("periodic-lab").build()?;
+    let all = args.first().map(String::as_str) == Some("--all");
+    let dir = static_dir.join("elements");
+    std::fs::create_dir_all(&dir)?;
+    let mut n = 0;
+    let total = entries.len();
+    for (i, e) in entries.iter_mut().enumerate() {
+        let wanted = all || args.iter().any(|a| a.eq_ignore_ascii_case(&e.symbol));
+        let Some(url) = e.image_url.clone().filter(|_| wanted) else { continue };
+        if e.image_file.as_ref().is_some_and(|f| static_dir.join(f.trim_start_matches('/')).is_file()) {
+            continue;
+        }
+        // try the smaller thumbnail first, then the URL as stored
+        let mut got = None;
+        for candidate in [smaller_thumb(&url, 500), url.clone()] {
+            let mut waited = 0;
+            loop {
+                match http.get(&candidate).send().await {
+                    Ok(r) if r.status().is_success() => {
+                        let ext = extension_for(r.headers().get("content-type").and_then(|v| v.to_str().ok()).unwrap_or(""), &candidate);
+                        got = Some((ext, r.bytes().await?));
+                        break;
+                    }
+                    Ok(r) if r.status() == reqwest::StatusCode::TOO_MANY_REQUESTS && waited < 3 => {
+                        waited += 1;
+                        let wait = r.headers().get(reqwest::header::RETRY_AFTER).and_then(|v| v.to_str().ok()).and_then(|v| v.parse().ok()).unwrap_or(10u64).min(120);
+                        eprintln!("  rate limited, waiting {wait}s");
+                        tokio::time::sleep(Duration::from_secs(wait)).await;
+                    }
+                    _ => break,
+                }
+            }
+            if got.is_some() {
+                break;
+            }
+        }
+        match got {
+            Some((ext, bytes)) => {
+                let name = format!("{}.{ext}", e.symbol);
+                std::fs::write(dir.join(&name), &bytes)?;
+                e.image_file = Some(format!("/elements/{name}"));
+                n += 1;
+                println!("[{}/{}] {}: {} KB", i + 1, total, e.symbol, bytes.len() / 1024);
+            }
+            None => eprintln!("[{}/{}] {}: download failed, keeping the remote URL", i + 1, total, e.symbol),
+        }
+        tokio::time::sleep(Duration::from_millis(400)).await;
+    }
+    std::fs::write(file, serde_json::to_string_pretty(&entries)? + "\n")?;
+    Ok(n)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -305,6 +398,15 @@ mod tests {
     fn strips_html_credit() {
         let s = r#"<a href="//commons.wikimedia.org/wiki/User:A" title="User:A">Alchemist-hp</a> &amp; co"#;
         assert_eq!(strip_html(s), "Alchemist-hp & co");
+    }
+
+    #[test]
+    fn rewrites_thumb_width() {
+        let u = "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Iron_x.jpg/960px-Iron_x.jpg";
+        assert_eq!(smaller_thumb(u, 500), "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Iron_x.jpg/500px-Iron_x.jpg");
+        let plain = "https://upload.wikimedia.org/wikipedia/commons/a/ad/Iron_x.jpg";
+        assert_eq!(smaller_thumb(plain, 500), plain);
+        assert_eq!(extension_for("image/png; charset=x", "u"), "png");
     }
 
     #[test]

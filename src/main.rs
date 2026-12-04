@@ -50,6 +50,11 @@ async fn main() -> anyhow::Result<()> {
             let n = descriptions::fetch(&pool, &args[1..], std::path::Path::new(descriptions::DEFAULT_FILE)).await?;
             println!("fetched {n} descriptions into {}", descriptions::DEFAULT_FILE);
         }
+        // periodic-lab download-images --all | <Symbol>...   save element photos to web/static/elements (network)
+        Some("download-images") => {
+            let n = descriptions::download_images(&args[1..], std::path::Path::new(descriptions::DEFAULT_FILE), std::path::Path::new(descriptions::STATIC_DIR)).await?;
+            println!("downloaded {n} images; run `import-descriptions` (or restart) to use them");
+        }
         // periodic-lab import-descriptions   data/element_descriptions.json -> database (offline)
         Some("import-descriptions") => {
             let n = descriptions::import_file(&pool, std::path::Path::new(descriptions::DEFAULT_FILE)).await?;
