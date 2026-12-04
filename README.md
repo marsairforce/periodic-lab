@@ -102,7 +102,7 @@ Notes:
 | `GET /api/glossary` | glossary terms (slug, term, category, definition, see_also), loaded from `data/glossary.json` at startup |
 
 ## Pages
-- `/` periodic table with search (type a name, symbol, number, group or state such as `iron`, `fe`, `26`, `halogen`, `gas`; Enter opens the best match, `/` focuses the box, Esc clears). A "Color by" picker recolours the table by family or any numeric property (default: CPK element colors), a temperature slider shows solid/liquid/gas at any temperature, and a year slider greys out elements not yet discovered. `/element/{symbol}` element card (overview with description and photo, orbitals (Bohr model, filling diagram and draggable 3D orbital shapes built from the electron configuration), spectrum, crystal, and the materials and molecules containing the element; ←/→ keys step through elements)
+- `/` periodic table with search (type a name, symbol, number, group or state such as `iron`, `fe`, `26`, `halogen`, `gas`; Enter opens the best match, `/` focuses the box, Esc clears). A "Color by" picker recolours the table by family or any numeric property (default: CPK element colors), a temperature slider shows solid/liquid/gas at any temperature, and a year slider greys out elements not yet discovered. Abundance modes (Earth's crust, seawater, Solar System) colour it on a log scale, and each element page ranks its abundance in crust, ocean, Solar System and human body. `/element/{symbol}` element card (overview with description and photo, orbitals (Bohr model, filling diagram and draggable 3D orbital shapes built from the electron configuration), spectrum, crystal, and the materials and molecules containing the element; ←/→ keys step through elements)
 - `/molecules` searchable molecule gallery with family/tag filter chips and grouping by family, `/molecules/{CID|name}` with 2D (SmilesDrawer), 3D (3Dmol.js) and details tabs
 - `/materials` filterable crystal gallery, `/materials/{id}` with a 3D unit cell (1x1x1 or 2x2x2 supercell, per-element colors), properties, and links to each element
 - `/molecules/draw` type a SMILES string and see its 2D structure live
@@ -114,6 +114,7 @@ Notes:
 - PubChem periodic table (element properties)
 - Wikipedia (element descriptions, CC BY-SA 4.0) and Wikimedia Commons (element photos, each with its own credit and license); both are stored with attribution in `data/element_descriptions.json` and shown on the element page. Photos are served from local copies in `web/static/elements` (each file keeps its own license; see the credit under the photo)
 - NIST Atomic Spectra Database (emission lines)
+- Element abundance (crust, seawater, Solar System, human body): CRC Handbook, Kaye & Laby, Greenwood, Ahrens and Emsley values via Wikipedia's data pages. Regenerate `data/abundance.json` with `python3 scripts/gen_abundance.py`
 - PubChem compounds (molecules, SMILES, 3D conformers)
 - Materials Project (element polymorphs and solid-state materials; band gaps are DFT values, which underestimate real gaps)
 - Crystallography Open Database (crystal structures)
