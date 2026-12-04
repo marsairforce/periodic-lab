@@ -83,6 +83,9 @@ pub struct IsotopeRow {
     pub mass_number: i64,
     pub atomic_mass: f64,
     pub abundance: f64,
+    pub stable: Option<i64>,
+    pub half_life: Option<String>,
+    pub decay: Option<String>,
 }
 
 /// Molecule without the (large) 3D SDF, for lists.
@@ -233,7 +236,7 @@ async fn spectrum(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result
 async fn isotopes(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result<Json<Vec<IsotopeRow>>, ApiErr> {
     let z: i64 = id.parse().unwrap_or(-1);
     sqlx::query_as::<_, IsotopeRow>(
-        "SELECT i.label, i.mass_number, i.atomic_mass, i.abundance FROM isotopes i
+        "SELECT i.label, i.mass_number, i.atomic_mass, i.abundance, i.stable, i.half_life, i.decay FROM isotopes i
          JOIN elements e ON e.atomic_number = i.atomic_number
          WHERE e.atomic_number = $1 OR LOWER(e.symbol) = LOWER($2)
          ORDER BY i.mass_number",

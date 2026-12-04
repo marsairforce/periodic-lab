@@ -16,6 +16,9 @@ export interface Isotope {
 	mass_number: number;
 	atomic_mass: number;
 	abundance: number;
+	stable: number | null;
+	half_life: string | null;
+	decay: string | null;
 }
 
 export const load = async ({ fetch, params }) => {

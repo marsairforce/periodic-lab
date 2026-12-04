@@ -64,6 +64,14 @@ async fn main() -> anyhow::Result<()> {
             let n = isotopes::import_file(&pool, path).await?;
             println!("loaded {n} isotopes");
         }
+        // periodic-lab fetch-decay   stable/half-life/decay from PubChem into data/isotopes.csv (skips locked rows)
+        Some("fetch-decay") => {
+            let path = std::path::Path::new(isotopes::DEFAULT_FILE);
+            let n = isotopes::fetch_decay(&pool, path).await?;
+            println!("filled {n} isotopes in {}", isotopes::DEFAULT_FILE);
+            let n = isotopes::import_file(&pool, path).await?;
+            println!("loaded {n} isotopes");
+        }
         // periodic-lab import-isotopes   data/isotopes.csv -> database (offline)
         Some("import-isotopes") => {
             let n = isotopes::import_file(&pool, std::path::Path::new(isotopes::DEFAULT_FILE)).await?;

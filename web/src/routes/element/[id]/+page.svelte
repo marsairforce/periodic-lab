@@ -15,6 +15,16 @@
 	let showAllMaterials = $state(false);
 	let showAllMolecules = $state(false);
 	const LIMIT = 12;
+	// show decay modes above 0.1%; rarer branches (e.g. cluster decay) stay in the tooltip
+	function mainModes(decay: string | null) {
+		if (!decay) return '';
+		const parts = decay.split('; ');
+		const main = parts.filter((p) => {
+			const m = p.match(/([\d.]+(?:e-?\d+)?)%$/);
+			return !m || parseFloat(m[1]) >= 0.1;
+		});
+		return main.join('; ') + (main.length < parts.length ? ` (+${parts.length - main.length} rare)` : '');
+	}
 	const paragraphs = $derived((e.summary ?? '').split(/\n{2,}/).filter(Boolean));
 	// a different element may have fewer polymorphs; reset the selection when navigating
 	$effect(() => { e.atomic_number; picked = 0; showAllMaterials = false; showAllMolecules = false; });
@@ -124,20 +134,23 @@
 		{#if data.isotopes.length}
 			{@const max = Math.max(...data.isotopes.map((i) => i.abundance))}
 			<table class="iso">
-				<thead><tr><th>Isotope</th><th>Mass number</th><th>Atomic mass (u)</th><th colspan="2">Natural abundance</th></tr></thead>
+				<thead><tr><th>Isotope</th><th>Mass number</th><th>Atomic mass (u)</th><th>Stability</th><th>Half-life</th><th>Decay</th><th colspan="2">Natural abundance</th></tr></thead>
 				<tbody>
 					{#each data.isotopes as i}
 						<tr>
 							<td class="nm"><sup>{i.mass_number}</sup>{i.label}{#if i.label !== e.symbol}<small> ({i.label === 'D' ? 'deuterium' : 'tritium'})</small>{/if}</td>
 							<td>{i.mass_number}</td>
 							<td>{i.atomic_mass.toFixed(6)}</td>
+							<td>{#if i.stable === 1}<span class="badge stable">stable</span>{:else if i.stable === 0}<span class="badge radio">radioactive</span>{:else}<span class="muted">–</span>{/if}</td>
+							<td class="hl">{i.half_life ?? '–'}</td>
+							<td class="dec" title={i.decay ?? ''}>{mainModes(i.decay) || '–'}</td>
 							<td class="pct">{i.abundance >= 0.0001 ? (i.abundance * 100).toFixed(i.abundance >= 0.1 ? 2 : 3) : (i.abundance * 100).toPrecision(2)}%</td>
 							<td class="bar"><span style="width:{Math.max(1, (i.abundance / max) * 100)}%;background:{color}"></span></td>
 						</tr>
 					{/each}
 				</tbody>
 			</table>
-			<p class="meta">Naturally occurring isotopes only. Source: NIST Atomic Weights and Isotopic Compositions. Bars are scaled to the most abundant isotope.</p>
+			<p class="meta">Naturally occurring isotopes only. Masses and abundances: NIST. Stability, half-life and decay modes: PubChem (NNDC). Bars are scaled to the most abundant isotope.</p>
 		{:else}
 			<p class="empty">{e.name} has no naturally occurring isotopes (all of its isotopes are synthetic or too short-lived to persist).</p>
 		{/if}
@@ -185,10 +198,13 @@
 </section>
 
 <style>
-	.iso { border-collapse: collapse; width: 100%; max-width: 720px; }
+	.iso { border-collapse: collapse; width: 100%; max-width: 980px; }
 	.iso th { text-align: left; color: var(--muted); font-weight: 500; font-size: 0.8rem; padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--border); }
 	.iso td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
 	.iso .nm { font-weight: 600; } .iso .nm small { color: var(--muted); font-weight: 400; }
+	.iso .badge { font-size: 0.72rem; padding: 0.1rem 0.45rem; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
+	.iso .badge.stable { color: var(--tag); } .iso .badge.radio { color: var(--electron); }
+	.iso .hl { white-space: nowrap; } .iso .dec { min-width: 10rem; font-size: 0.85rem; color: var(--muted); } .iso .muted { color: var(--muted); }
 	.iso .pct { text-align: right; white-space: nowrap; width: 5.5rem; }
 	.iso .bar { width: 40%; } .iso .bar span { display: block; height: 0.55rem; border-radius: 3px; }
 	.nav { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
