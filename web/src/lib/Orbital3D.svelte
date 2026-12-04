@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { theme } from './theme.svelte.ts';
-	import { parseConfig } from './bohr.ts';
+	import { parseConfig, fillOrbitals } from './bohr.ts';
 	import { ORBITALS, sampleOrbital } from './orbitals.ts';
 
 	let { config, symbol }: { config: string | null; symbol: string } = $props();
@@ -16,12 +16,15 @@
 	const cur = $derived(pick && subshells.some((s) => s.n === pick!.n && s.l === pick!.l) ? pick : outer ? { n: outer.n, l: outer.l } : null);
 	let which = $state<number | 'all'>('all');
 	let axes = $state(true);
+	let showOcc = $state(true); // fade orbitals that hold no electrons in the ground state
 	let busy = $state(false);
 
 	// a new element (or subshell) starts with the whole subshell shown
 	$effect(() => { symbol; pick = null; which = 'all'; });
 	$effect(() => { cur?.n; cur?.l; which = 'all'; });
 
+	const ARROWS = ['empty', '↑', '↑↓'];
+	const OPACITY = [0.14, 0.55, 0.9]; // empty, one electron, a pair
 	const PHASE_POS = '#4dabf7', PHASE_NEG = '#ff6b6b';
 	const PALETTE = ['#ff6b6b', '#4dabf7', '#69db7c', '#ffd43b', '#da77f2', '#38d9a9', '#ffa94d'];
 
@@ -31,6 +34,9 @@
 	let ready = $state(false);
 
 	const css = (name: string, fallback: string) => (el ? getComputedStyle(el).getPropertyValue(name).trim() : '') || fallback;
+
+	// electrons in each orbital of the chosen subshell (Hund's rule, same as the filling diagram)
+	const occ = $derived(cur ? fillOrbitals(cur.l, subshells.find((s) => s.n === cur.n && s.l === cur.l)?.e ?? 0) : []);
 
 	function render() {
 		if (!viewer || !cur) return;
@@ -51,8 +57,9 @@
 				const vol = new mol.VolumeData(s.cube, 'cube');
 				if (together) {
 					const c = PALETTE[i % PALETTE.length];
-					viewer.addIsosurface(vol, { isoval: s.iso, color: c, opacity: 0.8, smoothness: 3 });
-					viewer.addIsosurface(vol, { isoval: -s.iso, color: c, opacity: 0.8, smoothness: 3 });
+					const op = showOcc ? OPACITY[occ[i] ?? 0] : 0.8;
+					viewer.addIsosurface(vol, { isoval: s.iso, color: c, opacity: op, smoothness: 3 });
+					viewer.addIsosurface(vol, { isoval: -s.iso, color: c, opacity: op, smoothness: 3 });
 				} else {
 					viewer.addIsosurface(vol, { isoval: s.iso, color: PHASE_POS, opacity: 0.85, smoothness: 3 });
 					viewer.addIsosurface(vol, { isoval: -s.iso, color: PHASE_NEG, opacity: 0.85, smoothness: 3 });
@@ -90,7 +97,7 @@
 			ready = false;
 		};
 	});
-	$effect(() => { ready; cur?.n; cur?.l; which; axes; render(); });
+	$effect(() => { ready; cur?.n; cur?.l; which; axes; showOcc; render(); });
 	$effect(() => {
 		theme.value;
 		queueMicrotask(render);
@@ -112,16 +119,24 @@
 		<span class="lbl">Orbital</span>
 		<button class:on={which === 'all'} onclick={() => (which = 'all')}>{ORBITALS[cur.l].length > 1 ? `All ${ORBITALS[cur.l].length}` : ORBITALS[cur.l][0].name}</button>
 		{#each ORBITALS[cur.l] as o, i}
-			{#if ORBITALS[cur.l].length > 1}<button class:on={which === i} onclick={() => (which = i)}>{o.name}</button>{/if}
+			{#if ORBITALS[cur.l].length > 1}
+				<button class:on={which === i} onclick={() => (which = i)}>
+					{#if which === 'all'}<i class="dot" style="background:{PALETTE[i % PALETTE.length]}"></i>{/if}{o.name}
+					<span class="occ" class:none={occ[i] === 0}>{ARROWS[occ[i] ?? 0]}</span>
+				</button>
+			{/if}
 		{/each}
-		<label class="ax"><input type="checkbox" bind:checked={axes} /> axes</label>
+		<span class="opts">
+			{#if ORBITALS[cur.l].length > 1}<label><input type="checkbox" bind:checked={showOcc} /> highlight occupied</label>{/if}
+			<label><input type="checkbox" bind:checked={axes} /> axes</label>
+		</span>
 	</div>
 
 	<div class="frame"><div bind:this={el} class="viewer"></div>{#if busy}<span class="busy">Drawing…</span>{/if}</div>
 
 	<p class="meta">
 		<b>{cur.n}{L[cur.l]}</b>: {SUB_HINT[cur.l]}. {symbol} has {curElectrons} electron{curElectrons === 1 ? '' : 's'} here, out of {2 * (2 * cur.l + 1)} possible.
-		{#if curDef}This one is {curDef.hint}.{/if}
+		{#if curDef}This one is {curDef.hint}, and holds {occ[which as number] === 0 ? 'no electrons' : occ[which as number] === 1 ? 'one unpaired electron (↑)' : 'a pair of electrons (↑↓)'} in {symbol}.{:else if ORBITALS[cur.l].length > 1 && showOcc}Brighter means more electrons: solid for a pair, lighter for one unpaired electron, faint for an empty orbital.{/if}
 		{#if which !== 'all'}<span class="phase"><i style="background:{PHASE_POS}"></i>+ lobe <i style="background:{PHASE_NEG}"></i>− lobe</span> (the sign of the wave, not charge).{/if}
 		Drag to rotate, scroll to zoom.
 	</p>
@@ -136,7 +151,11 @@
 	.picker button { background: var(--surface); color: var(--muted); border: 1px solid var(--border); border-radius: 6px; padding: 0.25rem 0.65rem; font: inherit; font-size: 0.88rem; cursor: pointer; }
 	.picker button:hover { color: var(--text); border-color: var(--accent); }
 	.picker button.on { color: var(--text); border-color: var(--accent); background: var(--surface-2); font-weight: 600; }
-	.ax { margin-left: auto; color: var(--muted); font-size: 0.85rem; display: inline-flex; gap: 0.3rem; align-items: center; }
+	.opts { margin-left: auto; display: inline-flex; gap: 1rem; }
+	.opts label { color: var(--muted); font-size: 0.85rem; display: inline-flex; gap: 0.3rem; align-items: center; }
+	.occ { margin-left: 0.35rem; color: var(--electron); font-size: 0.85rem; }
+	.occ.none { color: var(--muted); font-size: 0.72rem; opacity: 0.7; }
+	.dot { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; margin-right: 0.35rem; }
 	.frame { position: relative; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
 	.viewer { position: relative; width: 100%; height: 460px; }
 	.busy { position: absolute; top: 0.6rem; left: 0.8rem; color: var(--muted); font-size: 0.85rem; pointer-events: none; }
