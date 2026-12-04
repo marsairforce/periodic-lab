@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { rank, bestMatch } from '#lib/elementSearch.ts';
+	import {
+		MODES, NUMERIC, CATEGORY_COLORS, PHASE_COLORS, NO_DATA, RAMP_CSS, ramp, scaleFor, phaseAt, formatValue,
+		type ColorMode, type Phase
+	} from '#lib/tableColors.ts';
 	import { onMount, onDestroy } from 'svelte';
 	let { data } = $props();
 
@@ -18,6 +22,34 @@
 	const searching = $derived(q.trim().length > 0);
 	const hits = $derived(searching ? data.elements.filter((e) => rank(e, q) > 0) : []);
 	const best = $derived(bestMatch(data.elements, q));
+
+	// ---- colour modes and the temperature slider ----
+	let mode = $state<ColorMode>('cpk');
+	let temp = $state(298); // kelvin
+	const PRESETS: [string, number][] = [['Absolute zero', 0], ['Room', 298], ['Water boils', 373], ['Lava', 1500], ['Sun surface', 5800]];
+	const scale = $derived(scaleFor(data.elements, mode));
+	const categoryColor = Object.fromEntries(CATEGORY_COLORS);
+	type El = (typeof data.elements)[number];
+	const phase = (e: El): Phase => phaseAt(e, temp);
+	const phaseCounts = $derived.by(() => {
+		const c: Record<Phase, number> = { solid: 0, liquid: 0, gas: 0, unknown: 0 };
+		for (const e of data.elements) c[phase(e)]++;
+		return c;
+	});
+	/** The tile colour for the current mode; null means "use the element's own CPK colour". */
+	function tint(e: El): string | null {
+		if (mode === 'cpk') return null;
+		if (mode === 'category') return categoryColor[e.category ?? ''] ?? NO_DATA;
+		if (mode === 'phase') return PHASE_COLORS[phase(e)];
+		const v = NUMERIC[mode]?.get(e);
+		return v == null || !scale || (NUMERIC[mode].log && v <= 0) ? NO_DATA : ramp(scale.t(v));
+	}
+	/** Value shown on the tile in numeric modes (replaces the element name). */
+	function valueLabel(e: El): string | null {
+		const d = NUMERIC[mode];
+		const v = d?.get(e);
+		return d && v != null ? formatValue(v, d.digits) : d ? '–' : null;
+	}
 
 	// ---- discovery timeline: elements discovered after the slider year are greyed out ----
 	const START = 1650; // slider minimum: only the elements known since antiquity
@@ -102,6 +134,43 @@
 	</span>
 </div>
 
+<div class="modes">
+	<label>Color by
+		<select bind:value={mode}>
+			{#each MODES as [id, label]}<option value={id}>{label}</option>{/each}
+		</select>
+	</label>
+	{#if mode === 'category'}
+		<span class="legend">
+			{#each CATEGORY_COLORS as [name, c]}<span class="key"><i style="background:{c}"></i>{name}</span>{/each}
+		</span>
+	{:else if NUMERIC[mode] && scale}
+		<span class="legend">
+			<span class="muted">{formatValue(scale.min, NUMERIC[mode].digits)}</span>
+			<span class="grad" style="background:{RAMP_CSS}"></span>
+			<span class="muted">{formatValue(scale.max, NUMERIC[mode].digits)} {NUMERIC[mode].unit}{NUMERIC[mode].log ? ' (log scale)' : ''}</span>
+			<span class="key"><i style="background:{NO_DATA}"></i>no data</span>
+		</span>
+	{/if}
+</div>
+
+{#if mode === 'phase'}
+	<div class="temp">
+		<input type="range" min="0" max="6000" step="5" bind:value={temp} aria-label="Temperature in kelvin" />
+		<span class="deg">{temp} K <small>{(temp - 273.15).toFixed(0)} °C</small></span>
+		<span class="presets">
+			{#each PRESETS as [label, k]}<button class:on={temp === k} onclick={() => (temp = k)}>{label}</button>{/each}
+		</span>
+		<span class="legend">
+			<span class="key"><i style="background:{PHASE_COLORS.solid}"></i>solid {phaseCounts.solid}</span>
+			<span class="key"><i style="background:{PHASE_COLORS.liquid}"></i>liquid {phaseCounts.liquid}</span>
+			<span class="key"><i style="background:{PHASE_COLORS.gas}"></i>gas {phaseCounts.gas}</span>
+			<span class="key"><i style="background:{PHASE_COLORS.unknown}"></i>unknown {phaseCounts.unknown}</span>
+		</span>
+	</div>
+	<p class="note">At standard pressure, from the melting and boiling points on file. Helium only freezes under pressure, and some elements lack a point (shown as unknown).</p>
+{/if}
+
 <div class="timeline">
 	<button class="play" onclick={play} aria-label={playing ? 'Pause' : 'Play the timeline'}>{playing ? '❚❚' : '▶'}</button>
 	<input
@@ -144,7 +213,9 @@
 			class:best={best?.symbol === e.symbol}
 			class:unknown={!isKnown(e)}
 			href="/element/{e.symbol}"
-			style="grid-row:{p.row + 1};grid-column:{p.col + 1};--c:#{e.cpk_hex ?? 'ccc'}"
+			class:tinted={mode !== 'cpk'}
+			title="{e.name}"
+			style="grid-row:{p.row + 1};grid-column:{p.col + 1};--c:{tint(e) ?? `#${e.cpk_hex ?? 'ccc'}`}"
 			onmouseenter={() => (hov = { group: e.group_num ?? null, period: e.period })}
 			onmouseleave={() => (hov = null)}
 			onfocus={() => (hov = { group: e.group_num ?? null, period: e.period })}
@@ -152,7 +223,7 @@
 		>
 			<small>{e.atomic_number}</small>
 			<strong>{e.symbol}</strong>
-			<small>{e.name}</small>
+			<small>{valueLabel(e) ?? e.name}</small>
 		</a>
 	{/each}
 </div>
@@ -168,6 +239,22 @@
 	.status { color: var(--muted); font-size: 0.9rem; }
 	.status b { color: var(--text); font-weight: 600; }
 
+	.modes { display: flex; align-items: center; gap: 1rem; margin: 0 0 0.7rem; flex-wrap: wrap; }
+	.modes label { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--muted); font-size: 0.9rem; }
+	.modes select { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.35rem 0.5rem; font: inherit; }
+	.legend { display: inline-flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; font-size: 0.82rem; }
+	.legend .muted { color: var(--muted); }
+	.key { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--muted); }
+	.key i { width: 0.8rem; height: 0.8rem; border-radius: 3px; display: inline-block; }
+	.grad { width: 170px; height: 0.7rem; border-radius: 3px; display: inline-block; }
+	.temp { display: flex; align-items: center; gap: 0.8rem; margin: 0 0 0.4rem; flex-wrap: wrap; }
+	.temp input[type='range'] { flex: 1 1 260px; max-width: 560px; accent-color: var(--accent); }
+	.deg { font-weight: 700; min-width: 6.5ch; font-variant-numeric: tabular-nums; }
+	.deg small { color: var(--muted); font-weight: 400; margin-left: 0.4rem; }
+	.presets { display: inline-flex; gap: 0.3rem; flex-wrap: wrap; }
+	.presets button { background: var(--surface); color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 0.15rem 0.65rem; font: inherit; font-size: 0.8rem; cursor: pointer; }
+	.presets button:hover, .presets button.on { color: var(--text); border-color: var(--accent); }
+	.note { color: var(--muted); font-size: 0.8rem; margin: 0 0 0.7rem; }
 	.timeline { display: flex; align-items: center; gap: 0.8rem; margin: 0 0 0.9rem; flex-wrap: wrap; }
 	.timeline input[type='range'] { flex: 1 1 260px; max-width: 560px; accent-color: var(--accent); }
 	.play { width: 2rem; height: 2rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; font-size: 0.8rem; }
@@ -190,6 +277,7 @@
 		color: var(--text); background: var(--surface); border: 1px solid var(--border);
 		border-top: 3px solid var(--c); border-radius: 4px; transition: opacity 0.12s, transform 0.12s; }
 	.cell:hover { background: var(--surface-2); border-color: var(--c); }
+	.cell.tinted { background: color-mix(in srgb, var(--c) 26%, var(--surface)); }
 	.cell.unknown { --c: var(--border) !important; background: transparent; color: var(--muted); border-color: var(--border); }
 	.cell.unknown strong { color: var(--muted); font-weight: 500; }
 	.cell.dim { opacity: 0.18; }
