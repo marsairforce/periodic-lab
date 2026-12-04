@@ -63,6 +63,12 @@
 			<dt>Atoms per cell</dt><dd>{m.nsites ?? '—'}</dd>
 			<dt>Density</dt><dd>{fmt(m.density, 2, 'g/cm³')}</dd>
 			<dt>Band gap</dt><dd>{fmt(m.band_gap, 2, 'eV')} <span class="note">DFT value; usually underestimates the measured gap, and often reads 0 for real semiconductors.</span></dd>
+			{#if m.magnetic_ordering}
+				<dt>Magnetic ordering</dt><dd>{({ FM: 'Ferromagnetic', FiM: 'Ferrimagnetic', AFM: 'Antiferromagnetic', NM: 'Non-magnetic' } as Record<string, string>)[m.magnetic_ordering] ?? m.magnetic_ordering} <span class="note">DFT result for the ground-state spin arrangement, not a measurement.</span></dd>
+			{/if}
+			{#if m.total_magnetization != null && Math.abs(m.total_magnetization) > 0.01}
+				<dt>Total magnetization</dt><dd>{fmt(m.total_magnetization, 2, 'μB')} <span class="note">Computed for Materials Project's calculation cell, which may differ from the cell drawn here, so it is not a per-formula-unit value. Curie temperature, coercivity and energy product are not included.</span></dd>
+			{/if}
 			<dt>Energy above hull</dt><dd>{fmt(m.energy_above_hull, 3, 'eV/atom')} <span class="note">{stable ? 'on the hull: thermodynamically stable' : 'metastable or high-pressure/synthesis-dependent'}</span></dd>
 			<dt>Source</dt><dd><a href="https://next-gen.materialsproject.org/materials/{m.id}" target="_blank" rel="noreferrer">{m.source}: {m.id} ↗</a></dd>
 		</dl>

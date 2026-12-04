@@ -82,8 +82,8 @@ PbTiO3 | Lead titanate | perovskite | ferroelectric
 Tl2O3 | Thallium oxide | oxide | transparent
 CeO2 | Cerium oxide | oxide | catalyst, polishing
 Pr2O3 | Praseodymium oxide | oxide | ceramic
-Nd2Fe14B | Neodymium magnet | intermetallic | magnet
-SmCo5 | Samarium cobalt | intermetallic | magnet
+Nd2Fe14B | Neodymium magnet | intermetallic | permanent-magnet, rare-earth, magnet
+SmCo5 | Samarium cobalt | intermetallic | permanent-magnet, rare-earth, magnet
 EuO | Europium oxide | oxide | ferromagnet
 Gd2O3 | Gadolinium oxide | oxide | phosphor, mri
 Tb2O3 | Terbium oxide | oxide | phosphor
@@ -101,3 +101,21 @@ Ac2O3 | Actinium oxide | oxide | nuclear
 PaO2 | Protactinium dioxide | oxide | nuclear
 TcO2 | Technetium dioxide | oxide | nuclear
 PmCl3 | Promethium chloride | halide | radioactive
+
+# --- Magnetic materials (permanent magnets, soft ferrites, spintronics)
+Sm2Co17 | Samarium cobalt 2:17 | intermetallic | permanent-magnet, rare-earth, magnet
+SrFe12O19 | Strontium hexaferrite | ferrite | permanent-magnet, ceramic-magnet, magnet
+BaFe12O19 | Barium hexaferrite | ferrite | permanent-magnet, ceramic-magnet, magnet
+FePt | Iron platinum | intermetallic | permanent-magnet, data-storage, magnet
+MnBi | Manganese bismuth | intermetallic | permanent-magnet, rare-earth-free, magnet
+Fe3O4 | Magnetite | ferrite | soft-magnet, mineral, magnet
+MnFe2O4 | Manganese ferrite | ferrite | soft-magnet, magnet
+NiFe2O4 | Nickel ferrite | ferrite | soft-magnet, magnet
+CoFe2O4 | Cobalt ferrite | ferrite | soft-magnet, data-storage, magnet
+Y3Fe5O12 | Yttrium iron garnet | ferrite | soft-magnet, microwave, spintronics, magnet
+Fe3Si | Iron silicide | intermetallic | soft-magnet, spintronics, magnet
+Ni3Fe | Awaruite (permalloy-type) | intermetallic | soft-magnet, magnet
+Fe3Ga | Iron gallium | intermetallic | magnetostrictive, magnet
+CrO2 | Chromium dioxide | oxide | half-metal, data-storage, magnet
+LaMnO3 | Lanthanum manganite | perovskite | spintronics, magnetoresistance, magnet
+

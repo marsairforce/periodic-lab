@@ -13,6 +13,8 @@ export interface MaterialSummary {
 	density: number | null;
 	band_gap: number | null;
 	energy_above_hull: number | null;
+	magnetic_ordering: string | null;
+	total_magnetization: number | null;
 	source: string;
 }
 
@@ -21,17 +23,20 @@ export const load = async ({ fetch, url }) => {
 	const family = url.searchParams.get('family') ?? '';
 	const tag = url.searchParams.get('tag') ?? '';
 	const element = url.searchParams.get('element') ?? '';
+	const ordering = url.searchParams.get('ordering') ?? '';
 	const qs = new URLSearchParams();
 	if (q) qs.set('q', q);
 	if (family) qs.set('family', family);
 	if (tag) qs.set('tag', tag);
 	if (element) qs.set('element', element);
+	if (ordering) qs.set('ordering', ordering);
 	const [res, fres] = await Promise.all([fetch(`/api/materials?${qs}`), fetch('/api/materials/facets')]);
 	return {
 		q,
 		family,
 		tag,
 		element,
+		ordering,
 		materials: (res.ok ? await res.json() : []) as MaterialSummary[],
 		facets: (fres.ok ? await fres.json() : { families: [], tags: [] }) as Facets
 	};

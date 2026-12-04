@@ -126,6 +126,8 @@ pub struct MaterialSummary {
     pub density: Option<f64>,
     pub band_gap: Option<f64>,
     pub energy_above_hull: Option<f64>,
+    pub magnetic_ordering: Option<String>,
+    pub total_magnetization: Option<f64>,
     pub source: String,
 }
 
@@ -144,6 +146,8 @@ struct MoleculeParams {
     tag: Option<String>,
     /// Element symbol, e.g. `Ga`: only compounds whose formula contains it.
     element: Option<String>,
+    /// Materials only: magnetic ordering code (FM, AFM, FiM, NM).
+    ordering: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -277,6 +281,8 @@ async fn molecules(State(pool): State<AnyPool>, Query(p): Query<MoleculeParams>)
 pub struct Facets {
     pub families: Vec<(String, usize)>,
     pub tags: Vec<(String, usize)>,
+    /// Materials only: magnetic ordering codes with counts (empty for molecules).
+    pub orderings: Vec<(String, usize)>,
 }
 
 /// Family and tag counts for the filter chips, most common first. `table` is always a compile-time constant.
@@ -300,7 +306,16 @@ async fn facet_counts(pool: &AnyPool, table: &'static str) -> Result<Facets, Api
         v.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
         v
     };
-    Ok(Facets { families: sorted(fam), tags: sorted(tag) })
+    let orderings = if table == "materials" {
+        let rows: Vec<(String, i64)> = sqlx::query_as("SELECT magnetic_ordering, COUNT(*) FROM materials WHERE magnetic_ordering IS NOT NULL GROUP BY magnetic_ordering ORDER BY COUNT(*) DESC")
+            .fetch_all(pool)
+            .await
+            .map_err(internal)?;
+        rows.into_iter().map(|(o, n)| (o, n as usize)).collect()
+    } else {
+        Vec::new()
+    };
+    Ok(Facets { families: sorted(fam), tags: sorted(tag), orderings })
 }
 
 async fn facets(State(pool): State<AnyPool>) -> Result<Json<Facets>, ApiErr> {
@@ -311,7 +326,7 @@ async fn material_facets(State(pool): State<AnyPool>) -> Result<Json<Facets>, Ap
     facet_counts(&pool, "materials").await.map(Json)
 }
 
-const MATERIAL_COLS: &str = "id, name, formula, family, tags, crystal_system, space_group, space_group_number, nsites, density, band_gap, energy_above_hull, source";
+const MATERIAL_COLS: &str = "id, name, formula, family, tags, crystal_system, space_group, space_group_number, nsites, density, band_gap, energy_above_hull, magnetic_ordering, total_magnetization, source";
 
 /// `?q=` matches name, formula or id; `?family=` / `?tag=` filter by taxonomy (same semantics as molecules).
 async fn materials(State(pool): State<AnyPool>, Query(p): Query<MoleculeParams>) -> Result<Json<Vec<MaterialSummary>>, ApiErr> {
@@ -319,16 +334,19 @@ async fn materials(State(pool): State<AnyPool>, Query(p): Query<MoleculeParams>)
     let family = p.family.filter(|f| !f.is_empty()).map(|f| f.to_lowercase());
     let tag = p.tag.filter(|t| !t.is_empty()).map(|t| format!("%,{},%", t.to_lowercase()));
     let element = p.element.filter(|e| !e.is_empty());
+    let ordering = p.ordering.filter(|o| !o.is_empty()).map(|o| o.to_uppercase());
     sqlx::query_as::<_, MaterialSummary>(&format!(
         "SELECT {MATERIAL_COLS} FROM materials
          WHERE ($1 IS NULL OR LOWER(name) LIKE $1 OR LOWER(formula) LIKE $1 OR LOWER(id) LIKE $1)
            AND ($2 IS NULL OR LOWER(family) = $2)
            AND ($3 IS NULL OR (',' || COALESCE(tags, '') || ',') LIKE $3)
+           AND ($4 IS NULL OR UPPER(magnetic_ordering) = $4)
          ORDER BY name"
     ))
     .bind(pat)
     .bind(family)
     .bind(tag)
+    .bind(ordering)
     .fetch_all(&pool)
     .await
     .map(|rows| Json(rows.into_iter().filter(|m| has_element(&m.formula, &element)).collect()))

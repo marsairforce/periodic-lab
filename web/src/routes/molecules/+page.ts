@@ -13,6 +13,7 @@ export interface MoleculeSummary {
 export interface Facets {
 	families: [string, number][];
 	tags: [string, number][];
+	orderings?: [string, number][];
 }
 
 export const load = async ({ fetch, url }) => {

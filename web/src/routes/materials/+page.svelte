@@ -10,7 +10,7 @@
 	let timer: ReturnType<typeof setTimeout>;
 	const href = (over: Record<string, string>) => {
 		const p = new URLSearchParams();
-		const cur: Record<string, string> = { q: data.q, family: data.family, tag: data.tag, element: data.element, ...over };
+		const cur: Record<string, string> = { q: data.q, family: data.family, tag: data.tag, element: data.element, ordering: data.ordering, ...over };
 		for (const [k, v] of Object.entries(cur)) if (v) p.set(k, v);
 		return `/materials${p.size ? `?${p}` : ''}`;
 	};
@@ -27,7 +27,9 @@
 		}
 		return [...m].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
 	});
-	const active = $derived(!!(data.q || data.family || data.tag || data.element));
+	const ORDER_LABEL: Record<string, string> = { FM: 'Ferromagnetic', FiM: 'Ferrimagnetic', AFM: 'Antiferromagnetic', NM: 'Non-magnetic' };
+	const orderLabel = (o: string) => ORDER_LABEL[o] ?? o;
+	const active = $derived(!!(data.q || data.family || data.tag || data.element || data.ordering));
 </script>
 
 <h1>Materials</h1>
@@ -36,6 +38,15 @@
 
 <FilterPanels facets={data.facets} family={data.family} tag={data.tag} {href} />
 
+{#if data.facets.orderings?.length}
+	<div class="order" role="group" aria-label="Magnetic ordering">
+		<span class="hint">Magnetic ordering (DFT)</span>
+		{#each data.facets.orderings as [o, n]}
+			<a class="chip" class:on={data.ordering === o} aria-current={data.ordering === o ? 'true' : undefined} href={href({ ordering: data.ordering === o ? '' : o })}>{orderLabel(o)} <small>{n}</small></a>
+		{/each}
+	</div>
+{/if}
+
 <div class="bar">
 	<span class="count">{data.materials.length} material{data.materials.length === 1 ? '' : 's'}</span>
 	{#if active}
@@ -43,6 +54,7 @@
 			{#if data.q}<a class="chip q" href={href({ q: '' })} title="Remove search">“{data.q}” ✕</a>{/if}
 			{#if data.element}<a class="chip q" href={href({ element: '' })} title="Remove element filter">Contains {data.element} ✕</a>{/if}
 			{#if data.family}<a class="chip fam on" href={href({ family: '' })} title="Remove family filter">Family: {data.family} ✕</a>{/if}
+			{#if data.ordering}<a class="chip q" href={href({ ordering: '' })} title="Remove ordering filter">{orderLabel(data.ordering)} ✕</a>{/if}
 			{#if data.tag}<a class="chip tag on" href={href({ tag: '' })} title="Remove tag filter">Tag: {data.tag} ✕</a>{/if}
 		</span>
 		<a href="/materials">Clear all</a>
@@ -73,6 +85,8 @@
 {/if}
 
 <style>
+	.order { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0 0 0.75rem; }
+	.order .hint { color: var(--muted); font-size: 0.78rem; margin-right: 0.3rem; }
 	.lead { color: var(--muted); margin: 0 0 0.75rem; }
 	.search { width: 100%; max-width: 480px; margin: 0.25rem 0 0.9rem; padding: 0.55rem 0.8rem; font-size: 1rem;
 		background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; }

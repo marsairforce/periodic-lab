@@ -569,6 +569,8 @@ pub struct MaterialRow {
     pub density: Option<f64>,
     pub band_gap: Option<f64>,
     pub energy_above_hull: Option<f64>,
+    pub magnetic_ordering: Option<String>,
+    pub total_magnetization: Option<f64>,
     pub cif: String,
 }
 
@@ -592,12 +594,14 @@ pub fn parse_mp_material(d: &Value) -> anyhow::Result<MaterialRow> {
         density: d["density"].as_f64(),
         band_gap: d["band_gap"].as_f64(),
         energy_above_hull: d["energy_above_hull"].as_f64(),
+        magnetic_ordering: d["ordering"].as_str().filter(|o| *o != "Unknown").map(String::from),
+        total_magnetization: d["total_magnetization"].as_f64(),
         id,
     })
 }
 
 async fn import_material(pool: &AnyPool, http: &reqwest::Client, key: &str, m: &MaterialSeed) -> anyhow::Result<Option<String>> {
-    let fields = "material_id,formula_pretty,structure,symmetry,nsites,density,band_gap,energy_above_hull";
+    let fields = "material_id,formula_pretty,structure,symmetry,nsites,density,band_gap,energy_above_hull,ordering,total_magnetization";
     let mut q: Vec<(&str, String)> = vec![("_fields", fields.into()), ("_limit", "1".into())];
     match &m.mp_id {
         Some(id) => q.push(("material_ids", id.clone())),
@@ -620,13 +624,14 @@ async fn import_material(pool: &AnyPool, http: &reqwest::Client, key: &str, m: &
     let r = parse_mp_material(doc)?;
     sqlx::query(
         "INSERT INTO materials (id, name, formula, family, tags, crystal_system, space_group, space_group_number,
-            nsites, density, band_gap, energy_above_hull, source, cif)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'Materials Project',$13)
+            nsites, density, band_gap, energy_above_hull, magnetic_ordering, total_magnetization, source, cif)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'Materials Project',$15)
          ON CONFLICT (id) DO UPDATE SET name=excluded.name, formula=excluded.formula,
             family=COALESCE(excluded.family, materials.family), tags=COALESCE(excluded.tags, materials.tags),
             crystal_system=excluded.crystal_system, space_group=excluded.space_group,
             space_group_number=excluded.space_group_number, nsites=excluded.nsites, density=excluded.density,
-            band_gap=excluded.band_gap, energy_above_hull=excluded.energy_above_hull, source=excluded.source, cif=excluded.cif",
+            band_gap=excluded.band_gap, energy_above_hull=excluded.energy_above_hull,
+            magnetic_ordering=excluded.magnetic_ordering, total_magnetization=excluded.total_magnetization, source=excluded.source, cif=excluded.cif",
     )
     .bind(&r.id)
     .bind(m.name.clone().unwrap_or_else(|| r.formula.clone()))
@@ -640,6 +645,8 @@ async fn import_material(pool: &AnyPool, http: &reqwest::Client, key: &str, m: &
     .bind(r.density)
     .bind(r.band_gap)
     .bind(r.energy_above_hull)
+    .bind(r.magnetic_ordering.clone())
+    .bind(r.total_magnetization)
     .bind(&r.cif)
     .execute(pool)
     .await?;

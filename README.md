@@ -94,9 +94,9 @@ Notes:
 | `GET /api/elements/{Z\|symbol}/isotopes` | natural isotopes (mass number, atomic mass, abundance, stability, half-life, decay) |
 | `GET /api/molecules[?q=&family=&tag=&element=]` | molecules; `q` matches name, formula or SMILES; `element` is a symbol such as `Ga`; filters combine |
 | `GET /api/molecules/facets` | family and tag counts for the filter chips |
-| `GET /api/materials[?q=&family=&tag=&element=]` | solid-state materials (no CIF in list) |
-| `GET /api/materials/facets` | family and tag counts |
-| `GET /api/materials/{id\|formula\|name}` | one material with its CIF, space group, density, DFT band gap |
+| `GET /api/materials[?q=&family=&tag=&element=&ordering=]` | solid-state materials (no CIF in list) |
+| `GET /api/materials/facets` | family, tag and magnetic-ordering counts |
+| `GET /api/materials/{id\|formula\|name}` | one material with its CIF, space group, density, DFT band gap, magnetic ordering and magnetization |
 | `GET /api/molecules/{CID\|name}` | one molecule, including its 3D SDF |
 
 ## Pages
