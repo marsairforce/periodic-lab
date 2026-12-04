@@ -44,3 +44,60 @@ NaCl | Sodium chloride (halite) | halide | salt, classic
 CaF2 | Fluorite | halide | classic, optics
 CaTiO3 | Perovskite | perovskite | classic
 Fe2O3 | Hematite | oxide | classic, pigment
+
+# --- Coverage: battery, magnet, laser, nuclear, catalyst and optical solids
+LiCoO2 | Lithium cobalt oxide | oxide | battery, cathode
+LiFePO4 | Lithium iron phosphate | phosphate | battery, cathode
+LiMn2O4 | Lithium manganese oxide | oxide | battery, cathode
+Li2O | Lithium oxide | oxide | battery, ceramic
+BeO | Beryllium oxide | oxide | ceramic, thermal
+KCl | Potassium chloride | halide | optics, fertilizer
+RbCl | Rubidium chloride | halide | reference
+CsCl | Cesium chloride | halide | structure-type
+CsI | Cesium iodide | halide | scintillator, optics
+KI | Potassium iodide | halide | optics
+AgCl | Silver chloride | halide | photography
+AgI | Silver iodide | halide | ionic-conductor
+Sc2O3 | Scandium oxide | oxide | ceramic, optics
+Cr2O3 | Chromium oxide | oxide | pigment, abrasive
+MnO2 | Manganese dioxide | oxide | battery, catalyst
+NiO | Nickel oxide | oxide | battery, antiferromagnet
+CoO | Cobalt oxide | oxide | antiferromagnet, pigment
+ZrO2 | Zirconium dioxide | oxide | ceramic, dielectric
+RuO2 | Ruthenium dioxide | oxide | electrode, catalyst
+PdO | Palladium oxide | oxide | catalyst
+Ag2O | Silver oxide | oxide | battery
+Sb2Te3 | Antimony telluride | chalcogenide | thermoelectric, topological
+Sb2O3 | Antimony trioxide | oxide | flame-retardant
+Ta2O5 | Tantalum pentoxide | oxide | dielectric, capacitor
+TaN | Tantalum nitride | nitride | barrier, semiconductor
+ReO3 | Rhenium trioxide | oxide | metallic-oxide
+OsO2 | Osmium dioxide | oxide | metallic-oxide
+IrO2 | Iridium dioxide | oxide | electrode, catalyst
+PtS | Platinum sulfide | chalcogenide | mineral
+Au2O3 | Gold oxide | oxide | reagent
+PbS | Lead sulfide | chalcogenide | semiconductor, infrared
+PbTe | Lead telluride | chalcogenide | thermoelectric, semiconductor
+PbTiO3 | Lead titanate | perovskite | ferroelectric
+Tl2O3 | Thallium oxide | oxide | transparent
+CeO2 | Cerium oxide | oxide | catalyst, polishing
+Pr2O3 | Praseodymium oxide | oxide | ceramic
+Nd2Fe14B | Neodymium magnet | intermetallic | magnet
+SmCo5 | Samarium cobalt | intermetallic | magnet
+EuO | Europium oxide | oxide | ferromagnet
+Gd2O3 | Gadolinium oxide | oxide | phosphor, mri
+Tb2O3 | Terbium oxide | oxide | phosphor
+Dy2O3 | Dysprosium oxide | oxide | magnet, ceramic
+Ho2O3 | Holmium oxide | oxide | optics
+Er2O3 | Erbium oxide | oxide | laser, optics
+Tm2O3 | Thulium oxide | oxide | laser
+Yb2O3 | Ytterbium oxide | oxide | laser
+Lu2O3 | Lutetium oxide | oxide | scintillator
+ThO2 | Thorium dioxide | oxide | nuclear, ceramic
+UO2 | Uranium dioxide | oxide | nuclear, fuel
+PuO2 | Plutonium dioxide | oxide | nuclear, fuel
+NpO2 | Neptunium dioxide | oxide | nuclear
+Ac2O3 | Actinium oxide | oxide | nuclear
+PaO2 | Protactinium dioxide | oxide | nuclear
+TcO2 | Technetium dioxide | oxide | nuclear
+PmCl3 | Promethium chloride | halide | radioactive

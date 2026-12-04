@@ -140,3 +140,85 @@ bis(ethylenedithio)tetrathiafulvalene | organosulfur | superconductor, organic
 
 # Cryogens
 helium | elemental | superconductor, cryogen, gas
+
+# --- Coverage: salts, reagents, drugs, organometallics and noble-gas compounds
+lithium carbonate | inorganic | battery, pharmaceutical
+lithium hexafluorophosphate | halide | battery, electrolyte
+lithium aluminum hydride | hydride | reagent, reducing-agent
+beryllium chloride | halide | reagent
+potassium hydroxide | inorganic | base, industrial
+potassium permanganate | inorganic | oxidizer, disinfectant
+potassium iodide | halide | pharmaceutical, reagent
+potassium chloride | halide | fertilizer, electrolyte
+scandium triflate | organometallic | catalyst
+chromium hexacarbonyl | organometallic | precursor, carbonyl
+chromium trioxide | inorganic | oxidizer, plating
+manganese dioxide | inorganic | battery, oxidizer
+nickel tetracarbonyl | organometallic | precursor, carbonyl
+cobalt(II) chloride | halide | indicator, catalyst
+nickel sulfate | inorganic | plating, battery
+krypton difluoride | halide | fluorinating-agent, noble-gas-compound
+xenon difluoride | halide | etchant, semiconductor, noble-gas-compound
+xenon tetrafluoride | halide | fluorinating-agent, noble-gas-compound
+rubidium chloride | halide | reagent
+zirconocene dichloride | organometallic | catalyst
+zirconium tetrachloride | halide | precursor, semiconductor
+zirconium dioxide | inorganic | ceramic, dielectric
+ruthenium tetroxide | inorganic | oxidizer, staining
+ruthenium chloride | halide | catalyst, precursor
+Wilkinson's catalyst | organometallic | catalyst
+rhodium chloride | halide | catalyst, precursor
+palladium acetate | organometallic | catalyst, cross-coupling
+palladium chloride | halide | catalyst
+silver nitrate | inorganic | reagent, antiseptic
+silver chloride | halide | photography, electrode
+antimony trichloride | halide | reagent
+antimony trioxide | inorganic | flame-retardant
+antimony pentafluoride | halide | superacid, reagent
+hydrogen iodide | halide | reagent, acid
+iodine pentoxide | inorganic | oxidizer
+iodoform | halide | antiseptic
+cesium carbonate | inorganic | base, reagent
+cesium chloride | halide | density-gradient, reagent
+cesium iodide | halide | scintillator, optics
+ceric ammonium nitrate | inorganic | oxidizer, reagent
+cerium oxide | inorganic | catalyst, polishing
+praseodymium oxide | inorganic | ceramic, pigment
+neodymium chloride | halide | precursor
+samarium diiodide | halide | reducing-agent, reagent
+europium oxide | inorganic | phosphor
+gadobutrol | organometallic | mri, contrast-agent, pharmaceutical
+gadoteric acid | organometallic | mri, contrast-agent, pharmaceutical
+terbium chloride | halide | phosphor, precursor
+dysprosium chloride | halide | precursor
+holmium oxide | inorganic | calibration, glass
+erbium chloride | halide | precursor
+thulium chloride | halide | precursor
+ytterbium chloride | halide | precursor
+lutetium oxide | inorganic | scintillator, ceramic
+tantalum pentachloride | halide | precursor, semiconductor
+tantalum pentoxide | inorganic | dielectric, capacitor
+rhenium heptoxide | inorganic | catalyst
+osmium tetroxide | inorganic | oxidizer, staining
+iridium trichloride | halide | catalyst, precursor
+cisplatin | organometallic | pharmaceutical, anticancer
+carboplatin | organometallic | pharmaceutical, anticancer
+chloroplatinic acid | inorganic | catalyst, precursor
+auranofin | organometallic | pharmaceutical
+chloroauric acid | inorganic | precursor, nanoparticle
+thallium sulfate | inorganic | toxic
+lead(II) acetate | inorganic | reagent, toxic
+lead nitrate | inorganic | reagent, toxic
+tetraethyllead | organometallic | fuel-additive, toxic
+thorium dioxide | inorganic | ceramic, nuclear
+thorium nitrate | inorganic | reagent, nuclear
+uranium hexafluoride | halide | nuclear, enrichment
+uranyl nitrate | inorganic | nuclear, reagent
+plutonium dioxide | inorganic | nuclear
+americium dioxide | inorganic | nuclear, smoke-detector
+radium chloride | halide | radioactive, pharmaceutical
+curium oxide | inorganic | nuclear, radioactive
+astatine | elemental | radioactive
+radon | elemental | radioactive, noble-gas, gas
+neon | elemental | noble-gas, gas, lighting
+argon | elemental | noble-gas, gas, inert-atmosphere
