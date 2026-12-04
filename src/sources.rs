@@ -348,6 +348,20 @@ mod nist_tests {
 
 // ---------------------------------------------------------------- PubChem molecules
 
+/// GET a PubChem URL, retrying with backoff while the server answers 429/503 ("server busy"). Other statuses,
+/// including 404, are returned for the caller to interpret.
+async fn get_pubchem(http: &reqwest::Client, url: &str) -> anyhow::Result<reqwest::Response> {
+    for attempt in 0..5u64 {
+        let r = http.get(url).send().await?;
+        if matches!(r.status(), reqwest::StatusCode::TOO_MANY_REQUESTS | reqwest::StatusCode::SERVICE_UNAVAILABLE) {
+            tokio::time::sleep(Duration::from_secs(2 << attempt)).await;
+            continue;
+        }
+        return Ok(r);
+    }
+    anyhow::bail!("PubChem stayed busy for {url}")
+}
+
 /// Fetch one compound (by name or numeric CID) from PubChem PUG REST and upsert it with its 3D SDF.
 /// Returns Ok(false) if PubChem doesn't know it. 
 pub async fn import_molecule(
@@ -363,7 +377,7 @@ pub async fn import_molecule(
         "{BASE}/{ns}/{}/property/Title,IUPACName,MolecularFormula,MolecularWeight,SMILES,InChIKey/JSON",
         urlencode(query)
     ))?;
-    let resp = http.get(props).send().await?;
+    let resp = get_pubchem(http, props.as_str()).await?;
     if resp.status() == reqwest::StatusCode::NOT_FOUND {
         return Ok(false);
     }
@@ -493,14 +507,21 @@ pub async fn import_molecules(pool: &AnyPool, args: &[String], seed_file: &str) 
     };
     let http = client()?;
     let mut n = 0;
+    let mut failed = Vec::new();
     for (i, e) in entries.iter().enumerate() {
         let q = &e.query;
         match import_molecule(pool, &http, q, e.family.as_deref(), e.tags.as_deref()).await {
             Ok(true) => { n += 1; println!("[{}/{}] {q}: ok", i + 1, entries.len()); }
             Ok(false) => eprintln!("[{}/{}] {q}: not found in PubChem", i + 1, entries.len()),
-            Err(e) => eprintln!("[{}/{}] {q}: FAILED: {e:#}", i + 1, entries.len()),
+            Err(e) => {
+                eprintln!("[{}/{}] {q}: FAILED: {e:#}", i + 1, entries.len());
+                failed.push(q.clone());
+            }
         }
         tokio::time::sleep(Duration::from_millis(250)).await; // PubChem asks for <= 5 requests/second
+    }
+    if !failed.is_empty() {
+        eprintln!("{} failed (re-run to retry; imports are safe to repeat): {}", failed.len(), failed.join(", "));
     }
     Ok(n)
 }
