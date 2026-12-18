@@ -14,7 +14,7 @@
 //! it leaves the user file.
 
 use crate::{abundance, descriptions, glossary, import, isotopes, models, seed, sources, uses};
-use anyhow::{Context, bail};
+use anyhow::bail;
 use serde::Serialize;
 use sqlx::AnyPool;
 use std::collections::{BTreeMap, BTreeSet};
@@ -286,11 +286,18 @@ fn material_seed_rows(dir: &Path) -> anyhow::Result<Vec<OverlayRow>> {
     let path = dir.join("materials.txt");
     if !path.exists() { return Ok(vec![]); }
     let uses_map = uses::parse(&std::fs::read_to_string(dir.join("material_uses.json")).unwrap_or_else(|_| "{}".into()))?;
-    let mut seen = BTreeSet::new();
-    let mut out = Vec::new();
+    let mut out: Vec<OverlayRow> = Vec::new();
     for m in std::fs::read_to_string(path)?.lines().filter_map(sources::parse_material_line) {
         let name = m.name.clone().unwrap_or_else(|| m.formula.clone());
-        if !seen.insert(name.to_lowercase()) { continue; }
+        // duplicate lines (MgO, NiO, ...) merge with unioned tags, as seed does
+        if let Some(prev) = out.iter_mut().find(|r| r["name"].eq_ignore_ascii_case(&name)) {
+            let mut tags: Vec<String> = prev["tags"].split(',').filter(|t| !t.is_empty()).map(String::from).collect();
+            for t in m.tags.as_deref().unwrap_or("").split(',').filter(|t| !t.is_empty()) {
+                if !tags.iter().any(|x| x == t) { tags.push(t.to_string()); }
+            }
+            prev.insert("tags".into(), tags.join(","));
+            continue;
+        }
         let mut r = OverlayRow::new();
         r.insert("name".into(), name.clone());
         r.insert("formula".into(), m.formula);
@@ -479,7 +486,8 @@ async fn seed_spectra(pool: &AnyPool, dir: &Path) -> anyhow::Result<usize> {
     Ok(n)
 }
 async fn seed_crystals(pool: &AnyPool, dir: &Path) -> anyhow::Result<usize> {
-    let mut n = import::import_crystals(pool, &dir.join("crystals")).await?;
+    import::import_crystals(pool, &dir.join("crystals")).await?;
+    let mut n = 0;
     // index.csv (symbol,label,source,space_group,file) for fetched structures
     let index = dir.join("crystals/index.csv");
     if index.exists() {
@@ -493,7 +501,9 @@ async fn seed_crystals(pool: &AnyPool, dir: &Path) -> anyhow::Result<usize> {
             n += 1;
         }
     }
-    Ok(n)
+    // dir import + index may describe the same structures; report DB truth
+    let _ = n;
+    db_rows(pool, "crystals").await
 }
 async fn seed_materials_snapshot(pool: &AnyPool, dir: &Path) -> anyhow::Result<usize> {
     let path = dir.join("materials_snapshot.json");
@@ -613,6 +623,13 @@ pub async fn seed_run(pool: &AnyPool, opts: &SeedOptions) -> anyhow::Result<Vec<
         rep.pending = false;
         set_baseline(pool, unit, dir, false, true).await?;
         reports.push(rep);
+    }
+    // Later units (uses/models) write columns on earlier collections, so
+    // refresh every baseline once the whole run has settled.
+    if !opts.check {
+        for rep in &reports {
+            set_baseline(pool, &rep.name, dir, false, true).await?;
+        }
     }
     Ok(reports)
 }
