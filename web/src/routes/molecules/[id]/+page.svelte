@@ -20,7 +20,7 @@
 		['Molecular weight', m.molecular_weight != null ? `${m.molecular_weight} g/mol` : null],
 		['SMILES', m.smiles],
 		['InChIKey', m.inchikey],
-		['PubChem CID', String(m.cid)]
+		['PubChem CID', m.cid > 0 ? String(m.cid) : null]
 	] as [string, string | null][]);
 </script>
 
@@ -28,7 +28,8 @@
 
 <section class="card">
 	<h1>{m.name}</h1>
-	<p class="formula"><Formula formula={m.formula} /> <span class="w">{m.molecular_weight ?? '—'} g/mol</span></p>
+	{#if m.formula}<p class="formula"><Formula formula={m.formula} /> <span class="w">{m.molecular_weight ?? '—'} g/mol</span></p>{/if}
+	{#if m.seed_only}<p class="seed">Seed entry from the bundled list — structure not imported yet. Run <code>cargo run -- import-molecules --seed</code> to fetch it from PubChem.</p>{/if}
 	{#if m.uses}<p class="uses"><b>What it's for</b> {m.uses}</p>{/if}
 	{#if m.family || m.tags}
 		<div class="badges">
@@ -38,10 +39,12 @@
 			{/each}
 		</div>
 	{/if}
-	<div class="smiles">
-		<code>{m.smiles}</code>
-		<button onclick={() => copy(m.smiles)}>{copied ? 'Copied ✓' : 'Copy SMILES'}</button>
-	</div>
+	{#if m.smiles}
+		<div class="smiles">
+			<code>{m.smiles}</code>
+			<button onclick={() => copy(m.smiles)}>{copied ? 'Copied ✓' : 'Copy SMILES'}</button>
+		</div>
+	{/if}
 </section>
 
 <div class="tabs" role="tablist">
@@ -53,23 +56,33 @@
 
 <section class="panel">
 	{#if tab === '2d'}
-		<div class="draw"><Smiles2D smiles={m.smiles} width={640} height={420} onerror={(e) => (err = e)} /></div>
-		{#if err}<p class="empty">Couldn’t draw this SMILES: {err}</p>{/if}
+		{#if m.seed_only || !m.smiles}
+			<p class="empty">No structure yet for {m.name}: this is a seed entry. Run <code>cargo run -- import-molecules --seed</code> to fetch it from PubChem.</p>
+		{:else}
+			<div class="draw"><Smiles2D smiles={m.smiles} width={640} height={420} onerror={(e) => (err = e)} /></div>
+			{#if err}<p class="empty">Couldn’t draw this SMILES: {err}</p>{/if}
+		{/if}
 	{:else if tab === '3d'}
 		{#if m.sdf_3d}
 			<Molecule3D sdf={m.sdf_3d} />
 			<p class="meta">Drag to rotate, scroll to zoom. {m.model_source === 'rdkit' ? 'Computed geometry (RDKit, approximate), not an experimental structure.' : '3D conformer from PubChem.'}</p>
+		{:else if m.seed_only}
+			<p class="empty">No 3D model yet for {m.name}: this is a seed entry. Run <code>cargo run -- import-molecules --seed</code> to fetch it from PubChem.</p>
 		{:else}
 			<p class="empty">No 3D model for {m.name}: PubChem has no conformer, and the compound (a salt, metal complex or similar) is not one we can generate reliably.</p>
 		{/if}
 	{:else if tab === 'mass'}
-		<Composition formula={m.formula} elements={data.elements} particle="molecules" />
+		{#if m.formula}
+			<Composition formula={m.formula} elements={data.elements} particle="molecules" />
+		{:else}
+			<p class="empty">No formula yet for {m.name}: this is a seed entry, enriched by <code>cargo run -- import-molecules --seed</code>.</p>
+		{/if}
 	{:else}
 		<dl>
 			{#each rows as [k, v]}
 				{#if v}<dt>{k}</dt><dd>{v}</dd>{/if}
 			{/each}
-			<dt>Source</dt><dd><a href="https://pubchem.ncbi.nlm.nih.gov/compound/{m.cid}" target="_blank" rel="noreferrer">PubChem ↗</a></dd>
+			<dt>Source</dt><dd>{#if m.cid > 0}<a href="https://pubchem.ncbi.nlm.nih.gov/compound/{m.cid}" target="_blank" rel="noreferrer">PubChem ↗</a>{:else}Bundled seed list (<code>data/molecules.txt</code>){/if}</dd>
 		</dl>
 	{/if}
 </section>
@@ -102,4 +115,5 @@
 	dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.25rem; margin: 0; }
 	dt { color: var(--muted); } dd { margin: 0; word-break: break-all; }
 	.meta, .empty { color: var(--muted); }
+	.seed { color: var(--muted); border: 1px dashed var(--border); border-radius: 8px; padding: 0.6rem 0.8rem; }
 </style>

@@ -16,6 +16,7 @@ export interface MaterialSummary {
 	magnetic_ordering: string | null;
 	total_magnetization: number | null;
 	source: string;
+	seed_only: number; // 1 = offline seed entry, structure not imported yet
 }
 
 export const load = async ({ fetch, url }) => {

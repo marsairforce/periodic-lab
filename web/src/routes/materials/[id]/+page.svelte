@@ -29,6 +29,7 @@
 <section class="card">
 	<h1>{m.name}</h1>
 	<p class="formula"><Formula formula={m.formula} /></p>
+	{#if m.seed_only}<p class="seed">Seed entry from the bundled list — crystal structure not imported yet. Run <code>cargo run -- import-materials --seed</code> (needs a Materials Project API key) to fetch it.</p>{/if}
 	{#if m.uses}<p class="uses"><b>What it's for</b> {m.uses}</p>{/if}
 	{#if m.family || tags.length}
 		<div class="badges">
@@ -50,6 +51,9 @@
 
 <section class="panel">
 	{#if tab === 'structure'}
+		{#if m.seed_only || !m.cif}
+			<p class="meta">No crystal structure yet for {m.name}: this is a seed entry. Run <code>cargo run -- import-materials --seed</code> (needs a Materials Project API key) to fetch it.</p>
+		{:else}
 		<div class="controls">
 			<label><input type="checkbox" bind:checked={spacefill} /> Space-filling</label>
 			<span class="seg" role="group" aria-label="Supercell size">
@@ -60,6 +64,7 @@
 		</div>
 		<Crystal cif={m.cif} {spacefill} {supercell} {colors} />
 		<p class="meta">Drag to rotate, scroll to zoom. Box = the unit cell. Source: {m.source}.</p>
+		{/if}
 	{:else if tab === 'mass'}
 		<Composition formula={m.formula} elements={data.elements} particle="formula units" />
 	{:else}
@@ -75,8 +80,8 @@
 			{#if m.total_magnetization != null && Math.abs(m.total_magnetization) > 0.01}
 				<dt>Total magnetization</dt><dd>{fmt(m.total_magnetization, 2, 'μB')} <span class="note">Computed for Materials Project's calculation cell, which may differ from the cell drawn here, so it is not a per-formula-unit value. Curie temperature, coercivity and energy product are not included.</span></dd>
 			{/if}
-			<dt><Term id="energy-above-hull">Energy above hull</Term></dt><dd>{fmt(m.energy_above_hull, 3, 'eV/atom')} <span class="note">{stable ? 'on the hull: thermodynamically stable' : 'metastable or high-pressure/synthesis-dependent'}</span></dd>
-			<dt>Source</dt><dd><a href="https://next-gen.materialsproject.org/materials/{m.id}" target="_blank" rel="noreferrer">{m.source}: {m.id} ↗</a></dd>
+			<dt><Term id="energy-above-hull">Energy above hull</Term></dt><dd>{fmt(m.energy_above_hull, 3, 'eV/atom')}{#if m.energy_above_hull != null} <span class="note">{stable ? 'on the hull: thermodynamically stable' : 'metastable or high-pressure/synthesis-dependent'}</span>{/if}</dd>
+			<dt>Source</dt><dd>{#if m.seed_only}Bundled seed list (<code>data/materials.txt</code>){:else}<a href="https://next-gen.materialsproject.org/materials/{m.id}" target="_blank" rel="noreferrer">{m.source}: {m.id} ↗</a>{/if}</dd>
 		</dl>
 	{/if}
 </section>
@@ -105,6 +110,7 @@
 	.seg button { background: var(--surface-2); color: var(--text); border: none; padding: 0.25rem 0.7rem; cursor: pointer; }
 	.seg button.on { background: var(--tag); color: #fff; }
 	.meta { color: var(--muted); font-size: 0.9rem; }
+	.seed { color: var(--muted); border: 1px dashed var(--border); border-radius: 8px; padding: 0.6rem 0.8rem; }
 	.controls .meta { margin-left: auto; font-family: ui-monospace, monospace; }
 	dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.6rem 1.5rem; margin: 0; }
 	dt { color: var(--muted); } dd { margin: 0; }

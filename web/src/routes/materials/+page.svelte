@@ -33,7 +33,7 @@
 </script>
 
 <h1>Materials</h1>
-<p class="lead">Crystalline compounds with real structures from Materials Project. Open one to rotate its unit cell.</p>
+<p class="lead">Crystalline compounds with real structures from Materials Project. Open one to rotate its unit cell. Entries marked as seed entries are from the bundled list and get their structure when <code>import-materials --seed</code> runs.</p>
 <input class="search" type="search" placeholder="Search by name or formula…" bind:value={q} oninput={search} aria-label="Search materials" />
 
 <FilterPanels facets={data.facets} family={data.family} tag={data.tag} {href} />
@@ -66,13 +66,17 @@
 	<a class="card" href="/materials/{m.id}">
 		<span class="formula"><Formula formula={m.formula} /></span>
 		<strong>{m.name}</strong>
-		<span class="sg">{m.space_group ?? '—'}{#if m.crystal_system}{' · ' + m.crystal_system}{/if}</span>
-		<small>{m.nsites ?? '?'} atoms/cell{#if m.band_gap != null}{' · gap ' + m.band_gap.toFixed(2) + ' eV'}{/if}{#if m.family && !grouped}{' · ' + m.family}{/if}</small>
+		<span class="sg">{#if m.seed_only}structure not imported yet{:else}{m.space_group ?? '—'}{#if m.crystal_system}{' · ' + m.crystal_system}{/if}{/if}</span>
+		<small>{#if m.seed_only}seed entry{:else}{m.nsites ?? '?'} atoms/cell{#if m.band_gap != null}{' · gap ' + m.band_gap.toFixed(2) + ' eV'}{/if}{/if}{#if m.family && !grouped}{' · ' + m.family}{/if}</small>
 	</a>
 {/snippet}
 
 {#if !data.materials.length}
-	<p class="empty">No materials match these filters. Add formulas to <code>data/materials.txt</code> and run <code>cargo run -- import-materials --seed</code>.</p>
+	{#if active}
+		<p class="empty">No materials match these filters. Add formulas to <code>data/materials.txt</code> and run <code>cargo run -- import-materials --seed</code>.</p>
+	{:else}
+		<p class="empty">No materials yet. The bundled seed list (<code>data/materials.txt</code>) normally populates this page at startup; run <code>cargo run -- import-materials --seed</code> (needs a Materials Project API key) to fetch crystal structures.</p>
+	{/if}
 {:else if grouped}
 	{#each groups as [family, mats] (family)}
 		<section class="grp">

@@ -190,6 +190,8 @@ pub struct MoleculeSummary {
     pub inchikey: Option<String>,
     pub family: Option<String>,
     pub tags: Option<String>,
+    /// 1 for an offline seed row (name/labels only, structure not imported yet), 0 once enriched.
+    pub seed_only: i64,
 }
 
 #[derive(Debug, Serialize, FromRow)]
@@ -220,6 +222,8 @@ pub struct MaterialSummary {
     pub magnetic_ordering: Option<String>,
     pub total_magnetization: Option<f64>,
     pub source: String,
+    /// 1 for an offline seed row (name/formula/labels only, no CIF yet), 0 once enriched.
+    pub seed_only: i64,
 }
 
 #[derive(Debug, Serialize, FromRow)]
@@ -391,7 +395,7 @@ async fn molecules(State(pool): State<AnyPool>, Query(p): Query<MoleculeParams>)
     let tag = p.tag.filter(|t| !t.is_empty()).map(|t| format!("%,{},%", t.to_lowercase()));
     let element = p.element.filter(|e| !e.is_empty());
     sqlx::query_as::<_, MoleculeSummary>(
-        "SELECT cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, family, tags FROM molecules
+        "SELECT cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, family, tags, CASE WHEN cid < 0 THEN 1 ELSE 0 END AS seed_only FROM molecules
          WHERE ($1 IS NULL OR LOWER(family) = $1)
            AND ($2 IS NULL OR (',' || COALESCE(tags, '') || ',') LIKE $2)
          ORDER BY name",
@@ -465,7 +469,7 @@ async fn material_facets(State(pool): State<AnyPool>) -> Result<Json<Facets>, Ap
     facet_counts(&pool, "materials").await.map(Json)
 }
 
-const MATERIAL_COLS: &str = "id, name, formula, family, tags, crystal_system, space_group, space_group_number, nsites, density, band_gap, energy_above_hull, magnetic_ordering, total_magnetization, source";
+const MATERIAL_COLS: &str = "id, name, formula, family, tags, crystal_system, space_group, space_group_number, nsites, density, band_gap, energy_above_hull, magnetic_ordering, total_magnetization, source, CASE WHEN source = 'seed' THEN 1 ELSE 0 END AS seed_only";
 
 /// `?q=` matches name, formula or id; `?family=` / `?tag=` filter by taxonomy (same semantics as molecules).
 async fn materials(State(pool): State<AnyPool>, Query(p): Query<MoleculeParams>) -> Result<Json<Vec<MaterialSummary>>, ApiErr> {
@@ -519,7 +523,7 @@ async fn material(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result
 async fn molecule(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result<Json<Molecule>, ApiErr> {
     let cid: i64 = id.parse().unwrap_or(-1);
     sqlx::query_as::<_, Molecule>(
-        "SELECT cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, family, tags, sdf_3d, model_source, uses FROM molecules
+        "SELECT cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, family, tags, CASE WHEN cid < 0 THEN 1 ELSE 0 END AS seed_only, sdf_3d, model_source, uses FROM molecules
          WHERE cid = $1 OR LOWER(name) = LOWER($2)",
     )
     .bind(cid)

@@ -6,6 +6,7 @@ mod glossary;
 mod import;
 mod isotopes;
 mod models;
+mod seed;
 mod sources;
 mod uses;
 
@@ -106,6 +107,16 @@ async fn main() -> anyhow::Result<()> {
             println!("loaded {n} element descriptions");
             let n = isotopes::import_file(&pool, std::path::Path::new(isotopes::DEFAULT_FILE)).await?;
             println!("loaded {n} isotopes");
+            // offline seed rows so molecules/materials pages are populated before any network import;
+            // before models/uses so descriptions attach to the seed rows too
+            let n = seed::seed_molecules(&pool, std::path::Path::new(seed::MOLECULES_FILE)).await?;
+            if n > 0 {
+                println!("seeded {n} molecules from {} (run `import-molecules --seed` for structures)", seed::MOLECULES_FILE);
+            }
+            let n = seed::seed_materials(&pool, std::path::Path::new(seed::MATERIALS_FILE)).await?;
+            if n > 0 {
+                println!("seeded {n} materials from {} (run `import-materials --seed` for structures)", seed::MATERIALS_FILE);
+            }
             let n = models::import_dir(&pool, std::path::Path::new(models::DEFAULT_DIR)).await?;
             println!("loaded {n} generated 3D models");
             uses::import_all(&pool).await?;

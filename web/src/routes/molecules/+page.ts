@@ -8,6 +8,7 @@ export interface MoleculeSummary {
 	inchikey: string | null;
 	family: string | null;
 	tags: string | null;
+	seed_only: number; // 1 = offline seed entry, structure not imported yet
 }
 
 export interface Facets {

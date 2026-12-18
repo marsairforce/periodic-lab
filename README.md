@@ -27,7 +27,11 @@ Edit `.env` (gitignored; credentials live here):
 
 On startup this migrates the database, seeds all 118 elements from the bundled PubChem CSV
 (`data/pubchem_periodic_table.csv`) if the table is empty, and loads the bundled CIFs in `data/crystals/`
-(simple prototype structures for 17 common metals and semiconductors).
+(simple prototype structures for 17 common metals and semiconductors). It also seeds the molecules and
+materials pages from the bundled seed lists (`data/molecules.txt`, `data/materials.txt`), so a fresh
+checkout is fully browsable offline: those entries carry name, family, tags and the "what it's for" text
+(plus the formula, for materials), and are marked as seed entries until the importers below enrich them
+with structures. Seeding is idempotent and never overwrites enriched data.
 
 ### 3. Import richer data (one-time, each is re-runnable)
 Run these in a separate terminal while the API is stopped or running (SQLite handles both for these short writes;
@@ -54,13 +58,15 @@ for a big `--all` run, stop the API first to avoid lock contention).
     cargo run -- import-isotopes                 # offline: reload from the CSV
     # data/isotopes.csv is the curated layer: edit a row and set locked=true so fetch-decay won't overwrite it.
 
-    # Molecules from PubChem (name, SMILES, 3D conformer): no key needed. Seeds ~36 common molecules
-    # from data/molecules.txt (common molecules plus semiconductor-manufacturing and superconductor compounds). Each line is `name | family | tag, tag`; edit the file to add your own.
+    # Molecules from PubChem (name, SMILES, 3D conformer): no key needed. Enriches the seed entries
+    # already loaded from data/molecules.txt at startup (common molecules plus semiconductor-manufacturing
+    # and superconductor compounds). Each line is `name | family | tag, tag`; edit the file to add your own.
     # Re-running is safe and also refreshes the labels.
     cargo run -- import-molecules --seed
 
     # Solid-state materials (GaAs, YBCO, Nb3Sn, ...) from Materials Project: needs MP_API_KEY.
-    # Reads data/materials.txt (`formula | name | family | tags | optional mp-id`). Cells are standardized
+    # Enriches the seed entries already loaded from data/materials.txt
+    # (`formula | name | family | tags | optional mp-id`). Cells are standardized
     # to the conventional cell (moyo), e.g. GaAs becomes the familiar 8-atom cubic cell.
     cargo run -- import-materials --seed
 
@@ -93,9 +99,9 @@ Notes:
 | `GET /api/elements/{Z\|symbol}/crystals` | CIF structures (source, space group) |
 | `GET /api/elements/{Z\|symbol}/spectrum` | emission lines (wavelength nm, intensity) |
 | `GET /api/elements/{Z\|symbol}/isotopes` | natural isotopes (mass number, atomic mass, abundance, stability, half-life, decay) |
-| `GET /api/molecules[?q=&family=&tag=&element=]` | molecules; `q` matches name, formula or SMILES; `element` is a symbol such as `Ga`; filters combine |
+| `GET /api/molecules[?q=&family=&tag=&element=]` | molecules; `q` matches name, formula or SMILES; `element` is a symbol such as `Ga`; filters combine; `seed_only: 1` marks entries not yet enriched by the importer |
 | `GET /api/molecules/facets` | family and tag counts for the filter chips |
-| `GET /api/materials[?q=&family=&tag=&element=&ordering=]` | solid-state materials (no CIF in list) |
+| `GET /api/materials[?q=&family=&tag=&element=&ordering=]` | solid-state materials (no CIF in list); `seed_only: 1` marks entries not yet enriched by the importer |
 | `GET /api/materials/facets` | family, tag and magnetic-ordering counts |
 | `GET /api/materials/{id\|formula\|name}` | one material with its CIF, space group, density, DFT band gap, magnetic ordering and magnetization |
 | `GET /api/molecules/{CID\|name}` | one molecule, including its 3D SDF |
@@ -129,7 +135,7 @@ Set `DATABASE_URL=postgres://...` in `.env`. The sqlx `Any` driver and portable 
     cd web && npm run check    # Svelte / TypeScript
 
 ## Roadmap
-Element photos tab, more spectrum views (absorption, ions), draw-a-molecule editor (JSME/Ketcher), link elements to the molecules and materials containing them.
+More spectrum views (absorption, ions), draw-a-molecule editor (JSME/Ketcher).
 
 ## 3D model tools (optional Python)
 
@@ -148,10 +154,11 @@ The frontend is a static single-page app, so there is no Node process at runtime
 
 ```sh
 docker compose up --build            # http://localhost:8080  (WEB_PORT=9000 to change)
-./scripts/docker-seed.sh             # molecules, spectra, materials (needs MP_API_KEY in .env), missing 3D models
+./scripts/docker-seed.sh             # enrich seed entries: molecules, spectra, materials (needs MP_API_KEY in .env), missing 3D models
 ```
 
-- The first start seeds elements, descriptions, isotopes, crystals and computed 3D models from the bundled `data/`.
-  Molecules and materials are fetched from PubChem and Materials Project, hence `docker-seed.sh`. It is safe to repeat.
+- The first start seeds elements, descriptions, isotopes, crystals, computed 3D models, and the molecules/materials
+  seed entries from the bundled `data/`, so the app is fully browsable offline. `docker-seed.sh` then enriches those
+  entries with structures from PubChem and Materials Project (and fetches spectra). It is safe to repeat.
 - The SQLite database lives in the `db` volume, so it survives rebuilds. For PostgreSQL (untested) set `DATABASE_URL` for `api`.
 - Any importer works the same way: `docker compose run --rm api import-spectra Fe Cu`.

@@ -402,7 +402,7 @@ pub async fn import_molecule(
             family=COALESCE(excluded.family, molecules.family), tags=COALESCE(excluded.tags, molecules.tags)",
     )
     .bind(cid)
-    .bind(name)
+    .bind(name.clone())
     .bind(s("IUPACName"))
     .bind(s("MolecularFormula").context("formula")?)
     .bind(weight)
@@ -414,6 +414,8 @@ pub async fn import_molecule(
     .bind(sdf.as_ref().map(|_| "pubchem"))
     .execute(pool)
     .await?;
+    // the enriched row replaces any offline seed row for this molecule (labels/description carry over)
+    crate::seed::absorb_molecule_seed(pool, cid, &[query, &name]).await?;
     Ok(true)
 }
 
@@ -439,7 +441,7 @@ async fn fetch_sdf(http: &reqwest::Client, cid: i64) -> anyhow::Result<Option<St
 pub async fn fetch_missing_3d(pool: &AnyPool) -> anyhow::Result<usize> {
     let http = client()?;
     let rows: Vec<(i64, String)> =
-        sqlx::query_as("SELECT cid, name FROM molecules WHERE sdf_3d IS NULL OR sdf_3d = '' ORDER BY name").fetch_all(pool).await?;
+        sqlx::query_as("SELECT cid, name FROM molecules WHERE cid > 0 AND (sdf_3d IS NULL OR sdf_3d = '') ORDER BY name").fetch_all(pool).await?;
     let mut found = 0;
     for (i, (cid, name)) in rows.iter().enumerate() {
         match fetch_sdf(&http, *cid).await {
@@ -671,6 +673,9 @@ async fn import_material(pool: &AnyPool, http: &reqwest::Client, key: &str, m: &
     .bind(&r.cif)
     .execute(pool)
     .await?;
+    // the enriched row replaces any offline seed row for this material (labels/description carry over)
+    let display_name = m.name.clone().unwrap_or_else(|| r.formula.clone());
+    crate::seed::absorb_material_seed(pool, &r.id, &display_name).await?;
     Ok(Some(r.id))
 }
 

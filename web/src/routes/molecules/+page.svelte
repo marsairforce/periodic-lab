@@ -53,15 +53,23 @@
 
 {#snippet card(m: (typeof data.molecules)[number])}
 	<a class="card" href="/molecules/{m.cid}">
-		<div class="thumb"><Smiles2D smiles={m.smiles} width={240} height={160} /></div>
+		{#if m.seed_only}
+			<div class="thumb seed">structure not imported yet</div>
+		{:else}
+			<div class="thumb"><Smiles2D smiles={m.smiles} width={240} height={160} /></div>
+		{/if}
 		<strong>{m.name}</strong>
-		<span class="f"><Formula formula={m.formula} /></span>
-		<small>{m.molecular_weight ?? '—'} g/mol{#if m.family && !grouped} · {m.family}{/if}</small>
+		{#if m.formula}<span class="f"><Formula formula={m.formula} /></span>{/if}
+		<small>{#if m.seed_only}seed entry — run <code>import-molecules --seed</code>{:else}{m.molecular_weight ?? '—'} g/mol{/if}{#if m.family && !grouped} · {m.family}{/if}</small>
 	</a>
 {/snippet}
 
 {#if !data.molecules.length}
-	<p class="empty">No molecules match these filters. Import more with <code>cargo run -- import-molecules "name"</code>.</p>
+	{#if active}
+		<p class="empty">No molecules match these filters. Import more with <code>cargo run -- import-molecules "name"</code>.</p>
+	{:else}
+		<p class="empty">No molecules yet. The bundled seed list (<code>data/molecules.txt</code>) normally populates this page at startup; run <code>cargo run -- import-molecules --seed</code> to fetch structures from PubChem.</p>
+	{/if}
 {:else if grouped}
 	{#each groups as [family, mols] (family)}
 		<section class="grp">
@@ -90,6 +98,7 @@
 		background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
 	.card:hover { border-color: var(--accent); background: var(--surface-2); }
 	.thumb { background: var(--surface-2); border-radius: 6px; margin-bottom: 0.4rem; }
+	.thumb.seed { display: flex; align-items: center; justify-content: center; min-height: 160px; color: var(--muted); font-size: 0.85rem; border: 1px dashed var(--border); }
 	.f { color: var(--accent); }
 	small, .empty { color: var(--muted); }
 	strong { text-transform: capitalize; }
