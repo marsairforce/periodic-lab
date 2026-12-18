@@ -46,6 +46,12 @@ async fn main() -> anyhow::Result<()> {
             let n = sources::import_molecules(&pool, &args[1..], "data/molecules.txt").await?;
             println!("imported {n} molecules from PubChem");
         }
+        // periodic-lab export-molecule-snapshot [path]   PubChem properties for the seed list -> bundled snapshot JSON (network)
+        Some("export-molecule-snapshot") => {
+            let out = args.get(1).map(String::as_str).unwrap_or(seed::SNAPSHOT_FILE);
+            let n = sources::export_molecule_snapshot(seed::MOLECULES_FILE, std::path::Path::new(out)).await?;
+            println!("wrote {n} molecules to {out}");
+        }
         // periodic-lab import-uses   data/{molecule,material}_uses.json -> database (offline)
         Some("import-uses") => uses::import_all(&pool).await?,
         // periodic-lab fetch-3d   retry PubChem 3D conformers for molecules that have none
@@ -109,9 +115,9 @@ async fn main() -> anyhow::Result<()> {
             println!("loaded {n} isotopes");
             // offline seed rows so molecules/materials pages are populated before any network import;
             // before models/uses so descriptions attach to the seed rows too
-            let n = seed::seed_molecules(&pool, std::path::Path::new(seed::MOLECULES_FILE)).await?;
+            let n = seed::seed_molecules(&pool, std::path::Path::new(seed::MOLECULES_FILE), std::path::Path::new(seed::SNAPSHOT_FILE)).await?;
             if n > 0 {
-                println!("seeded {n} molecules from {} (run `import-molecules --seed` for structures)", seed::MOLECULES_FILE);
+                println!("seeded {n} molecules from {} + {} (run `import-molecules --seed` for 3D conformers)", seed::MOLECULES_FILE, seed::SNAPSHOT_FILE);
             }
             let n = seed::seed_materials(&pool, std::path::Path::new(seed::MATERIALS_FILE)).await?;
             if n > 0 {

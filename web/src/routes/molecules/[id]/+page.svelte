@@ -82,7 +82,7 @@
 			{#each rows as [k, v]}
 				{#if v}<dt>{k}</dt><dd>{v}</dd>{/if}
 			{/each}
-			<dt>Source</dt><dd>{#if m.cid > 0}<a href="https://pubchem.ncbi.nlm.nih.gov/compound/{m.cid}" target="_blank" rel="noreferrer">PubChem ↗</a>{:else}Bundled seed list (<code>data/molecules.txt</code>){/if}</dd>
+			<dt>Source</dt><dd>{#if m.cid > 0}<a href="https://pubchem.ncbi.nlm.nih.gov/compound/{m.cid}" target="_blank" rel="noreferrer">PubChem ↗</a>{#if m.source === 'snapshot'} (bundled snapshot, <code>data/molecules_snapshot.json</code>){/if}{:else}Bundled seed list (<code>data/molecules.txt</code>){/if}</dd>
 		</dl>
 	{/if}
 </section>

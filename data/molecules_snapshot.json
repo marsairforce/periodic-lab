@@ -1,0 +1,1947 @@
+{
+  "source": "PubChem PUG REST (https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound), properties Title,IUPACName,MolecularFormula,MolecularWeight,SMILES,InChIKey",
+  "retrieved": "2026-12-18",
+  "regenerate": "cargo run -- export-molecule-snapshot",
+  "molecules": [
+    {
+      "name": "water",
+      "cid": 962,
+      "title": "Water",
+      "iupac_name": "oxidane",
+      "formula": "H2O",
+      "molecular_weight": 18.015,
+      "smiles": "O",
+      "inchikey": "XLYOFNOQVPJJNP-UHFFFAOYSA-N"
+    },
+    {
+      "name": "hydrogen peroxide",
+      "cid": 784,
+      "title": "Hydrogen Peroxide",
+      "iupac_name": "hydrogen peroxide",
+      "formula": "H2O2",
+      "molecular_weight": 34.015,
+      "smiles": "OO",
+      "inchikey": "MHAJPDPJQMAIIY-UHFFFAOYSA-N"
+    },
+    {
+      "name": "ammonia",
+      "cid": 222,
+      "title": "Ammonia",
+      "iupac_name": "azane",
+      "formula": "H3N",
+      "molecular_weight": 17.031,
+      "smiles": "N",
+      "inchikey": "QGZKDVFQNNGYKY-UHFFFAOYSA-N"
+    },
+    {
+      "name": "methane",
+      "cid": 297,
+      "title": "Methane",
+      "iupac_name": "methane",
+      "formula": "CH4",
+      "molecular_weight": 16.043,
+      "smiles": "C",
+      "inchikey": "VNWKTOKETHGBQD-UHFFFAOYSA-N"
+    },
+    {
+      "name": "ethane",
+      "cid": 6324,
+      "title": "Ethane",
+      "iupac_name": "ethane",
+      "formula": "C2H6",
+      "molecular_weight": 30.07,
+      "smiles": "CC",
+      "inchikey": "OTMSDBZUPAUEDD-UHFFFAOYSA-N"
+    },
+    {
+      "name": "ethylene",
+      "cid": 6325,
+      "title": "Ethylene",
+      "iupac_name": "ethene",
+      "formula": "C2H4",
+      "molecular_weight": 28.05,
+      "smiles": "C=C",
+      "inchikey": "VGGSQFUCUMXWEO-UHFFFAOYSA-N"
+    },
+    {
+      "name": "acetylene",
+      "cid": 6326,
+      "title": "Acetylene",
+      "iupac_name": "acetylene",
+      "formula": "C2H2",
+      "molecular_weight": 26.04,
+      "smiles": "C#C",
+      "inchikey": "HSFWRNGVRCDJHI-UHFFFAOYSA-N"
+    },
+    {
+      "name": "propane",
+      "cid": 6334,
+      "title": "Propane",
+      "iupac_name": "propane",
+      "formula": "C3H8",
+      "molecular_weight": 44.1,
+      "smiles": "CCC",
+      "inchikey": "ATUOYWHBWRKTHZ-UHFFFAOYSA-N"
+    },
+    {
+      "name": "butane",
+      "cid": 7843,
+      "title": "Butane",
+      "iupac_name": "butane",
+      "formula": "C4H10",
+      "molecular_weight": 58.12,
+      "smiles": "CCCC",
+      "inchikey": "IJDNQMDRQITEOD-UHFFFAOYSA-N"
+    },
+    {
+      "name": "benzene",
+      "cid": 241,
+      "title": "Benzene",
+      "iupac_name": "benzene",
+      "formula": "C6H6",
+      "molecular_weight": 78.11,
+      "smiles": "C1=CC=CC=C1",
+      "inchikey": "UHOVQNZJYSORNB-UHFFFAOYSA-N"
+    },
+    {
+      "name": "toluene",
+      "cid": 1140,
+      "title": "Toluene",
+      "iupac_name": "toluene",
+      "formula": "C7H8",
+      "molecular_weight": 92.14,
+      "smiles": "CC1=CC=CC=C1",
+      "inchikey": "YXFVVABEGXRONW-UHFFFAOYSA-N"
+    },
+    {
+      "name": "ethanol",
+      "cid": 702,
+      "title": "Ethanol",
+      "iupac_name": "ethanol",
+      "formula": "C2H6O",
+      "molecular_weight": 46.07,
+      "smiles": "CCO",
+      "inchikey": "LFQSCWFLJHTTHZ-UHFFFAOYSA-N"
+    },
+    {
+      "name": "methanol",
+      "cid": 887,
+      "title": "Methanol",
+      "iupac_name": "methanol",
+      "formula": "CH4O",
+      "molecular_weight": 32.042,
+      "smiles": "CO",
+      "inchikey": "OKKJLVBELUTLKV-UHFFFAOYSA-N"
+    },
+    {
+      "name": "acetone",
+      "cid": 180,
+      "title": "Acetone",
+      "iupac_name": "propan-2-one",
+      "formula": "C3H6O",
+      "molecular_weight": 58.08,
+      "smiles": "CC(=O)C",
+      "inchikey": "CSCPPACGZOOCGX-UHFFFAOYSA-N"
+    },
+    {
+      "name": "acetic acid",
+      "cid": 176,
+      "title": "Acetic Acid",
+      "iupac_name": "acetic acid",
+      "formula": "C2H4O2",
+      "molecular_weight": 60.05,
+      "smiles": "CC(=O)O",
+      "inchikey": "QTBSBXVTEAMEQO-UHFFFAOYSA-N"
+    },
+    {
+      "name": "formic acid",
+      "cid": 284,
+      "title": "Formic Acid",
+      "iupac_name": "formic acid",
+      "formula": "CH2O2",
+      "molecular_weight": 46.025,
+      "smiles": "C(=O)O",
+      "inchikey": "BDAGIHXWWSANSR-UHFFFAOYSA-N"
+    },
+    {
+      "name": "glycerol",
+      "cid": 753,
+      "title": "Glycerol",
+      "iupac_name": "propane-1,2,3-triol",
+      "formula": "C3H8O3",
+      "molecular_weight": 92.09,
+      "smiles": "C(C(CO)O)O",
+      "inchikey": "PEDCQBHIVMGVHV-UHFFFAOYSA-N"
+    },
+    {
+      "name": "glucose",
+      "cid": 5793,
+      "title": "D-Glucose",
+      "iupac_name": "(3R,4S,5S,6R)-6-(hydroxymethyl)oxane-2,3,4,5-tetrol",
+      "formula": "C6H12O6",
+      "molecular_weight": 180.16,
+      "smiles": "C([C@@H]1[C@H]([C@@H]([C@H](C(O1)O)O)O)O)O",
+      "inchikey": "WQZGKKKJIJFFOK-GASJEMHNSA-N"
+    },
+    {
+      "name": "fructose",
+      "cid": 2723872,
+      "title": "D-Fructose",
+      "iupac_name": "(3S,4R,5R)-2-(hydroxymethyl)oxane-2,3,4,5-tetrol",
+      "formula": "C6H12O6",
+      "molecular_weight": 180.16,
+      "smiles": "C1[C@H]([C@H]([C@@H](C(O1)(CO)O)O)O)O",
+      "inchikey": "LKDRXBCSQODPBY-VRPWFDPXSA-N"
+    },
+    {
+      "name": "sucrose",
+      "cid": 5988,
+      "title": "Sucrose",
+      "iupac_name": "(2R,3R,4S,5S,6R)-2-[(2S,3S,4S,5R)-3,4-dihydroxy-2,5-bis(hydroxymethyl)oxolan-2-yl]oxy-6-(hydroxymethyl)oxane-3,4,5-triol",
+      "formula": "C12H22O11",
+      "molecular_weight": 342.3,
+      "smiles": "C([C@@H]1[C@H]([C@@H]([C@H]([C@H](O1)O[C@]2([C@H]([C@@H]([C@H](O2)CO)O)O)CO)O)O)O)O",
+      "inchikey": "CZMRCDWAGMRECN-UGDNZRGBSA-N"
+    },
+    {
+      "name": "urea",
+      "cid": 1176,
+      "title": "Urea",
+      "iupac_name": "urea",
+      "formula": "CH4N2O",
+      "molecular_weight": 60.056,
+      "smiles": "C(=O)(N)N",
+      "inchikey": "XSQUKJJJFZCRTK-UHFFFAOYSA-N"
+    },
+    {
+      "name": "carbon dioxide",
+      "cid": 280,
+      "title": "Carbon Dioxide",
+      "iupac_name": "carbon dioxide",
+      "formula": "CO2",
+      "molecular_weight": 44.009,
+      "smiles": "C(=O)=O",
+      "inchikey": "CURLTUGMZLYLDI-UHFFFAOYSA-N"
+    },
+    {
+      "name": "carbon monoxide",
+      "cid": 281,
+      "title": "Carbon Monoxide",
+      "iupac_name": "carbon monoxide",
+      "formula": "CO",
+      "molecular_weight": 28.01,
+      "smiles": "[C-]#[O+]",
+      "inchikey": "UGFAIRIUMAVXCW-UHFFFAOYSA-N"
+    },
+    {
+      "name": "sulfuric acid",
+      "cid": 1118,
+      "title": "Sulfuric Acid",
+      "iupac_name": "sulfuric acid",
+      "formula": "H2O4S",
+      "molecular_weight": 98.08,
+      "smiles": "OS(=O)(=O)O",
+      "inchikey": "QAOWNCQODCNURD-UHFFFAOYSA-N"
+    },
+    {
+      "name": "nitric acid",
+      "cid": 944,
+      "title": "Nitric Acid",
+      "iupac_name": "nitric acid",
+      "formula": "HNO3",
+      "molecular_weight": 63.013,
+      "smiles": "[N+](=O)(O)[O-]",
+      "inchikey": "GRYLNZFGIOXLOG-UHFFFAOYSA-N"
+    },
+    {
+      "name": "hydrochloric acid",
+      "cid": 313,
+      "title": "Hydrochloric Acid",
+      "iupac_name": "chlorane",
+      "formula": "ClH",
+      "molecular_weight": 36.46,
+      "smiles": "Cl",
+      "inchikey": "VEXZGXHMUGYJMC-UHFFFAOYSA-N"
+    },
+    {
+      "name": "caffeine",
+      "cid": 2519,
+      "title": "Caffeine",
+      "iupac_name": "1,3,7-trimethylpurine-2,6-dione",
+      "formula": "C8H10N4O2",
+      "molecular_weight": 194.19,
+      "smiles": "CN1C=NC2=C1C(=O)N(C(=O)N2C)C",
+      "inchikey": "RYYVLZVUVIJVGH-UHFFFAOYSA-N"
+    },
+    {
+      "name": "aspirin",
+      "cid": 2244,
+      "title": "Aspirin",
+      "iupac_name": "2-acetyloxybenzoic acid",
+      "formula": "C9H8O4",
+      "molecular_weight": 180.16,
+      "smiles": "CC(=O)OC1=CC=CC=C1C(=O)O",
+      "inchikey": "BSYNRYMUTXBXSQ-UHFFFAOYSA-N"
+    },
+    {
+      "name": "ibuprofen",
+      "cid": 3672,
+      "title": "Ibuprofen, (+-)-",
+      "iupac_name": "2-[4-(2-methylpropyl)phenyl]propanoic acid",
+      "formula": "C13H18O2",
+      "molecular_weight": 206.28,
+      "smiles": "CC(C)CC1=CC=C(C=C1)C(C)C(=O)O",
+      "inchikey": "HEFNNWSXXWATRW-UHFFFAOYSA-N"
+    },
+    {
+      "name": "acetaminophen",
+      "cid": 1983,
+      "title": "Acetaminophen",
+      "iupac_name": "N-(4-hydroxyphenyl)acetamide",
+      "formula": "C8H9NO2",
+      "molecular_weight": 151.16,
+      "smiles": "CC(=O)NC1=CC=C(C=C1)O",
+      "inchikey": "RZVAJINKPMORJF-UHFFFAOYSA-N"
+    },
+    {
+      "name": "nicotine",
+      "cid": 89594,
+      "title": "Nicotine",
+      "iupac_name": "3-[(2S)-1-methylpyrrolidin-2-yl]pyridine",
+      "formula": "C10H14N2",
+      "molecular_weight": 162.23,
+      "smiles": "CN1CCC[C@H]1C2=CN=CC=C2",
+      "inchikey": "SNICXCGAKADSCV-JTQLQIEISA-N"
+    },
+    {
+      "name": "dopamine",
+      "cid": 681,
+      "title": "Dopamine",
+      "iupac_name": "4-(2-aminoethyl)benzene-1,2-diol",
+      "formula": "C8H11NO2",
+      "molecular_weight": 153.18,
+      "smiles": "C1=CC(=C(C=C1CCN)O)O",
+      "inchikey": "VYFYYTLLBUKUHU-UHFFFAOYSA-N"
+    },
+    {
+      "name": "serotonin",
+      "cid": 5202,
+      "title": "Serotonin",
+      "iupac_name": "3-(2-aminoethyl)-1H-indol-5-ol",
+      "formula": "C10H12N2O",
+      "molecular_weight": 176.21,
+      "smiles": "C1=CC2=C(C=C1O)C(=CN2)CCN",
+      "inchikey": "QZAYGJVTTNCVMB-UHFFFAOYSA-N"
+    },
+    {
+      "name": "adenine",
+      "cid": 190,
+      "title": "Adenine",
+      "iupac_name": "7H-purin-6-amine",
+      "formula": "C5H5N5",
+      "molecular_weight": 135.13,
+      "smiles": "C1=NC2=NC=NC(=C2N1)N",
+      "inchikey": "GFFGJBXGBJISGV-UHFFFAOYSA-N"
+    },
+    {
+      "name": "cholesterol",
+      "cid": 5997,
+      "title": "Cholesterol",
+      "iupac_name": "(3S,8S,9S,10R,13R,14S,17R)-10,13-dimethyl-17-[(2R)-6-methylheptan-2-yl]-2,3,4,7,8,9,11,12,14,15,16,17-dodecahydro-1H-cyclopenta[a]phenanthren-3-ol",
+      "formula": "C27H46O",
+      "molecular_weight": 386.7,
+      "smiles": "C[C@H](CCCC(C)C)[C@H]1CC[C@@H]2[C@@]1(CC[C@H]3[C@H]2CC=C4[C@@]3(CC[C@@H](C4)O)C)C",
+      "inchikey": "HVYWMOMLDIMFJA-DPAQBDIFSA-N"
+    },
+    {
+      "name": "pentane",
+      "cid": 8003,
+      "title": "Pentane",
+      "iupac_name": "pentane",
+      "formula": "C5H12",
+      "molecular_weight": 72.15,
+      "smiles": "CCCCC",
+      "inchikey": "OFBQJSOFQDEBGM-UHFFFAOYSA-N"
+    },
+    {
+      "name": "hexane",
+      "cid": 8058,
+      "title": "Hexane",
+      "iupac_name": "hexane",
+      "formula": "C6H14",
+      "molecular_weight": 86.18,
+      "smiles": "CCCCCC",
+      "inchikey": "VLKZOEOYAKHREP-UHFFFAOYSA-N"
+    },
+    {
+      "name": "heptane",
+      "cid": 8900,
+      "title": "Heptane",
+      "iupac_name": "heptane",
+      "formula": "C7H16",
+      "molecular_weight": 100.2,
+      "smiles": "CCCCCCC",
+      "inchikey": "IMNFDUFMRHMDMM-UHFFFAOYSA-N"
+    },
+    {
+      "name": "octane",
+      "cid": 356,
+      "title": "Octane",
+      "iupac_name": "octane",
+      "formula": "C8H18",
+      "molecular_weight": 114.23,
+      "smiles": "CCCCCCCC",
+      "inchikey": "TVMXDCGIABBOFY-UHFFFAOYSA-N"
+    },
+    {
+      "name": "nonane",
+      "cid": 8141,
+      "title": "Nonane",
+      "iupac_name": "nonane",
+      "formula": "C9H20",
+      "molecular_weight": 128.25,
+      "smiles": "CCCCCCCCC",
+      "inchikey": "BKIMMITUMNQMOS-UHFFFAOYSA-N"
+    },
+    {
+      "name": "decane",
+      "cid": 15600,
+      "title": "Decane",
+      "iupac_name": "decane",
+      "formula": "C10H22",
+      "molecular_weight": 142.28,
+      "smiles": "CCCCCCCCCC",
+      "inchikey": "DIOQZVSQGTUSAI-UHFFFAOYSA-N"
+    },
+    {
+      "name": "cyclohexane",
+      "cid": 8078,
+      "title": "Cyclohexane",
+      "iupac_name": "cyclohexane",
+      "formula": "C6H12",
+      "molecular_weight": 84.16,
+      "smiles": "C1CCCCC1",
+      "inchikey": "XDTMQSROBMDMFD-UHFFFAOYSA-N"
+    },
+    {
+      "name": "isobutane",
+      "cid": 6360,
+      "title": "Isobutane",
+      "iupac_name": "2-methylpropane",
+      "formula": "C4H10",
+      "molecular_weight": 58.12,
+      "smiles": "CC(C)C",
+      "inchikey": "NNPPMTNAJDCUHE-UHFFFAOYSA-N"
+    },
+    {
+      "name": "isooctane",
+      "cid": 10907,
+      "title": "2,2,4-Trimethylpentane",
+      "iupac_name": "2,2,4-trimethylpentane",
+      "formula": "C8H18",
+      "molecular_weight": 114.23,
+      "smiles": "CC(C)CC(C)(C)C",
+      "inchikey": "NHTMVDHEPJAVLT-UHFFFAOYSA-N"
+    },
+    {
+      "name": "acetaldehyde",
+      "cid": 177,
+      "title": "Acetaldehyde",
+      "iupac_name": "acetaldehyde",
+      "formula": "C2H4O",
+      "molecular_weight": 44.05,
+      "smiles": "CC=O",
+      "inchikey": "IKHGUXGNUITLKF-UHFFFAOYSA-N"
+    },
+    {
+      "name": "formaldehyde",
+      "cid": 712,
+      "title": "Formaldehyde",
+      "iupac_name": "formaldehyde",
+      "formula": "CH2O",
+      "molecular_weight": 30.026,
+      "smiles": "C=O",
+      "inchikey": "WSFSSNUMVMOOMR-UHFFFAOYSA-N"
+    },
+    {
+      "name": "diethyl ether",
+      "cid": 3283,
+      "title": "Diethyl Ether",
+      "iupac_name": "ethoxyethane",
+      "formula": "C4H10O",
+      "molecular_weight": 74.12,
+      "smiles": "CCOCC",
+      "inchikey": "RTZKZFJDLAIYFH-UHFFFAOYSA-N"
+    },
+    {
+      "name": "acetonitrile",
+      "cid": 6342,
+      "title": "Acetonitrile",
+      "iupac_name": "acetonitrile",
+      "formula": "C2H3N",
+      "molecular_weight": 41.05,
+      "smiles": "CC#N",
+      "inchikey": "WEVYAHXRMPXWCK-UHFFFAOYSA-N"
+    },
+    {
+      "name": "chloroform",
+      "cid": 6212,
+      "title": "Chloroform",
+      "iupac_name": "chloroform",
+      "formula": "CHCl3",
+      "molecular_weight": 119.37,
+      "smiles": "C(Cl)(Cl)Cl",
+      "inchikey": "HEDRZPFGACZZDS-UHFFFAOYSA-N"
+    },
+    {
+      "name": "ethylene glycol",
+      "cid": 174,
+      "title": "Ethylene Glycol",
+      "iupac_name": "ethane-1,2-diol",
+      "formula": "C2H6O2",
+      "molecular_weight": 62.07,
+      "smiles": "C(CO)O",
+      "inchikey": "LYCAIKOWRPUZTN-UHFFFAOYSA-N"
+    },
+    {
+      "name": "phenol",
+      "cid": 996,
+      "title": "Phenol",
+      "iupac_name": "phenol",
+      "formula": "C6H6O",
+      "molecular_weight": 94.11,
+      "smiles": "C1=CC=C(C=C1)O",
+      "inchikey": "ISWSIDIOOBJBQZ-UHFFFAOYSA-N"
+    },
+    {
+      "name": "aniline",
+      "cid": 6115,
+      "title": "Aniline",
+      "iupac_name": "aniline",
+      "formula": "C6H7N",
+      "molecular_weight": 93.13,
+      "smiles": "C1=CC=C(C=C1)N",
+      "inchikey": "PAYRUJLWNCNPSJ-UHFFFAOYSA-N"
+    },
+    {
+      "name": "styrene",
+      "cid": 7501,
+      "title": "Styrene",
+      "iupac_name": "styrene",
+      "formula": "C8H8",
+      "molecular_weight": 104.15,
+      "smiles": "C=CC1=CC=CC=C1",
+      "inchikey": "PPBRXRYQALVLMV-UHFFFAOYSA-N"
+    },
+    {
+      "name": "naphthalene",
+      "cid": 931,
+      "title": "Naphthalene",
+      "iupac_name": "naphthalene",
+      "formula": "C10H8",
+      "molecular_weight": 128.17,
+      "smiles": "C1=CC=C2C=CC=CC2=C1",
+      "inchikey": "UFWIBTONFRDIAS-UHFFFAOYSA-N"
+    },
+    {
+      "name": "pyridine",
+      "cid": 1049,
+      "title": "Pyridine",
+      "iupac_name": "pyridine",
+      "formula": "C5H5N",
+      "molecular_weight": 79.1,
+      "smiles": "C1=CC=NC=C1",
+      "inchikey": "JUJWROOIHBZHMG-UHFFFAOYSA-N"
+    },
+    {
+      "name": "glycine",
+      "cid": 750,
+      "title": "Glycine",
+      "iupac_name": "2-aminoacetic acid",
+      "formula": "C2H5NO2",
+      "molecular_weight": 75.07,
+      "smiles": "C(C(=O)O)N",
+      "inchikey": "DHMQDGOQFOQNFH-UHFFFAOYSA-N"
+    },
+    {
+      "name": "alanine",
+      "cid": 5950,
+      "title": "L-Alanine",
+      "iupac_name": "(2S)-2-aminopropanoic acid",
+      "formula": "C3H7NO2",
+      "molecular_weight": 89.09,
+      "smiles": "C[C@@H](C(=O)O)N",
+      "inchikey": "QNAYBMKLOCPYGJ-REOHCLBHSA-N"
+    },
+    {
+      "name": "lactic acid",
+      "cid": 612,
+      "title": "Lactic Acid",
+      "iupac_name": "2-hydroxypropanoic acid",
+      "formula": "C3H6O3",
+      "molecular_weight": 90.08,
+      "smiles": "CC(C(=O)O)O",
+      "inchikey": "JVTAAEKCZFNVCJ-UHFFFAOYSA-N"
+    },
+    {
+      "name": "citric acid",
+      "cid": 311,
+      "title": "Citric Acid",
+      "iupac_name": "2-hydroxypropane-1,2,3-tricarboxylic acid",
+      "formula": "C6H8O7",
+      "molecular_weight": 192.12,
+      "smiles": "C(C(=O)O)C(CC(=O)O)(C(=O)O)O",
+      "inchikey": "KRKNYBCHXYNGOX-UHFFFAOYSA-N"
+    },
+    {
+      "name": "oleic acid",
+      "cid": 445639,
+      "title": "Oleic Acid",
+      "iupac_name": "(Z)-octadec-9-enoic acid",
+      "formula": "C18H34O2",
+      "molecular_weight": 282.5,
+      "smiles": "CCCCCCCC/C=C\\CCCCCCCC(=O)O",
+      "inchikey": "ZQPPMHVWECSIRJ-KTKRTIGZSA-N"
+    },
+    {
+      "name": "ascorbic acid",
+      "cid": 54670067,
+      "title": "L-Ascorbic Acid",
+      "iupac_name": "(2R)-2-[(1S)-1,2-dihydroxyethyl]-3,4-dihydroxy-2H-furan-5-one",
+      "formula": "C6H8O6",
+      "molecular_weight": 176.12,
+      "smiles": "C([C@@H]([C@@H]1C(=C(C(=O)O1)O)O)O)O",
+      "inchikey": "CIWBSHSKHKDKBQ-JLAZNSOCSA-N"
+    },
+    {
+      "name": "morphine",
+      "cid": 5288826,
+      "title": "Morphine",
+      "iupac_name": "(4R,4aR,7S,7aR,12bS)-3-methyl-2,4,4a,7,7a,13-hexahydro-1H-4,12-methanobenzofuro[3,2-e]isoquinoline-7,9-diol",
+      "formula": "C17H19NO3",
+      "molecular_weight": 285.34,
+      "smiles": "CN1CC[C@]23[C@@H]4[C@H]1CC5=C2C(=C(C=C5)O)O[C@H]3[C@H](C=C4)O",
+      "inchikey": "BQJCRHHNABKAKU-KBQPJGBKSA-N"
+    },
+    {
+      "name": "testosterone",
+      "cid": 6013,
+      "title": "Testosterone",
+      "iupac_name": "(8R,9S,10R,13S,14S,17S)-17-hydroxy-10,13-dimethyl-1,2,6,7,8,9,11,12,14,15,16,17-dodecahydrocyclopenta[a]phenanthren-3-one",
+      "formula": "C19H28O2",
+      "molecular_weight": 288.4,
+      "smiles": "C[C@]12CC[C@H]3[C@H]([C@@H]1CC[C@@H]2O)CCC4=CC(=O)CC[C@]34C",
+      "inchikey": "MUMGGOZAMZWBJJ-DYKIIFRCSA-N"
+    },
+    {
+      "name": "silane",
+      "cid": 23953,
+      "title": "Silane",
+      "iupac_name": "silane",
+      "formula": "H4Si",
+      "molecular_weight": 32.117,
+      "smiles": "[SiH4]",
+      "inchikey": "BLRPTPMANUNPDV-UHFFFAOYSA-N"
+    },
+    {
+      "name": "disilane",
+      "cid": 74123,
+      "title": "Disilane",
+      "iupac_name": "silylsilane",
+      "formula": "H6Si2",
+      "molecular_weight": 62.22,
+      "smiles": "[SiH3][SiH3]",
+      "inchikey": "PZPGRFITIJYNEJ-UHFFFAOYSA-N"
+    },
+    {
+      "name": "dichlorosilane",
+      "cid": 61330,
+      "title": "Dichlorosilane",
+      "iupac_name": "dichlorosilane",
+      "formula": "Cl2H2Si",
+      "molecular_weight": 101.0,
+      "smiles": "[SiH2](Cl)Cl",
+      "inchikey": "MROCJMGDEKINLD-UHFFFAOYSA-N"
+    },
+    {
+      "name": "trichlorosilane",
+      "cid": 24811,
+      "title": "Trichlorosilane",
+      "iupac_name": "trichlorosilane",
+      "formula": "Cl3HSi",
+      "molecular_weight": 135.45,
+      "smiles": "[SiH](Cl)(Cl)Cl",
+      "inchikey": "ZDHXKXAHOVTTAH-UHFFFAOYSA-N"
+    },
+    {
+      "name": "silicon tetrachloride",
+      "cid": 24816,
+      "title": "Silicon tetrachloride",
+      "iupac_name": "tetrachlorosilane",
+      "formula": "Cl4Si",
+      "molecular_weight": 169.9,
+      "smiles": "[Si](Cl)(Cl)(Cl)Cl",
+      "inchikey": "FDNAPBUWERUEDA-UHFFFAOYSA-N"
+    },
+    {
+      "name": "tetraethyl orthosilicate",
+      "cid": 6517,
+      "title": "Tetraethoxysilane",
+      "iupac_name": "tetraethyl silicate",
+      "formula": "C8H20O4Si",
+      "molecular_weight": 208.33,
+      "smiles": "CCO[Si](OCC)(OCC)OCC",
+      "inchikey": "BOTDANWDWHJENH-UHFFFAOYSA-N"
+    },
+    {
+      "name": "hexamethyldisilazane",
+      "cid": 13838,
+      "title": "Hexamethyldisilazane",
+      "iupac_name": "[dimethyl-(trimethylsilylamino)silyl]methane",
+      "formula": "C6H19NSi2",
+      "molecular_weight": 161.39,
+      "smiles": "C[Si](C)(C)N[Si](C)(C)C",
+      "inchikey": "FFUAGWLWBBFQJT-UHFFFAOYSA-N"
+    },
+    {
+      "name": "germane",
+      "cid": 23984,
+      "title": "Germanium tetrahydride",
+      "iupac_name": "germane",
+      "formula": "GeH4",
+      "molecular_weight": 76.66,
+      "smiles": "[GeH4]",
+      "inchikey": "QUZPNFFHZPRKJD-UHFFFAOYSA-N"
+    },
+    {
+      "name": "phosphine",
+      "cid": 24404,
+      "title": "Phosphine",
+      "iupac_name": "phosphane",
+      "formula": "H3P",
+      "molecular_weight": 33.998,
+      "smiles": "P",
+      "inchikey": "XYFCBTPGUUZFHI-UHFFFAOYSA-N"
+    },
+    {
+      "name": "arsine",
+      "cid": 23969,
+      "title": "Arsine",
+      "iupac_name": "arsane",
+      "formula": "AsH3",
+      "molecular_weight": 77.946,
+      "smiles": "[AsH3]",
+      "inchikey": "RBFQJDQYXXHULB-UHFFFAOYSA-N"
+    },
+    {
+      "name": "diborane",
+      "cid": 12544637,
+      "title": "CID 12544637",
+      "iupac_name": "borane",
+      "formula": "B2H6",
+      "molecular_weight": 27.67,
+      "smiles": "B.B",
+      "inchikey": "NTJHUEGHVSASEP-UHFFFAOYSA-N"
+    },
+    {
+      "name": "boron trifluoride",
+      "cid": 6356,
+      "title": "Boron trifluoride",
+      "iupac_name": "trifluoroborane",
+      "formula": "BF3",
+      "molecular_weight": 67.81,
+      "smiles": "B(F)(F)F",
+      "inchikey": "WTEOIRVLGSZEPR-UHFFFAOYSA-N"
+    },
+    {
+      "name": "boron trichloride",
+      "cid": 25135,
+      "title": "Boron Trichloride",
+      "iupac_name": "trichloroborane",
+      "formula": "BCl3",
+      "molecular_weight": 117.2,
+      "smiles": "B(Cl)(Cl)Cl",
+      "inchikey": "FAQYAMRNWDIXMY-UHFFFAOYSA-N"
+    },
+    {
+      "name": "trimethylaluminum",
+      "cid": 16682925,
+      "title": "Trimethylaluminum",
+      "iupac_name": "trimethylalumane",
+      "formula": "C3H9Al",
+      "molecular_weight": 72.09,
+      "smiles": "C[Al](C)C",
+      "inchikey": "JLTRXTDYQLMHGR-UHFFFAOYSA-N"
+    },
+    {
+      "name": "trimethylgallium",
+      "cid": 15051,
+      "title": "Trimethylgallium",
+      "iupac_name": "trimethylgallane",
+      "formula": "C3H9Ga",
+      "molecular_weight": 114.83,
+      "smiles": "C[Ga](C)C",
+      "inchikey": "XCZXGTMEAKBVPV-UHFFFAOYSA-N"
+    },
+    {
+      "name": "trimethylindium",
+      "cid": 76919,
+      "title": "Trimethylindium",
+      "iupac_name": "trimethylindigane",
+      "formula": "C3H9In",
+      "molecular_weight": 159.92,
+      "smiles": "C[In](C)C",
+      "inchikey": "IBEFSUTVZWZJEL-UHFFFAOYSA-N"
+    },
+    {
+      "name": "diethylzinc",
+      "cid": 101667988,
+      "title": "Diethylzinc",
+      "iupac_name": null,
+      "formula": "C4H10Zn",
+      "molecular_weight": 123.5,
+      "smiles": "C[CH2].C[CH2].[Zn]",
+      "inchikey": "HQWPLXHWEZZGKY-UHFFFAOYSA-N"
+    },
+    {
+      "name": "dimethylzinc",
+      "cid": 11010,
+      "title": "Dimethylzinc",
+      "iupac_name": "zinc carbanide",
+      "formula": "C2H6Zn",
+      "molecular_weight": 95.4,
+      "smiles": "[CH3-].[CH3-].[Zn+2]",
+      "inchikey": "JRPGMCRJPQJYPE-UHFFFAOYSA-N"
+    },
+    {
+      "name": "tetrakis(dimethylamido)titanium",
+      "cid": 3035369,
+      "title": "Tetrakis(dimethylamino)titanium(IV)",
+      "iupac_name": "tetrakis(dimethylazanide);titanium(4+)",
+      "formula": "C8H24N4Ti",
+      "molecular_weight": 224.17,
+      "smiles": "C[N-]C.C[N-]C.C[N-]C.C[N-]C.[Ti+4]",
+      "inchikey": "MNWRORMXBIWXCI-UHFFFAOYSA-N"
+    },
+    {
+      "name": "titanium tetrachloride",
+      "cid": 24193,
+      "title": "Titanium Tetrachloride",
+      "iupac_name": "tetrachlorotitanium",
+      "formula": "Cl4Ti",
+      "molecular_weight": 189.7,
+      "smiles": "Cl[Ti](Cl)(Cl)Cl",
+      "inchikey": "XJDNKRIXUMDJCW-UHFFFAOYSA-J"
+    },
+    {
+      "name": "hafnium tetrachloride",
+      "cid": 37715,
+      "title": "Hafnium tetrachloride",
+      "iupac_name": "tetrachlorohafnium",
+      "formula": "Cl4Hf",
+      "molecular_weight": 320.3,
+      "smiles": "Cl[Hf](Cl)(Cl)Cl",
+      "inchikey": "PDPJQWYGJJBYLF-UHFFFAOYSA-J"
+    },
+    {
+      "name": "tungsten hexafluoride",
+      "cid": 522684,
+      "title": "Tungsten hexafluoride",
+      "iupac_name": "hexafluorotungsten",
+      "formula": "F6W",
+      "molecular_weight": 297.83,
+      "smiles": "F[W](F)(F)(F)(F)F",
+      "inchikey": "NXHILIPIEUBEPD-UHFFFAOYSA-H"
+    },
+    {
+      "name": "carbon tetrafluoride",
+      "cid": 6393,
+      "title": "Carbon tetrafluoride",
+      "iupac_name": "tetrafluoromethane",
+      "formula": "CF4",
+      "molecular_weight": 88.004,
+      "smiles": "C(F)(F)(F)F",
+      "inchikey": "TXEYQDLBPFQVAA-UHFFFAOYSA-N"
+    },
+    {
+      "name": "trifluoromethane",
+      "cid": 6373,
+      "title": "Trifluoromethane",
+      "iupac_name": "fluoroform",
+      "formula": "CHF3",
+      "molecular_weight": 70.014,
+      "smiles": "C(F)(F)F",
+      "inchikey": "XPDWGBQVDMORPB-UHFFFAOYSA-N"
+    },
+    {
+      "name": "octafluorocyclobutane",
+      "cid": 8263,
+      "title": "Octafluorocyclobutane",
+      "iupac_name": "1,1,2,2,3,3,4,4-octafluorocyclobutane",
+      "formula": "C4F8",
+      "molecular_weight": 200.03,
+      "smiles": "C1(C(C(C1(F)F)(F)F)(F)F)(F)F",
+      "inchikey": "BCCOBQSFUDVTJQ-UHFFFAOYSA-N"
+    },
+    {
+      "name": "sulfur hexafluoride",
+      "cid": 17358,
+      "title": "Sulfur Hexafluoride",
+      "iupac_name": "hexafluoro-lambda6-sulfane",
+      "formula": "F6S",
+      "molecular_weight": 146.06,
+      "smiles": "FS(F)(F)(F)(F)F",
+      "inchikey": "SFZCNBIFKDRMGX-UHFFFAOYSA-N"
+    },
+    {
+      "name": "nitrogen trifluoride",
+      "cid": 24553,
+      "title": "Nitrogen trifluoride",
+      "iupac_name": null,
+      "formula": "F3N",
+      "molecular_weight": 71.002,
+      "smiles": "N(F)(F)F",
+      "inchikey": "GVGCUCJTUSOZKP-UHFFFAOYSA-N"
+    },
+    {
+      "name": "chlorine",
+      "cid": 24526,
+      "title": "Chlorine",
+      "iupac_name": "molecular chlorine",
+      "formula": "Cl2",
+      "molecular_weight": 70.9,
+      "smiles": "ClCl",
+      "inchikey": "KZBUYRJDOAKODT-UHFFFAOYSA-N"
+    },
+    {
+      "name": "hydrogen bromide",
+      "cid": 260,
+      "title": "Hydrogen Bromide",
+      "iupac_name": "bromane",
+      "formula": "BrH",
+      "molecular_weight": 80.91,
+      "smiles": "Br",
+      "inchikey": "CPELXLSAUQHCOX-UHFFFAOYSA-N"
+    },
+    {
+      "name": "hydrogen",
+      "cid": 783,
+      "title": "Hydrogen",
+      "iupac_name": "molecular hydrogen",
+      "formula": "H2",
+      "molecular_weight": 2.016,
+      "smiles": "[HH]",
+      "inchikey": "UFHFLCQGNIYNRP-UHFFFAOYSA-N"
+    },
+    {
+      "name": "nitrogen",
+      "cid": 947,
+      "title": "Nitrogen",
+      "iupac_name": "molecular nitrogen",
+      "formula": "N2",
+      "molecular_weight": 28.014,
+      "smiles": "N#N",
+      "inchikey": "IJGRMHOSHXDMSA-UHFFFAOYSA-N"
+    },
+    {
+      "name": "oxygen",
+      "cid": 977,
+      "title": "Oxygen",
+      "iupac_name": "molecular oxygen",
+      "formula": "O2",
+      "molecular_weight": 31.999,
+      "smiles": "O=O",
+      "inchikey": "MYMOFIZGZYHOMD-UHFFFAOYSA-N"
+    },
+    {
+      "name": "ozone",
+      "cid": 24823,
+      "title": "Ozone",
+      "iupac_name": "ozone",
+      "formula": "O3",
+      "molecular_weight": 47.998,
+      "smiles": "[O-][O+]=O",
+      "inchikey": "CBENFWSGALASAD-UHFFFAOYSA-N"
+    },
+    {
+      "name": "hydrogen fluoride",
+      "cid": 14917,
+      "title": "Hydrofluoric Acid",
+      "iupac_name": "fluorane",
+      "formula": "FH",
+      "molecular_weight": 20.0064,
+      "smiles": "F",
+      "inchikey": "KRHYYFGTRYWZRS-UHFFFAOYSA-N"
+    },
+    {
+      "name": "ammonium fluoride",
+      "cid": 25516,
+      "title": "Ammonium fluoride",
+      "iupac_name": "azanium fluoride",
+      "formula": "FH4N",
+      "molecular_weight": 37.037,
+      "smiles": "[NH4+].[F-]",
+      "inchikey": "LDDQLRUQCUTJBB-UHFFFAOYSA-N"
+    },
+    {
+      "name": "ammonium hydroxide",
+      "cid": 14923,
+      "title": "Ammonium Hydroxide",
+      "iupac_name": "azanium hydroxide",
+      "formula": "H5NO",
+      "molecular_weight": 35.046,
+      "smiles": "[NH4+].[OH-]",
+      "inchikey": "VHUUQVKOLVNVRT-UHFFFAOYSA-N"
+    },
+    {
+      "name": "phosphoric acid",
+      "cid": 1004,
+      "title": "Phosphoric Acid",
+      "iupac_name": "phosphoric acid",
+      "formula": "H3O4P",
+      "molecular_weight": 97.995,
+      "smiles": "OP(=O)(O)O",
+      "inchikey": "NBIIXXVUZAFLBC-UHFFFAOYSA-N"
+    },
+    {
+      "name": "tetramethylammonium hydroxide",
+      "cid": 60966,
+      "title": "Tetramethylammonium hydroxide",
+      "iupac_name": "tetramethylazanium hydroxide",
+      "formula": "C4H13NO",
+      "molecular_weight": 91.15,
+      "smiles": "C[N+](C)(C)C.[OH-]",
+      "inchikey": "WGTYBPLFGIVFAS-UHFFFAOYSA-M"
+    },
+    {
+      "name": "2-propanol",
+      "cid": 3776,
+      "title": "Isopropanol",
+      "iupac_name": "propan-2-ol",
+      "formula": "C3H8O",
+      "molecular_weight": 60.1,
+      "smiles": "CC(C)O",
+      "inchikey": "KFZMGEQAYNKOFK-UHFFFAOYSA-N"
+    },
+    {
+      "name": "N-methyl-2-pyrrolidone",
+      "cid": 13387,
+      "title": "N-methyl-2-pyrrolidone",
+      "iupac_name": "1-methylpyrrolidin-2-one",
+      "formula": "C5H9NO",
+      "molecular_weight": 99.13,
+      "smiles": "CN1CCCC1=O",
+      "inchikey": "SECXISVLQFMRJM-UHFFFAOYSA-N"
+    },
+    {
+      "name": "propylene glycol methyl ether acetate",
+      "cid": 7946,
+      "title": "Propylene glycol methyl ether acetate",
+      "iupac_name": "1-methoxypropan-2-yl acetate",
+      "formula": "C6H12O3",
+      "molecular_weight": 132.16,
+      "smiles": "CC(COC)OC(=O)C",
+      "inchikey": "LLHKCFNBLRBOGN-UHFFFAOYSA-N"
+    },
+    {
+      "name": "ethyl lactate",
+      "cid": 7344,
+      "title": "Ethyl Lactate",
+      "iupac_name": "ethyl 2-hydroxypropanoate",
+      "formula": "C5H10O3",
+      "molecular_weight": 118.13,
+      "smiles": "CCOC(=O)C(C)O",
+      "inchikey": "LZCLXQDLBQLTDK-UHFFFAOYSA-N"
+    },
+    {
+      "name": "cyclohexanone",
+      "cid": 7967,
+      "title": "Cyclohexanone",
+      "iupac_name": "cyclohexanone",
+      "formula": "C6H10O",
+      "molecular_weight": 98.14,
+      "smiles": "C1CCC(=O)CC1",
+      "inchikey": "JHIVVAPYMSGYDF-UHFFFAOYSA-N"
+    },
+    {
+      "name": "buckminsterfullerene",
+      "cid": 123591,
+      "title": "Fullerenes",
+      "iupac_name": "(C60-Ih)[5,6]fullerene",
+      "formula": "C60",
+      "molecular_weight": 720.6,
+      "smiles": "C12=C3C4=C5C6=C1C7=C8C9=C1C%10=C%11C(=C29)C3=C2C3=C4C4=C5C5=C9C6=C7C6=C7C8=C1C1=C8C%10=C%10C%11=C2C2=C3C3=C4C4=C5C5=C%11C%12=C(C6=C95)C7=C1C1=C%12C5=C%11C4=C3C3=C5C(=C81)C%10=C23",
+      "inchikey": "XMWRBQBLMFGWIX-UHFFFAOYSA-N"
+    },
+    {
+      "name": "bis(ethylenedithio)tetrathiafulvalene",
+      "cid": 633432,
+      "title": "Bis(ethylenedithio)tetrathiafulvalene",
+      "iupac_name": "2-(5,6-dihydro-[1,3]dithiolo[4,5-b][1,4]dithiin-2-ylidene)-5,6-dihydro-[1,3]dithiolo[4,5-b][1,4]dithiine",
+      "formula": "C10H8S8",
+      "molecular_weight": 384.7,
+      "smiles": "C1CSC2=C(S1)SC(=C3SC4=C(S3)SCCS4)S2",
+      "inchikey": "LZJCVNLYDXCIBG-UHFFFAOYSA-N"
+    },
+    {
+      "name": "helium",
+      "cid": 23987,
+      "title": "Helium",
+      "iupac_name": "helium",
+      "formula": "He",
+      "molecular_weight": 4.0026,
+      "smiles": "[He]",
+      "inchikey": "SWQJXJOGLNCZEY-UHFFFAOYSA-N"
+    },
+    {
+      "name": "lithium carbonate",
+      "cid": 11125,
+      "title": "Lithium Carbonate",
+      "iupac_name": "dilithium;carbonate",
+      "formula": "CLi2O3",
+      "molecular_weight": 73.9,
+      "smiles": "[Li+].[Li+].C(=O)([O-])[O-]",
+      "inchikey": "XGZVUEUWXADBQD-UHFFFAOYSA-L"
+    },
+    {
+      "name": "lithium hexafluorophosphate",
+      "cid": 23688915,
+      "title": "Lithium hexafluorophosphate",
+      "iupac_name": "lithium hexafluorophosphate",
+      "formula": "F6LiP",
+      "molecular_weight": 151.9,
+      "smiles": "[Li+].F[P-](F)(F)(F)(F)F",
+      "inchikey": "AXPLOJNSKRXQPA-UHFFFAOYSA-N"
+    },
+    {
+      "name": "lithium aluminum hydride",
+      "cid": 28112,
+      "title": "Lithium aluminum hydride",
+      "iupac_name": "lithium alumanuide",
+      "formula": "AlH4Li",
+      "molecular_weight": 38.0,
+      "smiles": "[Li+].[AlH4-]",
+      "inchikey": "OCZDCIYGECBNKL-UHFFFAOYSA-N"
+    },
+    {
+      "name": "beryllium chloride",
+      "cid": 24588,
+      "title": "Beryllium Chloride",
+      "iupac_name": "beryllium dichloride",
+      "formula": "BeCl2",
+      "molecular_weight": 79.92,
+      "smiles": "[Be+2].[Cl-].[Cl-]",
+      "inchikey": "LWBPNIJBHRISSS-UHFFFAOYSA-L"
+    },
+    {
+      "name": "potassium hydroxide",
+      "cid": 14797,
+      "title": "Potassium Hydroxide",
+      "iupac_name": "potassium hydroxide",
+      "formula": "HKO",
+      "molecular_weight": 56.106,
+      "smiles": "[OH-].[K+]",
+      "inchikey": "KWYUFKZDYYNOTN-UHFFFAOYSA-M"
+    },
+    {
+      "name": "potassium permanganate",
+      "cid": 516875,
+      "title": "Potassium Permanganate",
+      "iupac_name": "potassium permanganate",
+      "formula": "KMnO4",
+      "molecular_weight": 158.034,
+      "smiles": "[O-][Mn](=O)(=O)=O.[K+]",
+      "inchikey": "VZJVWSHVAAUDKD-UHFFFAOYSA-N"
+    },
+    {
+      "name": "potassium iodide",
+      "cid": 4875,
+      "title": "Potassium Iodide",
+      "iupac_name": "potassium iodide",
+      "formula": "IK",
+      "molecular_weight": 166.0028,
+      "smiles": "[K+].[I-]",
+      "inchikey": "NLKNQRATVPKPDG-UHFFFAOYSA-M"
+    },
+    {
+      "name": "potassium chloride",
+      "cid": 4873,
+      "title": "Potassium Chloride",
+      "iupac_name": "potassium chloride",
+      "formula": "ClK",
+      "molecular_weight": 74.55,
+      "smiles": "[Cl-].[K+]",
+      "inchikey": "WCUXLLCKKVVCTQ-UHFFFAOYSA-M"
+    },
+    {
+      "name": "scandium triflate",
+      "cid": 57451379,
+      "title": "Scandium triflate",
+      "iupac_name": "scandium;trifluoromethanesulfonic acid",
+      "formula": "CHF3O3SSc",
+      "molecular_weight": 195.04,
+      "smiles": "C(F)(F)(F)S(=O)(=O)O.[Sc]",
+      "inchikey": "QUJLPICXDXFRSN-UHFFFAOYSA-N"
+    },
+    {
+      "name": "chromium hexacarbonyl",
+      "cid": 25589,
+      "title": "Chromium hexacarbonyl",
+      "iupac_name": "carbon monoxide;chromium",
+      "formula": "C6CrO6",
+      "molecular_weight": 220.06,
+      "smiles": "[C-]#[O+].[C-]#[O+].[C-]#[O+].[C-]#[O+].[C-]#[O+].[C-]#[O+].[Cr]",
+      "inchikey": "KOTQLLUQLXWWDK-UHFFFAOYSA-N"
+    },
+    {
+      "name": "chromium trioxide",
+      "cid": 14915,
+      "title": "Chromium Trioxide",
+      "iupac_name": "trioxochromium",
+      "formula": "CrO3",
+      "molecular_weight": 99.994,
+      "smiles": "O=[Cr](=O)=O",
+      "inchikey": "WGLPBDUCMAPZCE-UHFFFAOYSA-N"
+    },
+    {
+      "name": "manganese dioxide",
+      "cid": 14801,
+      "title": "Manganese dioxide",
+      "iupac_name": "dioxomanganese",
+      "formula": "MnO2",
+      "molecular_weight": 86.937,
+      "smiles": "O=[Mn]=O",
+      "inchikey": "NUJOXMJBOLGQSY-UHFFFAOYSA-N"
+    },
+    {
+      "name": "nickel tetracarbonyl",
+      "cid": 26039,
+      "title": "Nickel tetracarbonyl",
+      "iupac_name": "carbon monoxide;nickel",
+      "formula": "C4NiO4",
+      "molecular_weight": 170.73,
+      "smiles": "[C-]#[O+].[C-]#[O+].[C-]#[O+].[C-]#[O+].[Ni]",
+      "inchikey": "AWDHUGLHGCVIEG-UHFFFAOYSA-N"
+    },
+    {
+      "name": "cobalt(II) chloride",
+      "cid": 24288,
+      "title": "Cobalt(II) chloride",
+      "iupac_name": "dichlorocobalt",
+      "formula": "Cl2Co",
+      "molecular_weight": 129.84,
+      "smiles": "Cl[Co]Cl",
+      "inchikey": "GVPFVAHMJGGAJG-UHFFFAOYSA-L"
+    },
+    {
+      "name": "nickel sulfate",
+      "cid": 24586,
+      "title": "Nickel Sulfate",
+      "iupac_name": "nickel(2+) sulfate",
+      "formula": "NiO4S",
+      "molecular_weight": 154.76,
+      "smiles": "[O-]S(=O)(=O)[O-].[Ni+2]",
+      "inchikey": "LGQLOGILCSXPEA-UHFFFAOYSA-L"
+    },
+    {
+      "name": "krypton difluoride",
+      "cid": 83721,
+      "title": "Krypton difluoride",
+      "iupac_name": "difluorokrypton",
+      "formula": "F2Kr",
+      "molecular_weight": 121.79,
+      "smiles": "F[Kr]F",
+      "inchikey": "QGOSZQZQVQAYFS-UHFFFAOYSA-N"
+    },
+    {
+      "name": "xenon difluoride",
+      "cid": 83674,
+      "title": "Xenon difluoride",
+      "iupac_name": "difluoroxenon",
+      "formula": "F2Xe",
+      "molecular_weight": 169.29,
+      "smiles": "F[Xe]F",
+      "inchikey": "IGELFKKMDLGCJO-UHFFFAOYSA-N"
+    },
+    {
+      "name": "xenon tetrafluoride",
+      "cid": 123324,
+      "title": "Xenon tetrafluoride",
+      "iupac_name": "tetrafluoroxenon",
+      "formula": "F4Xe",
+      "molecular_weight": 207.29,
+      "smiles": "F[Xe](F)(F)F",
+      "inchikey": "RPSSQXXJRBEGEE-UHFFFAOYSA-N"
+    },
+    {
+      "name": "rubidium chloride",
+      "cid": 62683,
+      "title": "Rubidium Chloride",
+      "iupac_name": "rubidium(1+) chloride",
+      "formula": "ClRb",
+      "molecular_weight": 120.92,
+      "smiles": "[Cl-].[Rb+]",
+      "inchikey": "FGDZQCVHDSGLHJ-UHFFFAOYSA-M"
+    },
+    {
+      "name": "zirconocene dichloride",
+      "cid": 102092,
+      "title": "Zirconocene, dichloride",
+      "iupac_name": "bis(cyclopenta-1,3-diene);dichlorozirconium(2+)",
+      "formula": "C10H10Cl2Zr",
+      "molecular_weight": 292.31,
+      "smiles": "[CH-]1C=CC=C1.[CH-]1C=CC=C1.Cl[Zr+2]Cl",
+      "inchikey": "QMBQEXOLIRBNPN-UHFFFAOYSA-L"
+    },
+    {
+      "name": "zirconium tetrachloride",
+      "cid": 24817,
+      "title": "Zirconium chloride",
+      "iupac_name": "tetrachlorozirconium",
+      "formula": "Cl4Zr",
+      "molecular_weight": 233.0,
+      "smiles": "Cl[Zr](Cl)(Cl)Cl",
+      "inchikey": "DUNKXUFBGCUVQW-UHFFFAOYSA-J"
+    },
+    {
+      "name": "zirconium dioxide",
+      "cid": 62395,
+      "title": "Zirconium dioxide",
+      "iupac_name": "dioxozirconium",
+      "formula": "O2Zr",
+      "molecular_weight": 123.22,
+      "smiles": "O=[Zr]=O",
+      "inchikey": "MCMNRKCIXSYSNV-UHFFFAOYSA-N"
+    },
+    {
+      "name": "ruthenium tetroxide",
+      "cid": 119079,
+      "title": "Ruthenium tetroxide",
+      "iupac_name": "tetraoxoruthenium",
+      "formula": "O4Ru",
+      "molecular_weight": 165.1,
+      "smiles": "O=[Ru](=O)(=O)=O",
+      "inchikey": "GJFMDWMEOCWXGJ-UHFFFAOYSA-N"
+    },
+    {
+      "name": "ruthenium chloride",
+      "cid": 61850,
+      "title": "Ruthenium trichloride",
+      "iupac_name": "trichlororuthenium",
+      "formula": "Cl3Ru",
+      "molecular_weight": 207.4,
+      "smiles": "Cl[Ru](Cl)Cl",
+      "inchikey": "YBCAZPLXEGKKFM-UHFFFAOYSA-K"
+    },
+    {
+      "name": "Wilkinson's catalyst",
+      "cid": 84599,
+      "title": "Chlorotris(triphenylphosphine)rhodium(I)",
+      "iupac_name": "rhodium;tris(triphenylphosphane);chloride",
+      "formula": "C54H45ClP3Rh-",
+      "molecular_weight": 925.2,
+      "smiles": "C1=CC=C(C=C1)P(C2=CC=CC=C2)C3=CC=CC=C3.C1=CC=C(C=C1)P(C2=CC=CC=C2)C3=CC=CC=C3.C1=CC=C(C=C1)P(C2=CC=CC=C2)C3=CC=CC=C3.[Cl-].[Rh]",
+      "inchikey": "QBERHIJABFXGRZ-UHFFFAOYSA-M"
+    },
+    {
+      "name": "rhodium chloride",
+      "cid": 24872,
+      "title": "Rhodium chloride",
+      "iupac_name": "trichlororhodium",
+      "formula": "Cl3Rh",
+      "molecular_weight": 209.26,
+      "smiles": "Cl[Rh](Cl)Cl",
+      "inchikey": "SONJTKJMTWTJCT-UHFFFAOYSA-K"
+    },
+    {
+      "name": "palladium acetate",
+      "cid": 167845,
+      "title": "palladium(II) acetate",
+      "iupac_name": "palladium(2+) diacetate",
+      "formula": "C4H6O4Pd",
+      "molecular_weight": 224.51,
+      "smiles": "CC(=O)[O-].CC(=O)[O-].[Pd+2]",
+      "inchikey": "YJVFFLUZDVXJQI-UHFFFAOYSA-L"
+    },
+    {
+      "name": "palladium chloride",
+      "cid": 24290,
+      "title": "Palladium Chloride",
+      "iupac_name": "dichloropalladium",
+      "formula": "Cl2Pd",
+      "molecular_weight": 177.32,
+      "smiles": "Cl[Pd]Cl",
+      "inchikey": "PIBWKRNGBLPSSY-UHFFFAOYSA-L"
+    },
+    {
+      "name": "silver nitrate",
+      "cid": 24470,
+      "title": "Silver Nitrate",
+      "iupac_name": "silver nitrate",
+      "formula": "AgNO3",
+      "molecular_weight": 169.873,
+      "smiles": "[N+](=O)([O-])[O-].[Ag+]",
+      "inchikey": "SQGYOTSLMSWVJD-UHFFFAOYSA-N"
+    },
+    {
+      "name": "silver chloride",
+      "cid": 24561,
+      "title": "Silver Chloride",
+      "iupac_name": "chlorosilver",
+      "formula": "AgCl",
+      "molecular_weight": 143.32,
+      "smiles": "Cl[Ag]",
+      "inchikey": "HKZLPVFGJNLROG-UHFFFAOYSA-M"
+    },
+    {
+      "name": "antimony trichloride",
+      "cid": 24814,
+      "title": "Antimony trichloride",
+      "iupac_name": "trichlorostibane",
+      "formula": "Cl3Sb",
+      "molecular_weight": 228.11,
+      "smiles": "Cl[Sb](Cl)Cl",
+      "inchikey": "FAPDDOBMIUGHIN-UHFFFAOYSA-K"
+    },
+    {
+      "name": "antimony trioxide",
+      "cid": 14794,
+      "title": "Antimony Trioxide",
+      "iupac_name": "bis(antimony(3+));tris(oxygen(2-))",
+      "formula": "O3Sb2",
+      "molecular_weight": 291.52,
+      "smiles": "[O-2].[O-2].[O-2].[Sb+3].[Sb+3]",
+      "inchikey": "GHPGOEFPKIHBNM-UHFFFAOYSA-N"
+    },
+    {
+      "name": "antimony pentafluoride",
+      "cid": 24557,
+      "title": "Antimony pentafluoride",
+      "iupac_name": "pentafluoro-lambda5-stibane",
+      "formula": "F5Sb",
+      "molecular_weight": 216.752,
+      "smiles": "F[Sb](F)(F)(F)F",
+      "inchikey": "VBVBHWZYQGJZLR-UHFFFAOYSA-I"
+    },
+    {
+      "name": "hydrogen iodide",
+      "cid": 24841,
+      "title": "Hydrogen iodide",
+      "iupac_name": "iodane",
+      "formula": "HI",
+      "molecular_weight": 127.9124,
+      "smiles": "I",
+      "inchikey": "XMBWDFGMSWQBCA-UHFFFAOYSA-N"
+    },
+    {
+      "name": "iodine pentoxide",
+      "cid": 159402,
+      "title": "Iodine pentoxide",
+      "iupac_name": "iodyl iodate",
+      "formula": "I2O5",
+      "molecular_weight": 333.81,
+      "smiles": "O=I(=O)OI(=O)=O",
+      "inchikey": "BIZCJSDBWZTASZ-UHFFFAOYSA-N"
+    },
+    {
+      "name": "iodoform",
+      "cid": 6374,
+      "title": "Iodoform",
+      "iupac_name": "iodoform",
+      "formula": "CHI3",
+      "molecular_weight": 393.732,
+      "smiles": "C(I)(I)I",
+      "inchikey": "OKJPEAGHQZHRQV-UHFFFAOYSA-N"
+    },
+    {
+      "name": "cesium carbonate",
+      "cid": 10796,
+      "title": "Cesium carbonate",
+      "iupac_name": "dicesium;carbonate",
+      "formula": "CCs2O3",
+      "molecular_weight": 325.82,
+      "smiles": "C(=O)([O-])[O-].[Cs+].[Cs+]",
+      "inchikey": "FJDQFPXHSGXQBY-UHFFFAOYSA-L"
+    },
+    {
+      "name": "cesium chloride",
+      "cid": 24293,
+      "title": "Cesium Chloride",
+      "iupac_name": "cesium chloride",
+      "formula": "ClCs",
+      "molecular_weight": 168.36,
+      "smiles": "[Cl-].[Cs+]",
+      "inchikey": "AIYUHDOJVYHVIT-UHFFFAOYSA-M"
+    },
+    {
+      "name": "cesium iodide",
+      "cid": 24601,
+      "title": "Cesium iodide",
+      "iupac_name": "cesium iodide",
+      "formula": "CsI",
+      "molecular_weight": 259.8099,
+      "smiles": "[I-].[Cs+]",
+      "inchikey": "XQPRBTXUXXVTKB-UHFFFAOYSA-M"
+    },
+    {
+      "name": "ceric ammonium nitrate",
+      "cid": 180504,
+      "title": "Ceric ammonium nitrate",
+      "iupac_name": "diazanium;cerium(4+);hexanitrate",
+      "formula": "CeH8N8O18",
+      "molecular_weight": 548.22,
+      "smiles": "[NH4+].[NH4+].[N+](=O)([O-])[O-].[N+](=O)([O-])[O-].[N+](=O)([O-])[O-].[N+](=O)([O-])[O-].[N+](=O)([O-])[O-].[N+](=O)([O-])[O-].[Ce+4]",
+      "inchikey": "XMPZTFVPEKAKFH-UHFFFAOYSA-P"
+    },
+    {
+      "name": "cerium oxide",
+      "cid": 9905479,
+      "title": "Cerium oxide",
+      "iupac_name": "bis(cerium(3+));tris(oxygen(2-))",
+      "formula": "Ce2O3",
+      "molecular_weight": 328.23,
+      "smiles": "[O-2].[O-2].[O-2].[Ce+3].[Ce+3]",
+      "inchikey": "DRVWBEJJZZTIGJ-UHFFFAOYSA-N"
+    },
+    {
+      "name": "praseodymium oxide",
+      "cid": 165911,
+      "title": "Praseodymium oxide",
+      "iupac_name": "tris(oxygen(2-));bis(praseodymium(3+))",
+      "formula": "O3Pr2",
+      "molecular_weight": 329.814,
+      "smiles": "[O-2].[O-2].[O-2].[Pr+3].[Pr+3]",
+      "inchikey": "MMKQUGHLEMYQSG-UHFFFAOYSA-N"
+    },
+    {
+      "name": "neodymium chloride",
+      "cid": 66204,
+      "title": "Neodymium trichloride",
+      "iupac_name": "trichloroneodymium",
+      "formula": "Cl3Nd",
+      "molecular_weight": 250.6,
+      "smiles": "Cl[Nd](Cl)Cl",
+      "inchikey": "ATINCSYRHURBSP-UHFFFAOYSA-K"
+    },
+    {
+      "name": "samarium diiodide",
+      "cid": 141689,
+      "title": "Samarium iodide (SmI2)",
+      "iupac_name": "diiodosamarium",
+      "formula": "I2Sm",
+      "molecular_weight": 404.2,
+      "smiles": "I[Sm]I",
+      "inchikey": "UAWABSHMGXMCRK-UHFFFAOYSA-L"
+    },
+    {
+      "name": "europium oxide",
+      "cid": 159371,
+      "title": "Europium oxide (Eu2O3)",
+      "iupac_name": "bis(europium(3+));tris(oxygen(2-))",
+      "formula": "Eu2O3",
+      "molecular_weight": 351.93,
+      "smiles": "[O-2].[O-2].[O-2].[Eu+3].[Eu+3]",
+      "inchikey": "AEBZCFFCDTZXHP-UHFFFAOYSA-N"
+    },
+    {
+      "name": "gadobutrol",
+      "cid": 6102852,
+      "title": "Gadobutrol",
+      "iupac_name": "2-[4,10-bis(carboxylatomethyl)-7-[(2R,3S)-1,3,4-trihydroxybutan-2-yl]-1,4,7,10-tetrazacyclododec-1-yl]acetate;gadolinium(3+)",
+      "formula": "C18H31GdN4O9",
+      "molecular_weight": 604.7,
+      "smiles": "C1CN(CCN(CCN(CCN1CC(=O)[O-])CC(=O)[O-])[C@H](CO)[C@@H](CO)O)CC(=O)[O-].[Gd+3]",
+      "inchikey": "ZPDFIIGFYAHNSK-CTHHTMFSSA-K"
+    },
+    {
+      "name": "gadoteric acid",
+      "cid": 158536,
+      "title": "Gadoteric Acid",
+      "iupac_name": "2-[4,7-bis(carboxylatomethyl)-10-(carboxymethyl)-1,4,7,10-tetrazacyclododec-1-yl]acetate;gadolinium(3+)",
+      "formula": "C16H25GdN4O8",
+      "molecular_weight": 558.64,
+      "smiles": "C1CN(CCN(CCN(CCN1CC(=O)O)CC(=O)[O-])CC(=O)[O-])CC(=O)[O-].[Gd+3]",
+      "inchikey": "GFSTXYOTEVLASN-UHFFFAOYSA-K"
+    },
+    {
+      "name": "terbium chloride",
+      "cid": 61458,
+      "title": "Terbium chloride",
+      "iupac_name": "trichloroterbium",
+      "formula": "Cl3Tb",
+      "molecular_weight": 265.28,
+      "smiles": "Cl[Tb](Cl)Cl",
+      "inchikey": "GFISHBQNVWAVFU-UHFFFAOYSA-K"
+    },
+    {
+      "name": "dysprosium chloride",
+      "cid": 66207,
+      "title": "Dysprosium chloride",
+      "iupac_name": "trichlorodysprosium",
+      "formula": "Cl3Dy",
+      "molecular_weight": 268.85,
+      "smiles": "Cl[Dy](Cl)Cl",
+      "inchikey": "BOXVSFHSLKQLNZ-UHFFFAOYSA-K"
+    },
+    {
+      "name": "holmium oxide",
+      "cid": 159423,
+      "title": "Holmium oxide",
+      "iupac_name": "bis(holmium(3+));tris(oxygen(2-))",
+      "formula": "Ho2O3",
+      "molecular_weight": 377.859,
+      "smiles": "[O-2].[O-2].[O-2].[Ho+3].[Ho+3]",
+      "inchikey": "OWCYYNSBGXMRQN-UHFFFAOYSA-N"
+    },
+    {
+      "name": "erbium chloride",
+      "cid": 66277,
+      "title": "Erbium chloride",
+      "iupac_name": "trichloroerbium",
+      "formula": "Cl3Er",
+      "molecular_weight": 273.61,
+      "smiles": "Cl[Er](Cl)Cl",
+      "inchikey": "HDGGAKOVUDZYES-UHFFFAOYSA-K"
+    },
+    {
+      "name": "thulium chloride",
+      "cid": 61643,
+      "title": "Thulium trichloride",
+      "iupac_name": "trichlorothulium",
+      "formula": "Cl3Tm",
+      "molecular_weight": 275.29,
+      "smiles": "Cl[Tm](Cl)Cl",
+      "inchikey": "ILOTUXNTERMOJL-UHFFFAOYSA-K"
+    },
+    {
+      "name": "ytterbium chloride",
+      "cid": 61510,
+      "title": "Ytterbium chloride",
+      "iupac_name": "trichloroytterbium",
+      "formula": "Cl3Yb",
+      "molecular_weight": 279.4,
+      "smiles": "Cl[Yb](Cl)Cl",
+      "inchikey": "CKLHRQNQYIJFFX-UHFFFAOYSA-K"
+    },
+    {
+      "name": "lutetium oxide",
+      "cid": 4323797,
+      "title": "Lutetium oxide",
+      "iupac_name": "oxo(oxolutetiooxy)lutetium",
+      "formula": "Lu2O3",
+      "molecular_weight": 397.932,
+      "smiles": "O=[Lu]O[Lu]=O",
+      "inchikey": "MPARYNQUYZOBJM-UHFFFAOYSA-N"
+    },
+    {
+      "name": "tantalum pentachloride",
+      "cid": 24394,
+      "title": "Tantalum pentachloride",
+      "iupac_name": "pentachlorotantalum",
+      "formula": "Cl5Ta",
+      "molecular_weight": 358.2,
+      "smiles": "Cl[Ta](Cl)(Cl)(Cl)Cl",
+      "inchikey": "OEIMLTQPLAGXMX-UHFFFAOYSA-I"
+    },
+    {
+      "name": "tantalum pentoxide",
+      "cid": 62157,
+      "title": "Tantalum pentoxide",
+      "iupac_name": "pentakis(oxygen(2-));bis(tantalum(5+))",
+      "formula": "O5Ta2",
+      "molecular_weight": 441.89,
+      "smiles": "[O-2].[O-2].[O-2].[O-2].[O-2].[Ta+5].[Ta+5]",
+      "inchikey": "BPUBBGLMJRNUCC-UHFFFAOYSA-N"
+    },
+    {
+      "name": "rhenium heptoxide",
+      "cid": 123106,
+      "title": "Dirhenium heptaoxide",
+      "iupac_name": "trioxo(trioxorheniooxy)rhenium",
+      "formula": "O7Re2",
+      "molecular_weight": 484.41,
+      "smiles": "O=[Re](=O)(=O)O[Re](=O)(=O)=O",
+      "inchikey": "NBGOSNNAAHDRLK-UHFFFAOYSA-N"
+    },
+    {
+      "name": "osmium tetroxide",
+      "cid": 30318,
+      "title": "Osmium Tetroxide",
+      "iupac_name": "tetraoxoosmium",
+      "formula": "O4Os",
+      "molecular_weight": 254.2,
+      "smiles": "O=[Os](=O)(=O)=O",
+      "inchikey": "VUVGYHUDAICLFK-UHFFFAOYSA-N"
+    },
+    {
+      "name": "iridium trichloride",
+      "cid": 25563,
+      "title": "Iridium trichloride",
+      "iupac_name": "trichloroiridium",
+      "formula": "Cl3Ir",
+      "molecular_weight": 298.57,
+      "smiles": "Cl[Ir](Cl)Cl",
+      "inchikey": "DANYXEHCMQHDNX-UHFFFAOYSA-K"
+    },
+    {
+      "name": "cisplatin",
+      "cid": 5702198,
+      "title": "azane;dichloroplatinum",
+      "iupac_name": "azane;dichloroplatinum",
+      "formula": "Cl2H6N2Pt",
+      "molecular_weight": 300.05,
+      "smiles": "N.N.Cl[Pt]Cl",
+      "inchikey": "LXZZYRPGZAFOLE-UHFFFAOYSA-L"
+    },
+    {
+      "name": "carboplatin",
+      "cid": 426756,
+      "title": "Platinum(II),1-cyclobutanedicarboxylato)diammine-, cis-",
+      "iupac_name": "azanide;cyclobutane-1,1-dicarboxylic acid;platinum(2+)",
+      "formula": "C6H12N2O4Pt",
+      "molecular_weight": 371.25,
+      "smiles": "C1CC(C1)(C(=O)O)C(=O)O.[NH2-].[NH2-].[Pt+2]",
+      "inchikey": "VSRXQHXAPYXROS-UHFFFAOYSA-N"
+    },
+    {
+      "name": "chloroplatinic acid",
+      "cid": 61859,
+      "title": "Chloroplatinic acid",
+      "iupac_name": "hexachloroplatinum(2-);hydron",
+      "formula": "Cl6H2Pt",
+      "molecular_weight": 409.8,
+      "smiles": "[H+].[H+].Cl[Pt-2](Cl)(Cl)(Cl)(Cl)Cl",
+      "inchikey": "GBFHNZZOZWQQPA-UHFFFAOYSA-J"
+    },
+    {
+      "name": "auranofin",
+      "cid": 16667669,
+      "title": "Auranofin",
+      "iupac_name": "gold(1+);(2S,3R,4S,5R,6R)-3,4,5-triacetyloxy-6-(acetyloxymethyl)oxane-2-thiolate;triethylphosphane",
+      "formula": "C20H34AuO9PS",
+      "molecular_weight": 678.5,
+      "smiles": "CCP(CC)CC.CC(=O)OC[C@@H]1[C@H]([C@@H]([C@H]([C@@H](O1)[S-])OC(=O)C)OC(=O)C)OC(=O)C.[Au+]",
+      "inchikey": "AUJRCFUBUPVWSZ-XTZHGVARSA-M"
+    },
+    {
+      "name": "chloroauric acid",
+      "cid": 122706823,
+      "title": "Tetrachloroauric acid",
+      "iupac_name": "gold(3+);hydron;tetrachloride",
+      "formula": "AuCl4H",
+      "molecular_weight": 339.8,
+      "smiles": "[H+].[Cl-].[Cl-].[Cl-].[Cl-].[Au+3]",
+      "inchikey": "VDLSFRRYNGEBEJ-UHFFFAOYSA-K"
+    },
+    {
+      "name": "thallium sulfate",
+      "cid": 24833,
+      "title": "Thallous sulfate",
+      "iupac_name": "bis(thallium(1+));sulfate",
+      "formula": "O4STl2",
+      "molecular_weight": 504.83,
+      "smiles": "[O-]S(=O)(=O)[O-].[Tl+].[Tl+]",
+      "inchikey": "YTQVHRVITVLIRD-UHFFFAOYSA-L"
+    },
+    {
+      "name": "lead(II) acetate",
+      "cid": 9317,
+      "title": "Lead diacetate",
+      "iupac_name": "lead(2+) diacetate",
+      "formula": "C4H6O4Pb",
+      "molecular_weight": 325.0,
+      "smiles": "CC(=O)[O-].CC(=O)[O-].[Pb+2]",
+      "inchikey": "GUWSLQUAAYEZAF-UHFFFAOYSA-L"
+    },
+    {
+      "name": "lead nitrate",
+      "cid": 24924,
+      "title": "Lead nitrate",
+      "iupac_name": "lead(2+) dinitrate",
+      "formula": "N2O6Pb",
+      "molecular_weight": 331.0,
+      "smiles": "[N+](=O)([O-])[O-].[N+](=O)([O-])[O-].[Pb+2]",
+      "inchikey": "RLJMLMKIBZAXJO-UHFFFAOYSA-N"
+    },
+    {
+      "name": "tetraethyllead",
+      "cid": 6511,
+      "title": "Tetraethyllead",
+      "iupac_name": "tetraethylplumbane",
+      "formula": "C8H20Pb",
+      "molecular_weight": 323.0,
+      "smiles": "CC[Pb](CC)(CC)CC",
+      "inchikey": "MRMOZBOQVYRSEM-UHFFFAOYSA-N"
+    },
+    {
+      "name": "thorium dioxide",
+      "cid": 14808,
+      "title": "THORIUM OXIDE (ThO2)",
+      "iupac_name": "dioxothorium",
+      "formula": "O2Th",
+      "molecular_weight": 264.036,
+      "smiles": "O=[Th]=O",
+      "inchikey": "ZCUFMDLYAMJYST-UHFFFAOYSA-N"
+    },
+    {
+      "name": "thorium nitrate",
+      "cid": 26293,
+      "title": "Thorium nitrate",
+      "iupac_name": "thorium(4+) tetranitrate",
+      "formula": "N4O12Th",
+      "molecular_weight": 480.06,
+      "smiles": "[N+](=O)([O-])[O-].[N+](=O)([O-])[O-].[N+](=O)([O-])[O-].[N+](=O)([O-])[O-].[Th+4]",
+      "inchikey": "VGBPIHVLVSGJGR-UHFFFAOYSA-N"
+    },
+    {
+      "name": "uranium hexafluoride",
+      "cid": 24560,
+      "title": "Uranium hexafluoride",
+      "iupac_name": "hexafluorouranium",
+      "formula": "F6U",
+      "molecular_weight": 352.0193,
+      "smiles": "F[U](F)(F)(F)(F)F",
+      "inchikey": "SANRKQGLYCLAFE-UHFFFAOYSA-H"
+    },
+    {
+      "name": "uranyl nitrate",
+      "cid": 92043144,
+      "title": "Uranyl Nitrate",
+      "iupac_name": "dioxouranium(2+) dinitrate",
+      "formula": "N2O8U",
+      "molecular_weight": 394.04,
+      "smiles": "[N+](=O)([O-])[O-].[N+](=O)([O-])[O-].O=[U+2]=O",
+      "inchikey": "ZYEWBKAZYICUMJ-UHFFFAOYSA-N"
+    },
+    {
+      "name": "plutonium dioxide",
+      "cid": 101943067,
+      "title": "Plutonium dioxide",
+      "iupac_name": "plutonium;dihydrate",
+      "formula": "H4O2Pu",
+      "molecular_weight": 280.095,
+      "smiles": "O.O.[Pu]",
+      "inchikey": "UTDLAEPMVCFGRJ-UHFFFAOYSA-N"
+    },
+    {
+      "name": "americium dioxide",
+      "cid": 57461988,
+      "title": "Americium dioxide",
+      "iupac_name": "americium;bis(oxygen(2-))",
+      "formula": "AmO2-4",
+      "molecular_weight": 275.06,
+      "smiles": "[O-2].[O-2].[Am]",
+      "inchikey": "ZOWLEBRGBVSOFL-UHFFFAOYSA-N"
+    },
+    {
+      "name": "radium chloride",
+      "cid": 6365210,
+      "title": "Radium chloride",
+      "iupac_name": "radium chloride",
+      "formula": "ClRa-",
+      "molecular_weight": 261.48,
+      "smiles": "[Cl-].[Ra]",
+      "inchikey": "GLNANKXPHOWMKO-UHFFFAOYSA-M"
+    },
+    {
+      "name": "curium oxide",
+      "cid": 18415183,
+      "title": "Curium oxide (Cm2O3)",
+      "iupac_name": "curium;tris(oxygen(2-))",
+      "formula": "Cm2O3-6",
+      "molecular_weight": 542.139,
+      "smiles": "[O-2].[O-2].[O-2].[Cm].[Cm]",
+      "inchikey": "NZJXGMKAUPJTGP-UHFFFAOYSA-N"
+    },
+    {
+      "name": "astatine",
+      "cid": 5460480,
+      "title": "Astatine",
+      "iupac_name": "astatanylastatine",
+      "formula": "At2",
+      "molecular_weight": 419.97429,
+      "smiles": "[At][At]",
+      "inchikey": "BSXAZQBJJWCDAY-UHFFFAOYSA-N"
+    },
+    {
+      "name": "radon",
+      "cid": 24857,
+      "title": "Radon",
+      "iupac_name": "radon",
+      "formula": "Rn",
+      "molecular_weight": 222.01758,
+      "smiles": "[Rn]",
+      "inchikey": "SYUHGPGVQRZVTB-UHFFFAOYSA-N"
+    },
+    {
+      "name": "neon",
+      "cid": 23935,
+      "title": "Neon",
+      "iupac_name": "neon",
+      "formula": "Ne",
+      "molecular_weight": 20.18,
+      "smiles": "[Ne]",
+      "inchikey": "GKAOGPIIYCISHV-UHFFFAOYSA-N"
+    },
+    {
+      "name": "argon",
+      "cid": 23968,
+      "title": "Argon",
+      "iupac_name": "argon",
+      "formula": "Ar",
+      "molecular_weight": 39.9,
+      "smiles": "[Ar]",
+      "inchikey": "XKRFYHLGVUSROY-UHFFFAOYSA-N"
+    },
+    {
+      "name": "polonium tetrachloride",
+      "cid": 44146666,
+      "title": "Polonium tetrachloride",
+      "iupac_name": null,
+      "formula": "Cl4Po",
+      "molecular_weight": 350.8,
+      "smiles": "Cl[Po](Cl)(Cl)Cl",
+      "inchikey": "ZEHJQFZMRFDWTH-UHFFFAOYSA-J"
+    },
+    {
+      "name": "polonium hydride",
+      "cid": 23941,
+      "title": "Polonium hydride (PoH2)",
+      "iupac_name": "polane",
+      "formula": "H2Po",
+      "molecular_weight": 210.998,
+      "smiles": "[PoH2]",
+      "inchikey": "OFSDTGZOZPQDCK-UHFFFAOYSA-N"
+    },
+    {
+      "name": "berkelium trichloride",
+      "cid": 21149391,
+      "title": "Berkelium chloride",
+      "iupac_name": "berkelium trichloride",
+      "formula": "BkCl3-3",
+      "molecular_weight": 353.42,
+      "smiles": "[Cl-].[Cl-].[Cl-].[Bk]",
+      "inchikey": "IZRUUNBZXOYLEH-UHFFFAOYSA-K"
+    },
+    {
+      "name": "berkelium(IV) oxide",
+      "cid": 165360219,
+      "title": "Berkelium(IV) oxide",
+      "iupac_name": "berkelium;bis(oxygen(2-))",
+      "formula": "BkO2-4",
+      "molecular_weight": 279.069,
+      "smiles": "[O-2].[O-2].[Bk]",
+      "inchikey": "PNVALMCBNDPDAA-UHFFFAOYSA-N"
+    },
+    {
+      "name": "einsteinium(III) chloride",
+      "cid": 21124973,
+      "title": "Einsteinium(III) chloride",
+      "iupac_name": "einsteinium trichloride",
+      "formula": "Cl3Es-3",
+      "molecular_weight": 358.44,
+      "smiles": "[Cl-].[Cl-].[Cl-].[Es]",
+      "inchikey": "ASHRRCFXACUBFK-UHFFFAOYSA-K"
+    }
+  ]
+}

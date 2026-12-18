@@ -362,15 +362,20 @@ async fn get_pubchem(http: &reqwest::Client, url: &str) -> anyhow::Result<reqwes
     anyhow::bail!("PubChem stayed busy for {url}")
 }
 
-/// Fetch one compound (by name or numeric CID) from PubChem PUG REST and upsert it with its 3D SDF.
-/// Returns Ok(false) if PubChem doesn't know it. 
-pub async fn import_molecule(
-    pool: &AnyPool,
-    http: &reqwest::Client,
-    query: &str,
-    family: Option<&str>,
-    tags: Option<&str>,
-) -> anyhow::Result<bool> {
+/// The lightweight PubChem properties the app stores for a molecule (everything but the 3D SDF).
+pub struct PubChemProps {
+    pub cid: i64,
+    pub title: Option<String>,
+    pub iupac_name: Option<String>,
+    pub formula: String,
+    pub molecular_weight: Option<f64>,
+    pub smiles: String,
+    pub inchikey: Option<String>,
+}
+
+/// Fetch one compound's properties (by name or numeric CID) from PubChem PUG REST.
+/// `Ok(None)` means PubChem doesn't know it.
+async fn fetch_pubchem_props(http: &reqwest::Client, query: &str) -> anyhow::Result<Option<PubChemProps>> {
     const BASE: &str = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound";
     let ns = if query.chars().all(|c| c.is_ascii_digit()) { "cid" } else { "name" };
     let props = reqwest::Url::parse(&format!(
@@ -379,35 +384,59 @@ pub async fn import_molecule(
     ))?;
     let resp = get_pubchem(http, props.as_str()).await?;
     if resp.status() == reqwest::StatusCode::NOT_FOUND {
-        return Ok(false);
+        return Ok(None);
     }
     let v: Value = resp.error_for_status()?.json().await?;
     let p = &v["PropertyTable"]["Properties"][0];
-    let cid = p["CID"].as_i64().context("CID")?;
     let s = |k: &str| p[k].as_str().map(String::from);
-    let weight = p["MolecularWeight"].as_str().and_then(|w| w.parse::<f64>().ok()).or(p["MolecularWeight"].as_f64());
+    Ok(Some(PubChemProps {
+        cid: p["CID"].as_i64().context("CID")?,
+        title: s("Title"),
+        iupac_name: s("IUPACName"),
+        formula: s("MolecularFormula").context("formula")?,
+        molecular_weight: p["MolecularWeight"].as_str().and_then(|w| w.parse::<f64>().ok()).or(p["MolecularWeight"].as_f64()),
+        smiles: s("SMILES").context("smiles")?,
+        inchikey: s("InChIKey"),
+    }))
+}
+
+/// Fetch one compound (by name or numeric CID) from PubChem PUG REST and upsert it with its 3D SDF.
+/// Returns Ok(false) if PubChem doesn't know it.
+pub async fn import_molecule(
+    pool: &AnyPool,
+    http: &reqwest::Client,
+    query: &str,
+    family: Option<&str>,
+    tags: Option<&str>,
+) -> anyhow::Result<bool> {
+    let Some(p) = fetch_pubchem_props(http, query).await? else {
+        return Ok(false);
+    };
+    let cid = p.cid;
 
     // 3D conformer (not available for every compound, e.g. ions or very large molecules)
     tokio::time::sleep(Duration::from_millis(250)).await;
     let sdf = fetch_sdf(http, cid).await?;
 
     // keep the user's own wording when they searched by name, else PubChem's title
-    let name = if ns == "name" { query.to_string() } else { s("Title").unwrap_or_else(|| cid.to_string()) };
+    let by_name = !query.chars().all(|c| c.is_ascii_digit());
+    let name = if by_name { query.to_string() } else { p.title.clone().unwrap_or_else(|| cid.to_string()) };
     sqlx::query(
-        "INSERT INTO molecules (cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, sdf_3d, family, tags, model_source)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+        "INSERT INTO molecules (cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, sdf_3d, family, tags, model_source, source)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'pubchem')
          ON CONFLICT (cid) DO UPDATE SET name=excluded.name, iupac_name=excluded.iupac_name, formula=excluded.formula,
             molecular_weight=excluded.molecular_weight, smiles=excluded.smiles, inchikey=excluded.inchikey,
             sdf_3d=COALESCE(excluded.sdf_3d, molecules.sdf_3d), model_source=COALESCE(excluded.model_source, molecules.model_source),
-            family=COALESCE(excluded.family, molecules.family), tags=COALESCE(excluded.tags, molecules.tags)",
+            family=COALESCE(excluded.family, molecules.family), tags=COALESCE(excluded.tags, molecules.tags),
+            source='pubchem'",
     )
     .bind(cid)
     .bind(name.clone())
-    .bind(s("IUPACName"))
-    .bind(s("MolecularFormula").context("formula")?)
-    .bind(weight)
-    .bind(s("SMILES").context("smiles")?)
-    .bind(s("InChIKey"))
+    .bind(&p.iupac_name)
+    .bind(&p.formula)
+    .bind(p.molecular_weight)
+    .bind(&p.smiles)
+    .bind(&p.inchikey)
     .bind(sdf.as_deref())
     .bind(family)
     .bind(tags)
@@ -417,6 +446,82 @@ pub async fn import_molecule(
     // the enriched row replaces any offline seed row for this molecule (labels/description carry over)
     crate::seed::absorb_molecule_seed(pool, cid, &[query, &name]).await?;
     Ok(true)
+}
+
+/// Regenerate the bundled PubChem snapshot (`data/molecules_snapshot.json`) for every entry in the
+/// seed file: CID, title, IUPAC name, formula, molecular weight, SMILES, InChIKey — no 3D SDFs.
+/// Unresolved entries are listed and left out (they stay name-only seed rows). Returns how many
+/// entries were written.
+pub async fn export_molecule_snapshot(seed_file: &str, out_path: &std::path::Path) -> anyhow::Result<usize> {
+    let entries: Vec<SeedEntry> = std::fs::read_to_string(seed_file)
+        .with_context(|| format!("reading {seed_file}"))?
+        .lines()
+        .filter_map(parse_seed_line)
+        .collect();
+    let http = client()?;
+    let mut molecules = Vec::new();
+    let mut failed = Vec::new();
+    for (i, e) in entries.iter().enumerate() {
+        let q = &e.query;
+        match fetch_pubchem_props(&http, q).await {
+            Ok(Some(p)) => {
+                println!("[{}/{}] {q}: CID {}", i + 1, entries.len(), p.cid);
+                molecules.push(crate::seed::SnapshotMolecule {
+                    name: q.clone(),
+                    cid: p.cid,
+                    title: p.title,
+                    iupac_name: p.iupac_name,
+                    formula: p.formula,
+                    molecular_weight: p.molecular_weight,
+                    smiles: p.smiles,
+                    inchikey: p.inchikey,
+                });
+            }
+            Ok(None) => {
+                eprintln!("[{}/{}] {q}: not found in PubChem", i + 1, entries.len());
+                failed.push(q.clone());
+            }
+            Err(err) => {
+                eprintln!("[{}/{}] {q}: FAILED: {err:#}", i + 1, entries.len());
+                failed.push(q.clone());
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await; // PubChem asks for <= 5 requests/second
+    }
+    if !failed.is_empty() {
+        eprintln!("{} unresolved (left out of the snapshot; re-run to retry): {}", failed.len(), failed.join(", "));
+    }
+    let snapshot = crate::seed::MoleculeSnapshot {
+        source: "PubChem PUG REST (https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound),                  properties Title,IUPACName,MolecularFormula,MolecularWeight,SMILES,InChIKey"
+            .into(),
+        retrieved: today_utc(),
+        regenerate: "cargo run -- export-molecule-snapshot".into(),
+        molecules,
+    };
+    let n = snapshot.molecules.len();
+    let json = serde_json::to_string_pretty(&snapshot)?;
+    std::fs::write(out_path, json + "\n").with_context(|| format!("writing {}", out_path.display()))?;
+    Ok(n)
+}
+
+/// Today's date in UTC as YYYY-MM-DD, from the system clock (no chrono dependency for one date).
+fn today_utc() -> String {
+    let days = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| (d.as_secs() / 86_400) as i64)
+        .unwrap_or(0);
+    // civil-from-days algorithm (Howard Hinnant), days since 1970-01-01
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = if m <= 2 { y + 1 } else { y };
+    format!("{y:04}-{m:02}-{d:02}")
 }
 
 /// PubChem's 3D conformer for a CID. `Ok(None)` means PubChem has none (404); busy responses (429/503) are
@@ -530,12 +635,19 @@ pub async fn import_molecules(pool: &AnyPool, args: &[String], seed_file: &str) 
 
 #[cfg(test)]
 mod molecule_tests {
-    use super::{SeedEntry, parse_seed_line, urlencode};
+    use super::{SeedEntry, parse_seed_line, today_utc, urlencode};
     #[test]
     fn encodes_names() {
         assert_eq!(urlencode("acetic acid"), "acetic%20acid");
         assert_eq!(urlencode("2-propanol"), "2-propanol");
         assert_eq!(urlencode("a/b?c"), "a%2Fb%3Fc");
+    }
+
+    #[test]
+    fn today_is_a_date() {
+        let t = today_utc();
+        assert_eq!(t.len(), 10);
+        assert!(t.starts_with("20"), "{t}");
     }
 
     #[test]

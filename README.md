@@ -29,9 +29,13 @@ On startup this migrates the database, seeds all 118 elements from the bundled P
 (`data/pubchem_periodic_table.csv`) if the table is empty, and loads the bundled CIFs in `data/crystals/`
 (simple prototype structures for 17 common metals and semiconductors). It also seeds the molecules and
 materials pages from the bundled seed lists (`data/molecules.txt`, `data/materials.txt`), so a fresh
-checkout is fully browsable offline: those entries carry name, family, tags and the "what it's for" text
-(plus the formula, for materials), and are marked as seed entries until the importers below enrich them
-with structures. Seeding is idempotent and never overwrites enriched data.
+checkout is fully browsable offline. Molecules also load the bundled PubChem snapshot
+(`data/molecules_snapshot.json`: real CID, formula, SMILES, IUPAC name, molecular weight, InChIKey for
+every seed entry), so 2D structures, formula search and the element pages' "molecules containing X"
+lists work with no network; only 3D conformers are left for the importers below. Material entries carry
+name, family, tags, formula and the "what it's for" text, and are marked as seed entries until
+`import-materials` enriches them with crystal structures. Seeding is idempotent, upgrades a
+pre-snapshot database in place, and never overwrites enriched data.
 
 ### 3. Import richer data (one-time, each is re-runnable)
 Run these in a separate terminal while the API is stopped or running (SQLite handles both for these short writes;
@@ -58,9 +62,12 @@ for a big `--all` run, stop the API first to avoid lock contention).
     cargo run -- import-isotopes                 # offline: reload from the CSV
     # data/isotopes.csv is the curated layer: edit a row and set locked=true so fetch-decay won't overwrite it.
 
-    # Molecules from PubChem (name, SMILES, 3D conformer): no key needed. Enriches the seed entries
-    # already loaded from data/molecules.txt at startup (common molecules plus semiconductor-manufacturing
-    # and superconductor compounds). Each line is `name | family | tag, tag`; edit the file to add your own.
+    # Molecules from PubChem (name, SMILES, 3D conformer): no key needed. The bundled snapshot already
+    # provides CID/formula/SMILES offline; this enriches the seed entries with 3D conformers
+    # (common molecules plus semiconductor-manufacturing and superconductor compounds).
+    # Each line of data/molecules.txt is `name | family | tag, tag`; edit the file to add your own,
+    # then regenerate the snapshot so new entries seed with structures too:
+    cargo run -- export-molecule-snapshot   # PubChem -> data/molecules_snapshot.json (network, ~1 min)
     # Re-running is safe and also refreshes the labels.
     cargo run -- import-molecules --seed
 
@@ -99,7 +106,7 @@ Notes:
 | `GET /api/elements/{Z\|symbol}/crystals` | CIF structures (source, space group) |
 | `GET /api/elements/{Z\|symbol}/spectrum` | emission lines (wavelength nm, intensity) |
 | `GET /api/elements/{Z\|symbol}/isotopes` | natural isotopes (mass number, atomic mass, abundance, stability, half-life, decay) |
-| `GET /api/molecules[?q=&family=&tag=&element=]` | molecules; `q` matches name, formula or SMILES; `element` is a symbol such as `Ga`; filters combine; `seed_only: 1` marks entries not yet enriched by the importer |
+| `GET /api/molecules[?q=&family=&tag=&element=]` | molecules; `q` matches name, formula or SMILES; `element` is a symbol such as `Ga`; filters combine; `source` is `seed` (name only), `snapshot` (bundled snapshot) or `pubchem` (importer-enriched), and `seed_only: 1` marks name-only entries |
 | `GET /api/molecules/facets` | family and tag counts for the filter chips |
 | `GET /api/materials[?q=&family=&tag=&element=&ordering=]` | solid-state materials (no CIF in list); `seed_only: 1` marks entries not yet enriched by the importer |
 | `GET /api/materials/facets` | family, tag and magnetic-ordering counts |
@@ -121,7 +128,7 @@ Notes:
 - Wikipedia (element descriptions, CC BY-SA 4.0) and Wikimedia Commons (element photos, each with its own credit and license); both are stored with attribution in `data/element_descriptions.json` and shown on the element page. Photos are served from local copies in `web/static/elements` (each file keeps its own license; see the credit under the photo)
 - NIST Atomic Spectra Database (emission lines)
 - Element abundance (crust, seawater, Solar System, human body): CRC Handbook, Kaye & Laby, Greenwood, Ahrens and Emsley values via Wikipedia's data pages. Regenerate `data/abundance.json` with `python3 scripts/gen_abundance.py`
-- PubChem compounds (molecules, SMILES, 3D conformers)
+- PubChem compounds (molecules, SMILES, 3D conformers). `data/molecules_snapshot.json` is a bundled snapshot of the seed molecules' properties (CID, formula, SMILES, IUPAC name, molecular weight, InChIKey; no 3D SDFs) retrieved from PubChem PUG REST — the file records its source and retrieval date, and `cargo run -- export-molecule-snapshot` regenerates it. What still needs network: 3D conformers (`import-molecules --seed` / `fetch-3d`), emission spectra, and Materials Project crystal structures
 - Materials Project (element polymorphs and solid-state materials; band gaps are DFT values, which underestimate real gaps)
 - Crystallography Open Database (crystal structures)
 - `scripts/gen_crystals.py` regenerates the bundled prototype CIFs
@@ -158,7 +165,8 @@ docker compose up --build            # http://localhost:8080  (WEB_PORT=9000 to 
 ```
 
 - The first start seeds elements, descriptions, isotopes, crystals, computed 3D models, and the molecules/materials
-  seed entries from the bundled `data/`, so the app is fully browsable offline. `docker-seed.sh` then enriches those
-  entries with structures from PubChem and Materials Project (and fetches spectra). It is safe to repeat.
+  seed entries (molecules with formula/SMILES from the bundled PubChem snapshot) from the bundled `data/`, so the app
+  is fully browsable offline. `docker-seed.sh` then enriches those entries with 3D conformers from PubChem and
+  crystal structures from Materials Project (and fetches spectra). It is safe to repeat.
 - The SQLite database lives in the `db` volume, so it survives rebuilds. For PostgreSQL (untested) set `DATABASE_URL` for `api`.
 - Any importer works the same way: `docker compose run --rm api import-spectra Fe Cu`.

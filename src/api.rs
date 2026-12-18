@@ -190,7 +190,10 @@ pub struct MoleculeSummary {
     pub inchikey: Option<String>,
     pub family: Option<String>,
     pub tags: Option<String>,
-    /// 1 for an offline seed row (name/labels only, structure not imported yet), 0 once enriched.
+    /// 'seed' (name/labels only), 'snapshot' (bundled PubChem snapshot: formula/SMILES, no 3D
+    /// fetched yet) or 'pubchem' (enriched by the importer).
+    pub source: Option<String>,
+    /// 1 for a name-only seed row (no structure yet), 0 once it has formula/SMILES.
     pub seed_only: i64,
 }
 
@@ -395,7 +398,7 @@ async fn molecules(State(pool): State<AnyPool>, Query(p): Query<MoleculeParams>)
     let tag = p.tag.filter(|t| !t.is_empty()).map(|t| format!("%,{},%", t.to_lowercase()));
     let element = p.element.filter(|e| !e.is_empty());
     sqlx::query_as::<_, MoleculeSummary>(
-        "SELECT cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, family, tags, CASE WHEN cid < 0 THEN 1 ELSE 0 END AS seed_only FROM molecules
+        "SELECT cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, family, tags, source, CASE WHEN cid < 0 THEN 1 ELSE 0 END AS seed_only FROM molecules
          WHERE ($1 IS NULL OR LOWER(family) = $1)
            AND ($2 IS NULL OR (',' || COALESCE(tags, '') || ',') LIKE $2)
          ORDER BY name",
@@ -523,7 +526,7 @@ async fn material(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result
 async fn molecule(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result<Json<Molecule>, ApiErr> {
     let cid: i64 = id.parse().unwrap_or(-1);
     sqlx::query_as::<_, Molecule>(
-        "SELECT cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, family, tags, CASE WHEN cid < 0 THEN 1 ELSE 0 END AS seed_only, sdf_3d, model_source, uses FROM molecules
+        "SELECT cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, family, tags, source, CASE WHEN cid < 0 THEN 1 ELSE 0 END AS seed_only, sdf_3d, model_source, uses FROM molecules
          WHERE cid = $1 OR LOWER(name) = LOWER($2)",
     )
     .bind(cid)

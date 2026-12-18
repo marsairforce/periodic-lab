@@ -8,7 +8,8 @@ export interface MoleculeSummary {
 	inchikey: string | null;
 	family: string | null;
 	tags: string | null;
-	seed_only: number; // 1 = offline seed entry, structure not imported yet
+	source: string | null; // 'seed' name-only | 'snapshot' bundled PubChem snapshot | 'pubchem' importer-enriched
+	seed_only: number; // 1 = name-only seed entry, no structure yet
 }
 
 export interface Facets {
