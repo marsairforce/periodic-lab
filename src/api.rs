@@ -2,7 +2,7 @@ use axum::{
     Json, Router,
     extract::{Path, Query, State},
     http::StatusCode,
-    routing::get,
+    routing::{delete, get, post, put},
 };
 use serde::{Deserialize, Serialize};
 use sqlx::{AnyPool, FromRow};
@@ -270,6 +270,13 @@ pub fn router(pool: AnyPool) -> Router {
         .route("/api/materials", get(materials))
         .route("/api/materials/facets", get(material_facets))
         .route("/api/materials/{id}", get(material))
+        .route("/api/settings/collections", get(settings_collections))
+        .route("/api/settings/reload/preview", post(settings_reload_preview))
+        .route("/api/settings/reload", post(settings_reload))
+        .route("/api/settings/reset", post(settings_reset))
+        .route("/api/settings/export", post(settings_export))
+        .route("/api/settings/glossary", post(settings_glossary_create))
+        .route("/api/settings/glossary/{slug}", put(settings_glossary_update).delete(settings_glossary_delete))
         .layer(CorsLayer::permissive()) // dev: SvelteKit on :5173
         .with_state(pool)
 }
@@ -570,4 +577,74 @@ mod tests {
         assert!(!has_element("HCl", &c));
         assert!(has_element("anything", &None));
     }
+}
+
+
+// ---------- Settings: import/export lifecycle (docs/seed-cli-design.md) ----------
+fn data_dir() -> std::path::PathBuf {
+    std::path::PathBuf::from(std::env::var("DATA_DIR").unwrap_or_else(|_| "data".into()))
+}
+fn err500(e: anyhow::Error) -> ApiErr { (StatusCode::INTERNAL_SERVER_ERROR, format!("{e:#}")) }
+
+async fn settings_collections(State(pool): State<AnyPool>) -> Result<Json<Vec<crate::datacli::CollectionInfo>>, ApiErr> {
+    crate::datacli::collections(&pool, &data_dir()).await.map(Json).map_err(err500)
+}
+#[derive(Deserialize, Default)]
+struct ReloadReq { only: Option<Vec<String>> }
+async fn settings_reload_preview(State(pool): State<AnyPool>, Json(req): Json<ReloadReq>)
+    -> Result<Json<Vec<crate::datacli::UnitReport>>, ApiErr> {
+    let mut opts = crate::datacli::SeedOptions::new(data_dir());
+    opts.only = req.only.unwrap_or_default();
+    opts.check = true;
+    crate::datacli::seed_run(&pool, &opts).await.map(Json).map_err(err500)
+}
+async fn settings_reload(State(pool): State<AnyPool>, Json(req): Json<ReloadReq>)
+    -> Result<Json<Vec<crate::datacli::UnitReport>>, ApiErr> {
+    let mut opts = crate::datacli::SeedOptions::new(data_dir());
+    opts.only = req.only.unwrap_or_default();
+    crate::datacli::seed_run(&pool, &opts).await.map(Json).map_err(err500)
+}
+#[derive(Deserialize)]
+struct ResetReq { confirm: bool }
+async fn settings_reset(State(pool): State<AnyPool>, Json(req): Json<ResetReq>)
+    -> Result<Json<Vec<crate::datacli::UnitReport>>, ApiErr> {
+    if !req.confirm {
+        return Err((StatusCode::BAD_REQUEST, "reset requires {\"confirm\": true}".into()));
+    }
+    crate::datacli::reset(&pool, &data_dir()).await.map(Json).map_err(err500)
+}
+#[derive(Deserialize)]
+struct ExportReq { mode: String, only: Option<Vec<String>> }
+async fn settings_export(State(pool): State<AnyPool>, Json(req): Json<ExportReq>)
+    -> Result<Json<Vec<String>>, ApiErr> {
+    let mode = match req.mode.as_str() {
+        "overlay" => crate::datacli::ExportMode::Overlay,
+        "seed" => crate::datacli::ExportMode::Seed,
+        _ => return Err((StatusCode::BAD_REQUEST, "mode must be overlay|seed".into())),
+    };
+    crate::datacli::export(&pool, &data_dir(), &req.only.unwrap_or_default(), mode).await.map(Json).map_err(err500)
+}
+#[derive(Deserialize)]
+struct GlossaryReq { term: String, category: String, definition: String, see_also: Option<String> }
+async fn settings_glossary_create(State(pool): State<AnyPool>, Json(req): Json<GlossaryReq>)
+    -> Result<Json<serde_json::Value>, ApiErr> {
+    let slug = crate::glossary::slugify(&req.term);
+    sqlx::query("INSERT INTO glossary (slug,term,category,definition,see_also) VALUES ($1,$2,$3,$4,$5)")
+        .bind(&slug).bind(&req.term).bind(&req.category).bind(&req.definition)
+        .bind(req.see_also.unwrap_or_default()).execute(&pool).await.map_err(internal)?;
+    Ok(Json(serde_json::json!({"slug": slug})))
+}
+async fn settings_glossary_update(State(pool): State<AnyPool>, Path(slug): Path<String>, Json(req): Json<GlossaryReq>)
+    -> Result<Json<serde_json::Value>, ApiErr> {
+    let n = sqlx::query("UPDATE glossary SET term=$1,category=$2,definition=$3,see_also=$4 WHERE slug=$5")
+        .bind(&req.term).bind(&req.category).bind(&req.definition)
+        .bind(req.see_also.unwrap_or_default()).bind(&slug).execute(&pool).await.map_err(internal)?.rows_affected();
+    if n == 0 { return Err((StatusCode::NOT_FOUND, "no such glossary term".into())); }
+    Ok(Json(serde_json::json!({"slug": slug})))
+}
+async fn settings_glossary_delete(State(pool): State<AnyPool>, Path(slug): Path<String>)
+    -> Result<Json<serde_json::Value>, ApiErr> {
+    let n = sqlx::query("DELETE FROM glossary WHERE slug=$1").bind(&slug).execute(&pool).await.map_err(internal)?.rows_affected();
+    if n == 0 { return Err((StatusCode::NOT_FOUND, "no such glossary term".into())); }
+    Ok(Json(serde_json::json!({"deleted": slug})))
 }

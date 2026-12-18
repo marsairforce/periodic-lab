@@ -66,6 +66,7 @@ fn load_snapshot(path: &Path) -> anyhow::Result<HashMap<String, SnapshotMolecule
 
 /// Stable negative CID for a seed molecule, derived from its name (FNV-1a) so restarts and
 /// re-seeds always agree on the same row. Real PubChem CIDs are positive, so no collision.
+pub fn user_cid(name: &str) -> i64 { seed_cid(name) }
 fn seed_cid(name: &str) -> i64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for b in name.to_lowercase().bytes() {

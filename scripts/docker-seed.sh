@@ -1,15 +1,17 @@
 #!/bin/sh
-# Enrich a fresh Docker database with the data that comes from the network (PubChem, Materials Project, NIST).
-# The app already seeds browsable molecule/material entries at startup (molecules with formula/SMILES
-# from the bundled PubChem snapshot); this fetches 3D conformers, crystal structures and spectra.
-# Run from the repo root after `docker compose up -d`. Safe to repeat. MP_API_KEY (in .env) is needed for materials.
+# Optional enrichment for a Docker instance: fetch network data into files,
+# then seed. The app already bootstraps fully offline on first run; this adds
+# 3D conformers, spectra, and Materials Project structures.
+# Preferred flow is fetch on the host (files land in git), rebuild, Reload.
+# This script is the convenience path for an existing container. Safe to repeat.
 set -e
 run() { docker compose run --rm --no-deps api "$@"; }
-run import-molecules --seed
-run import-spectra --all
+run fetch molecules --seed
+run fetch molecules --3d-only
+run fetch spectra --all
 if [ -n "${MP_API_KEY:-$(grep -s '^MP_API_KEY=' .env | cut -d= -f2-)}" ]; then
-  run import-materials --seed
+  run fetch materials --seed
 else
-  echo "MP_API_KEY not set: skipping import-materials (see README)" >&2
+  echo "MP_API_KEY not set: skipping fetch materials (see README)" >&2
 fi
-run fetch-3d
+run seed

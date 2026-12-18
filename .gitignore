@@ -9,3 +9,5 @@ web/build
 tools/.venv
 __pycache__
 *.egg-info
+
+*-user.csv

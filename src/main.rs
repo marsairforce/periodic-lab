@@ -1,5 +1,6 @@
 mod abundance;
 mod api;
+mod datacli;
 mod db;
 mod descriptions;
 mod glossary;
@@ -11,133 +12,301 @@ mod sources;
 mod uses;
 
 use std::env;
+use std::path::PathBuf;
+
+const HELP: &str = "\
+Periodic Lab — data lifecycle (see docs/seed-cli-design.md)
+  periodic-lab                         serve (seeds only on first run / empty DB)
+  periodic-lab seed [--only <unit>]... [--check] [--prune] [--data-dir <dir>]
+  periodic-lab fetch <source> [args]   network -> data files (never loads DB)
+      sources: molecules [--seed|name...|--3d-only] materials [--seed|formula...]
+               crystals [--source mp|cod] <Sym|id>...|--all
+               spectra <Sym>...|--all   descriptions --all|<Sym>...
+               images --all|<Sym>...    isotopes   decay
+  periodic-lab dump [--only <unit>]... [--out <dir>] [--overlay|--seed]
+  periodic-lab export ...              alias of dump
+  periodic-lab apply-overlay [--only <unit>]... [--data-dir <dir>]
+  units: elements descriptions isotopes molecules materials models uses abundance glossary crystals spectra
+Old import-*/fetch-* names still work as deprecated aliases (TODO remove after 2027-01).
+";
+
+fn data_dir(args: &[String]) -> PathBuf {
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        if a == "--data-dir" {
+            if let Some(v) = it.next() { return PathBuf::from(v); }
+        }
+        if let Some(v) = a.strip_prefix("--data-dir=") { return PathBuf::from(v); }
+    }
+    PathBuf::from(env::var("DATA_DIR").unwrap_or_else(|_| "data".into()))
+}
+fn only_units(args: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        if a == "--only" {
+            if let Some(v) = it.next() { out.push(v.clone()); }
+        } else if let Some(v) = a.strip_prefix("--only=") {
+            out.push(v.to_string());
+        }
+    }
+    out
+}
+fn flag(args: &[String], name: &str) -> bool { args.iter().any(|a| a == name) }
+fn opt_val(args: &[String], name: &str) -> Option<String> {
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        if a == name { return it.next().cloned(); }
+        if let Some(v) = a.strip_prefix(&format!("{name}=")) { return Some(v.to_string()); }
+    }
+    None
+}
+fn positional(args: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut skip = false;
+    for a in args {
+        if skip { skip = false; continue; }
+        if ["--only", "--data-dir", "--out", "--source", "--from"].contains(&a.as_str()) { skip = true; continue; }
+        if a.starts_with("--") { continue; }
+        out.push(a.clone());
+    }
+    out
+}
+
+async fn do_seed(pool: &sqlx::AnyPool, args: &[String]) -> anyhow::Result<()> {
+    let mut opts = datacli::SeedOptions::new(data_dir(args));
+    opts.only = only_units(args);
+    opts.check = flag(args, "--check");
+    opts.prune = flag(args, "--prune");
+    if let Some(from) = opt_val(args, "--from") {
+        // seed --only elements --from <pubchem.csv>
+        if opts.check { println!("would import elements from {from}"); return Ok(()); }
+        let n = import::import_reader(pool, std::fs::File::open(&from)?).await?;
+        println!("imported {n} elements from {from}");
+        return Ok(());
+    }
+    let reports = datacli::seed_run(pool, &opts).await?;
+    datacli::print_reports(&reports, opts.check);
+    if opts.check && reports.iter().any(|r| r.pending) {
+        anyhow::bail!("seed --check: pending changes (run `seed` or Settings > Reload seed data)");
+    }
+    Ok(())
+}
+
+async fn do_dump(pool: &sqlx::AnyPool, args: &[String]) -> anyhow::Result<()> {
+    let out = opt_val(args, "--out").map(PathBuf::from).unwrap_or_else(|| data_dir(args));
+    let mode = if flag(args, "--overlay") { datacli::ExportMode::Overlay } else { datacli::ExportMode::Seed };
+    for line in datacli::export(pool, &out, &only_units(args), mode).await? {
+        println!("wrote {line}");
+    }
+    Ok(())
+}
+
+async fn symbols_or_all(pool: &sqlx::AnyPool, args: &[String]) -> anyhow::Result<Vec<String>> {
+    if flag(args, "--all") {
+        // file/DB may be empty on a fresh checkout: fall back to the symbol table
+        let syms: Vec<String> = sqlx::query_scalar("SELECT symbol FROM elements ORDER BY atomic_number")
+            .fetch_all(pool).await.unwrap_or_default();
+        if syms.is_empty() {
+            return Ok(sources::SYMBOLS.iter().map(|s| s.to_string()).collect());
+        }
+        return Ok(syms);
+    }
+    Ok(positional(args))
+}
+
+/// fetch: network -> data files. Spectra/descriptions/images/isotopes/decay/
+/// molecule snapshot are pure file writes. Materials/crystals/3D conformers
+/// still fetch through the legacy DB importers and then dump snapshot files
+/// (seed side is file-based; pure fetch-to-file for those is deferred and
+/// announced, not faked).
+async fn do_fetch(pool: &sqlx::AnyPool, args: &[String]) -> anyhow::Result<()> {
+    let dir = data_dir(args);
+    let source = args.first().map(String::as_str).unwrap_or("");
+    let rest = &args[1.min(args.len())..];
+    match source {
+        "molecules" => {
+            if flag(rest, "--3d-only") {
+                let n = sources::fetch_missing_3d(pool).await?;
+                println!("note: 3D conformers fetched via legacy DB path, then dumped to SDF files");
+                // dump conformers to data/molecules_3d/<cid>.sdf
+                let rows: Vec<(i64, String)> = sqlx::query_as(
+                    "SELECT cid,sdf_3d FROM molecules WHERE sdf_3d IS NOT NULL AND sdf_3d<>'' AND model_source='pubchem'")
+                    .fetch_all(pool).await?;
+                std::fs::create_dir_all(dir.join("molecules_3d"))?;
+                for (cid, sdf) in &rows {
+                    std::fs::write(dir.join(format!("molecules_3d/{cid}.sdf")), sdf)?;
+                }
+                println!("found {n} conformers; {} SDF files in {}/molecules_3d", rows.len(), dir.display());
+            } else {
+                // ad-hoc names: append stub to curated list so the add sticks (design Q4)
+                if !flag(rest, "--seed") {
+                    let names = positional(rest);
+                    if !names.is_empty() {
+                        let list = dir.join("molecules.txt");
+                        let existing = std::fs::read_to_string(&list).unwrap_or_default();
+                        let mut add = String::new();
+                        for name in &names {
+                            if !existing.lines().any(|l| l.split('|').next().is_some_and(|q| q.trim().eq_ignore_ascii_case(name))) {
+                                add.push_str(&format!("{name}\n"));
+                                println!("appended stub '{name}' to {} (add family/tags there)", list.display());
+                            }
+                        }
+                        if !add.is_empty() {
+                            std::fs::write(&list, format!("{existing}{add}"))?;
+                        }
+                    }
+                }
+                let n = sources::export_molecule_snapshot(
+                    dir.join("molecules.txt").to_str().unwrap_or(seed::MOLECULES_FILE),
+                    &dir.join("molecules_snapshot.json")).await?;
+                println!("wrote {n} molecules to {}/molecules_snapshot.json", dir.display());
+            }
+        }
+        "materials" => {
+            println!("note: materials fetch still uses the legacy DB importer, then dumps materials_snapshot.json + CIFs (pure fetch-to-file deferred)");
+            let n = sources::import_materials(pool, rest, dir.join("materials.txt").to_str().unwrap_or(seed::MATERIALS_FILE)).await?;
+            for line in datacli::export(pool, &dir, &["materials".into()], datacli::ExportMode::Seed).await? {
+                println!("wrote {line}");
+            }
+            println!("fetched {n} materials");
+        }
+        "crystals" => {
+            println!("note: crystals fetch still uses the legacy DB importer, then dumps CIFs + index.csv (pure fetch-to-file deferred)");
+            let src = opt_val(rest, "--source").unwrap_or_else(|| "mp".into());
+            let targets = symbols_or_all(pool, rest).await?;
+            let n = if src == "cod" {
+                run_sources(pool, &targets, |p, a| Box::pin(sources::import_cod(p, a, 5))).await?
+            } else {
+                run_sources(pool, &targets, |p, a| Box::pin(sources::import_mp(p, a, 5))).await?
+            };
+            for line in datacli::export(pool, &dir, &["crystals".into()], datacli::ExportMode::Seed).await? {
+                println!("wrote {line}");
+            }
+            println!("fetched {n} crystal structures");
+        }
+        "spectra" => {
+            let syms = symbols_or_all(pool, rest).await?;
+            let n = datacli::fetch_spectra(&syms, &dir).await?;
+            println!("wrote {n} spectral lines to {}/spectral_lines.csv", dir.display());
+        }
+        "descriptions" => {
+            let n = descriptions::fetch(pool, rest, &dir.join("element_descriptions.json")).await?;
+            println!("fetched {n} descriptions into {}/element_descriptions.json", dir.display());
+        }
+        "images" => {
+            let n = descriptions::download_images(rest, &dir.join("element_descriptions.json"),
+                std::path::Path::new(descriptions::STATIC_DIR)).await?;
+            println!("downloaded {n} images");
+        }
+        "isotopes" => {
+            let n = isotopes::fetch(&dir.join("isotopes.csv")).await?;
+            println!("wrote {n} natural isotopes to {}/isotopes.csv", dir.display());
+        }
+        "decay" => {
+            let n = isotopes::fetch_decay(pool, &dir.join("isotopes.csv")).await?;
+            println!("filled {n} isotopes in {}/isotopes.csv", dir.display());
+        }
+        _ => anyhow::bail!("usage: fetch <molecules|materials|crystals|spectra|descriptions|images|isotopes|decay> [args]"),
+    }
+    println!("next: review with `git diff data/`, then `periodic-lab seed` (or Settings > Reload seed data) to load");
+    Ok(())
+}
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     dotenvy::dotenv().ok();
+    let args: Vec<String> = env::args().skip(1).collect();
+    let cmd = args.first().map(String::as_str).unwrap_or("");
+    if matches!(cmd, "help" | "--help" | "-h") {
+        print!("{HELP}");
+        return Ok(());
+    }
     let url = env::var("DATABASE_URL").unwrap_or_else(|_| "sqlite://periodic-lab.db?mode=rwc".into());
     let pool = db::connect(&url).await?;
-
-    let args: Vec<String> = env::args().skip(1).collect();
-    match args.first().map(String::as_str) {
-        // periodic-lab import <path.csv>  — upsert a PubChem periodic-table CSV
-        Some("import") => {
-            let path = args.get(1).ok_or_else(|| anyhow::anyhow!("usage: import <file.csv>"))?;
-            let n = import::import_reader(&pool, std::fs::File::open(path)?).await?;
-            println!("imported {n} elements");
+    let rest = &args[1.min(args.len())..];
+    match cmd {
+        "seed" => do_seed(&pool, rest).await?,
+        "fetch" => do_fetch(&pool, rest).await?,
+        "dump" | "export" => do_dump(&pool, rest).await?,
+        "apply-overlay" => {
+            for line in datacli::apply_overlays(&data_dir(rest), &only_units(rest)).await? {
+                println!("{line}");
+            }
+            println!("review with `git diff data/`, then commit and push so others benefit");
         }
-        // periodic-lab import-cod <Symbol|COD id>... | --all   e.g. `import-cod Fe Cu 9008536`
-        Some("import-cod") => {
-            let n = run_sources(&pool, &args[1..], |p, a| Box::pin(sources::import_cod(p, a, 5))).await?;
-            println!("imported {n} structures from COD");
+        // ---- deprecated aliases (TODO remove after 2027-01) ----
+        // Pure renames run the new verb; semantic changes run fetch+seed to
+        // reproduce the old end state, printing the new spelling.
+        "import" => {
+            eprintln!("note: 'import <file>' is now 'seed --only elements --from <file>'");
+            let path = rest.first().ok_or_else(|| anyhow::anyhow!("usage: import <file.csv>"))?;
+            do_seed(&pool, &["--only".into(), "elements".into(), "--from".into(), path.clone()]).await?;
         }
-        // periodic-lab import-mp <Symbol>... | --all           needs MP_API_KEY in .env
-        Some("import-mp") => {
-            let n = run_sources(&pool, &args[1..], |p, a| Box::pin(sources::import_mp(p, a, 5))).await?;
-            println!("imported {n} structures from Materials Project");
+        "import-isotopes" => { eprintln!("note: now 'seed --only isotopes'"); do_seed(&pool, &["--only".into(), "isotopes".into()]).await?; }
+        "import-descriptions" => { eprintln!("note: now 'seed --only descriptions'"); do_seed(&pool, &["--only".into(), "descriptions".into()]).await?; }
+        "import-uses" => { eprintln!("note: now 'seed --only uses'"); do_seed(&pool, &["--only".into(), "uses".into()]).await?; }
+        "import-models" => { eprintln!("note: now 'seed --only models'"); do_seed(&pool, &["--only".into(), "models".into()]).await?; }
+        "fetch-descriptions" => { eprintln!("note: now 'fetch descriptions'"); do_fetch(&pool, &[vec!["descriptions".into()], rest.to_vec()].concat()).await?; }
+        "download-images" => { eprintln!("note: now 'fetch images'"); do_fetch(&pool, &[vec!["images".into()], rest.to_vec()].concat()).await?; }
+        "fetch-isotopes" => {
+            eprintln!("note: now 'fetch isotopes' + 'seed --only isotopes'");
+            do_fetch(&pool, &["isotopes".into()]).await?;
+            do_seed(&pool, &["--only".into(), "isotopes".into()]).await?;
         }
-        // periodic-lab import-spectra <Symbol>... | --all   NIST ASD emission lines (visible range)
-        Some("import-spectra") => {
-            let n = run_sources(&pool, &args[1..], |p, a| Box::pin(sources::import_spectra(p, a))).await?;
-            println!("imported {n} spectral lines from NIST ASD");
+        "fetch-decay" => {
+            eprintln!("note: now 'fetch decay' + 'seed --only isotopes'");
+            do_fetch(&pool, &["decay".into()]).await?;
+            do_seed(&pool, &["--only".into(), "isotopes".into()]).await?;
         }
-        // periodic-lab import-molecules --seed | <name or CID>...   e.g. `import-molecules "acetic acid" 2244`
-        Some("import-molecules") => {
-            let n = sources::import_molecules(&pool, &args[1..], "data/molecules.txt").await?;
+        "export-molecule-snapshot" => {
+            eprintln!("note: now 'fetch molecules'");
+            do_fetch(&pool, &["molecules".into(), "--seed".into()]).await?;
+        }
+        "import-molecules" => {
+            eprintln!("note: now 'fetch molecules' + 'seed --only molecules' (plus legacy 3D conformer import)");
+            let n = sources::import_molecules(&pool, rest, seed::MOLECULES_FILE).await?;
             println!("imported {n} molecules from PubChem");
+            do_seed(&pool, &["--only".into(), "molecules".into()]).await?;
         }
-        // periodic-lab export-molecule-snapshot [path]   PubChem properties for the seed list -> bundled snapshot JSON (network)
-        Some("export-molecule-snapshot") => {
-            let out = args.get(1).map(String::as_str).unwrap_or(seed::SNAPSHOT_FILE);
-            let n = sources::export_molecule_snapshot(seed::MOLECULES_FILE, std::path::Path::new(out)).await?;
-            println!("wrote {n} molecules to {out}");
+        "import-materials" => {
+            eprintln!("note: now 'fetch materials' + 'seed --only materials'");
+            do_fetch(&pool, &[vec!["materials".into()], rest.to_vec()].concat()).await?;
+            do_seed(&pool, &["--only".into(), "materials".into()]).await?;
         }
-        // periodic-lab import-uses   data/{molecule,material}_uses.json -> database (offline)
-        Some("import-uses") => uses::import_all(&pool).await?,
-        // periodic-lab fetch-3d   retry PubChem 3D conformers for molecules that have none
-        Some("fetch-3d") => {
-            let n = sources::fetch_missing_3d(&pool).await?;
-            println!("found {n} conformers; for the rest, run `tools` gen-models (see README) then `import-models`");
+        "import-mp" => {
+            eprintln!("note: now 'fetch crystals --source mp' + 'seed --only crystals'");
+            do_fetch(&pool, &[vec!["crystals".into(), "--source".into(), "mp".into()], rest.to_vec()].concat()).await?;
+            do_seed(&pool, &["--only".into(), "crystals".into()]).await?;
         }
-        // periodic-lab import-models   data/molecules_3d/<cid>.sdf (staged by tools/) -> database (offline)
-        Some("import-models") => {
-            let n = models::import_dir(&pool, std::path::Path::new(models::DEFAULT_DIR)).await?;
-            println!("loaded {n} generated 3D models");
+        "import-cod" => {
+            eprintln!("note: now 'fetch crystals --source cod' + 'seed --only crystals'");
+            do_fetch(&pool, &[vec!["crystals".into(), "--source".into(), "cod".into()], rest.to_vec()].concat()).await?;
+            do_seed(&pool, &["--only".into(), "crystals".into()]).await?;
         }
-        // periodic-lab import-materials --seed | <formula>...   needs MP_API_KEY. e.g. `import-materials GaAs Fe2O3`
-        Some("import-materials") => {
-            let n = sources::import_materials(&pool, &args[1..], "data/materials.txt").await?;
-            println!("imported {n} materials from Materials Project");
+        "import-spectra" => {
+            eprintln!("note: now 'fetch spectra' + 'seed --only spectra'");
+            do_fetch(&pool, &[vec!["spectra".into()], rest.to_vec()].concat()).await?;
+            do_seed(&pool, &["--only".into(), "spectra".into()]).await?;
         }
-        // periodic-lab fetch-descriptions --all | <Symbol>...   Wikipedia -> data/element_descriptions.json (network)
-        Some("fetch-descriptions") => {
-            let n = descriptions::fetch(&pool, &args[1..], std::path::Path::new(descriptions::DEFAULT_FILE)).await?;
-            println!("fetched {n} descriptions into {}", descriptions::DEFAULT_FILE);
+        "fetch-3d" => {
+            eprintln!("note: now 'fetch molecules --3d-only' + 'seed --only models'");
+            do_fetch(&pool, &["molecules".into(), "--3d-only".into()]).await?;
+            do_seed(&pool, &["--only".into(), "models".into()]).await?;
         }
-        // periodic-lab download-images --all | <Symbol>...   save element photos to web/static/elements (network)
-        Some("download-images") => {
-            let n = descriptions::download_images(&args[1..], std::path::Path::new(descriptions::DEFAULT_FILE), std::path::Path::new(descriptions::STATIC_DIR)).await?;
-            println!("downloaded {n} images; run `import-descriptions` (or restart) to use them");
-        }
-        // periodic-lab fetch-isotopes   NIST natural isotopes -> data/isotopes.csv, then load into the DB
-        Some("fetch-isotopes") => {
-            let path = std::path::Path::new(isotopes::DEFAULT_FILE);
-            let n = isotopes::fetch(path).await?;
-            println!("wrote {n} natural isotopes to {}", isotopes::DEFAULT_FILE);
-            let n = isotopes::import_file(&pool, path).await?;
-            println!("loaded {n} isotopes");
-        }
-        // periodic-lab fetch-decay   stable/half-life/decay from PubChem into data/isotopes.csv (skips locked rows)
-        Some("fetch-decay") => {
-            let path = std::path::Path::new(isotopes::DEFAULT_FILE);
-            let n = isotopes::fetch_decay(&pool, path).await?;
-            println!("filled {n} isotopes in {}", isotopes::DEFAULT_FILE);
-            let n = isotopes::import_file(&pool, path).await?;
-            println!("loaded {n} isotopes");
-        }
-        // periodic-lab import-isotopes   data/isotopes.csv -> database (offline)
-        Some("import-isotopes") => {
-            let n = isotopes::import_file(&pool, std::path::Path::new(isotopes::DEFAULT_FILE)).await?;
-            println!("loaded {n} isotopes");
-        }
-        // periodic-lab import-descriptions   data/element_descriptions.json -> database (offline)
-        Some("import-descriptions") => {
-            let n = descriptions::import_file(&pool, std::path::Path::new(descriptions::DEFAULT_FILE)).await?;
-            println!("loaded {n} element descriptions");
-        }
-        _ => {
-            if import::seed_if_empty(&pool).await? {
-                println!("seeded database from bundled PubChem CSV");
+        "" => {
+            // Serve. Seed ONLY on first run (empty DB): the database is the
+            // working store after that; reloads are explicit (Settings/CLI).
+            let dir = data_dir(&args);
+            if datacli::seed_if_first_run(&pool, &dir).await? {
+                println!("first run: seeded database from {} (+ overlays)", dir.display());
             }
-            let n = descriptions::import_file(&pool, std::path::Path::new(descriptions::DEFAULT_FILE)).await?;
-            println!("loaded {n} element descriptions");
-            let n = isotopes::import_file(&pool, std::path::Path::new(isotopes::DEFAULT_FILE)).await?;
-            println!("loaded {n} isotopes");
-            // offline seed rows so molecules/materials pages are populated before any network import;
-            // before models/uses so descriptions attach to the seed rows too
-            let n = seed::seed_molecules(&pool, std::path::Path::new(seed::MOLECULES_FILE), std::path::Path::new(seed::SNAPSHOT_FILE)).await?;
-            if n > 0 {
-                println!("seeded {n} molecules from {} + {} (run `import-molecules --seed` for 3D conformers)", seed::MOLECULES_FILE, seed::SNAPSHOT_FILE);
-            }
-            let n = seed::seed_materials(&pool, std::path::Path::new(seed::MATERIALS_FILE)).await?;
-            if n > 0 {
-                println!("seeded {n} materials from {} (run `import-materials --seed` for structures)", seed::MATERIALS_FILE);
-            }
-            let n = models::import_dir(&pool, std::path::Path::new(models::DEFAULT_DIR)).await?;
-            println!("loaded {n} generated 3D models");
-            uses::import_all(&pool).await?;
-            let n = abundance::import_file(&pool, std::path::Path::new(abundance::DEFAULT_FILE)).await?;
-            println!("loaded abundance for {n} elements");
-            let n = glossary::import_file(&pool, std::path::Path::new(glossary::DEFAULT_FILE)).await?;
-            println!("loaded {n} glossary terms");
-            let dir = env::var("CRYSTAL_DIR").unwrap_or_else(|_| "data/crystals".into());
-            let n = import::import_crystals(&pool, std::path::Path::new(&dir)).await?;
-            println!("loaded {n} crystal structures from {dir}");
             let addr = env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:3000".into());
             let listener = tokio::net::TcpListener::bind(&addr).await?;
             println!("listening on http://{addr}");
             axum::serve(listener, api::router(pool)).await?;
         }
+        other => anyhow::bail!("unknown command '{other}'\n{HELP}"),
     }
     Ok(())
 }
@@ -152,11 +321,17 @@ async fn run_sources(
     f: impl for<'a> Fn(&'a sqlx::AnyPool, &'a [String]) -> ImportFut<'a>,
 ) -> anyhow::Result<usize> {
     if args.first().map(String::as_str) != Some("--all") {
-        return f(pool, args).await;
+        // also accept --all anywhere (fetch crystals --source mp --all)
+        if !args.iter().any(|a| a == "--all") {
+            return f(pool, args).await;
+        }
     }
     let symbols: Vec<String> = sqlx::query_scalar("SELECT symbol FROM elements ORDER BY atomic_number")
         .fetch_all(pool)
         .await?;
+    let symbols = if symbols.is_empty() {
+        sources::SYMBOLS.iter().map(|s| s.to_string()).collect()
+    } else { symbols };
     let (mut total, mut failed) = (0, Vec::new());
     for (i, sym) in symbols.iter().enumerate() {
         match f(pool, std::slice::from_ref(sym)).await {
