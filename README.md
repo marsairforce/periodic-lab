@@ -3,6 +3,10 @@
 Periodic table explorer: Rust (axum, tokio, sqlx) backend and a SvelteKit frontend with Bohr models,
 orbital diagrams, emission spectra, molecules (2D/3D) and solid-state materials with 3D crystal structures (3Dmol.js). Dark theme by default.
 
+![Periodic Lab periodic table view: all 118 elements with CPK colours, search, colour-by picker and discovery-year slider](docs/screenshot.png)
+
+![Periodic Lab element detail page for silicon: property cards, molar-mass converter and abundance bars](docs/screenshot-element.png)
+
 ## Prerequisites
 - Rust (edition 2024 toolchain) and Node.js 20+
 - Optional: a [Materials Project API key](https://next-gen.materialsproject.org/api) for crystal-structure imports
