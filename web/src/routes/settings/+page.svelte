@@ -110,7 +110,7 @@
 <div class="form">
 	<input bind:value={term} placeholder="Term" aria-label="Term" />
 	<input bind:value={category} placeholder="Category" aria-label="Category" />
-	<input bind:value={definition} placeholder="Definition" aria-label="Definition" />
+	<textarea bind:value={definition} placeholder="Definition" aria-label="Definition" rows="5"></textarea>
 	<button disabled={busy || !term || !definition} onclick={addTerm}>Add term</button>
 </div>
 
@@ -128,6 +128,7 @@
 	.dirty { color: var(--electron); }
 	.clean { color: var(--tag); }
 	.form { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-	input { background: var(--surface); color: var(--text); border: 1px solid var(--border);
-		border-radius: 6px; padding: 0.45rem 0.6rem; }
+	input, textarea { background: var(--surface); color: var(--text); border: 1px solid var(--border);
+		border-radius: 6px; padding: 0.45rem 0.6rem; font: inherit; }
+	textarea { flex-basis: 100%; resize: vertical; line-height: 1.45; }
 </style>
