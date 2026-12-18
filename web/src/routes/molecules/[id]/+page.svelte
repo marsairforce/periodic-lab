@@ -29,7 +29,7 @@
 <section class="card">
 	<h1>{m.name}</h1>
 	{#if m.formula}<p class="formula"><Formula formula={m.formula} /> <span class="w">{m.molecular_weight ?? '—'} g/mol</span></p>{/if}
-	{#if m.seed_only}<p class="seed">Seed entry from the bundled list — structure not imported yet. Run <code>cargo run -- import-molecules --seed</code> to fetch it from PubChem.</p>{/if}
+	{#if m.seed_only}<p class="seed">Seed entry from the bundled list — structure not in the snapshot yet. Run <code>cargo run -- fetch molecules --seed</code> then <code>cargo run -- seed --only molecules</code>.</p>{/if}
 	{#if m.uses}<p class="uses"><b>What it's for</b> {m.uses}</p>{/if}
 	{#if m.family || m.tags}
 		<div class="badges">
@@ -57,7 +57,7 @@
 <section class="panel">
 	{#if tab === '2d'}
 		{#if m.seed_only || !m.smiles}
-			<p class="empty">No structure yet for {m.name}: this is a seed entry. Run <code>cargo run -- import-molecules --seed</code> to fetch it from PubChem.</p>
+			<p class="empty">No structure yet for {m.name}: this is a seed entry. Run <code>cargo run -- fetch molecules --seed</code> then <code>cargo run -- seed --only molecules</code>.</p>
 		{:else}
 			<div class="draw"><Smiles2D smiles={m.smiles} width={640} height={420} onerror={(e) => (err = e)} /></div>
 			{#if err}<p class="empty">Couldn’t draw this SMILES: {err}</p>{/if}
@@ -67,15 +67,15 @@
 			<Molecule3D sdf={m.sdf_3d} />
 			<p class="meta">Drag to rotate, scroll to zoom. {m.model_source === 'rdkit' ? 'Computed geometry (RDKit, approximate), not an experimental structure.' : '3D conformer from PubChem.'}</p>
 		{:else if m.seed_only}
-			<p class="empty">No 3D model yet for {m.name}: this is a seed entry. Run <code>cargo run -- import-molecules --seed</code> to fetch it from PubChem.</p>
+			<p class="empty">No 3D model yet for {m.name}. Run <code>cargo run -- fetch molecules --3d</code> then <code>cargo run -- seed --only models</code> to fetch/load PubChem conformers.</p>
 		{:else}
-			<p class="empty">No 3D model for {m.name}: PubChem has no conformer, and the compound (a salt, metal complex or similar) is not one we can generate reliably.</p>
+			<p class="empty">No 3D model for {m.name}: PubChem has no conformer and no bundled RDKit geometry. <code>cargo run -- fetch molecules --3d</code> retries PubChem; <code>tools/</code> can generate one for suitable compounds.</p>
 		{/if}
 	{:else if tab === 'mass'}
 		{#if m.formula}
 			<Composition formula={m.formula} elements={data.elements} particle="molecules" />
 		{:else}
-			<p class="empty">No formula yet for {m.name}: this is a seed entry, enriched by <code>cargo run -- import-molecules --seed</code>.</p>
+			<p class="empty">No formula yet for {m.name}: this is a seed entry, enriched by <code>cargo run -- fetch molecules --seed</code> + <code>seed --only molecules</code>.</p>
 		{/if}
 	{:else}
 		<dl>

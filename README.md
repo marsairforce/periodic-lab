@@ -31,7 +31,9 @@ recurring patterns across apps: [PATTERNS.md](PATTERNS.md)). On **first run**
 (empty database) the app auto-loads seed + overlay files, so a fresh checkout
 is fully browsable offline: 118 elements, descriptions, isotopes, glossary,
 abundance, crystals, 194 molecules with formula/SMILES from the bundled
-PubChem snapshot, 166 materials, bundled 3D models. **Later boots do not
+PubChem snapshot, 166 materials, and bundled 3D models for the seed
+molecules (PubChem conformers + RDKit geometries, provenance in
+`data/molecules_3d/index.csv`). **Later boots do not
 reload files.** Synchronisation after that is explicit, like git:
 
 - **Settings page** (`/settings`): collections with row counts and a dirty
@@ -54,7 +56,7 @@ deprecated aliases and print the new spelling):
     cargo run -- fetch spectra --all          # NIST ASD -> data/spectral_lines.csv
     cargo run -- fetch molecules --seed       # PubChem -> data/molecules_snapshot.json
     cargo run -- fetch molecules "acetic acid"  # also appends a stub to data/molecules.txt
-    cargo run -- fetch molecules --3d-only    # PubChem conformers -> data/molecules_3d/*.sdf
+    cargo run -- fetch molecules --3d         # PubChem conformers -> data/molecules_3d/*.sdf (+ index.csv)
     cargo run -- fetch materials --seed       # Materials Project (MP_API_KEY) -> snapshot + CIFs
     cargo run -- fetch crystals --source mp --all   # or --source cod
     cargo run -- fetch descriptions --all     # Wikipedia -> data/element_descriptions.json
@@ -78,9 +80,10 @@ deprecated aliases and print the new spelling):
     cargo run -- apply-overlay
 
 Units: `elements descriptions isotopes molecules materials models uses
-abundance glossary crystals spectra`. Note: materials/crystals/3D fetch
+abundance glossary crystals spectra`. Note: materials/crystals fetch
 still passes through the legacy DB importers and then dumps snapshot files
-(the CLI says so); seed side is file-based for everything. Hand-editing a
+(the CLI says so); molecule snapshot and 3D conformers fetch purely to
+files, and the seed side is file-based for everything. Hand-editing a
 seed file takes effect on the next explicit `seed`/Reload — not on restart.
 `locked` entries in descriptions/isotopes survive fetch refreshes.
 
@@ -120,7 +123,7 @@ seed file takes effect on the next explicit `seed`/Reload — not on restart.
 - Wikipedia (element descriptions, CC BY-SA 4.0) and Wikimedia Commons (element photos, each with its own credit and license); both are stored with attribution in `data/element_descriptions.json` and shown on the element page. Photos are served from local copies in `web/static/elements` (each file keeps its own license; see the credit under the photo)
 - NIST Atomic Spectra Database (emission lines)
 - Element abundance (crust, seawater, Solar System, human body): CRC Handbook, Kaye & Laby, Greenwood, Ahrens and Emsley values via Wikipedia's data pages. Regenerate `data/abundance.json` with `python3 scripts/gen_abundance.py`
-- PubChem compounds (molecules, SMILES, 3D conformers). `data/molecules_snapshot.json` is a bundled snapshot of the seed molecules' properties (CID, formula, SMILES, IUPAC name, molecular weight, InChIKey; no 3D SDFs) retrieved from PubChem PUG REST — the file records its source and retrieval date, and `cargo run -- fetch molecules --seed` regenerates it. What still needs network: 3D conformers, emission spectra, and Materials Project crystal structures (all via `fetch`, above)
+- PubChem compounds (molecules, SMILES, 3D conformers). `data/molecules_snapshot.json` is a bundled snapshot of the seed molecules' properties (CID, formula, SMILES, IUPAC name, molecular weight, InChIKey) retrieved from PubChem PUG REST — the file records its source and retrieval date, and `cargo run -- fetch molecules --seed` regenerates it. 3D models are bundled in `data/molecules_3d/<cid>.sdf`: PubChem conformers fetched by `cargo run -- fetch molecules --3d`, plus RDKit-computed geometries (from `tools/`) for compounds PubChem has no conformer for; `data/molecules_3d/index.csv` records per-file source (`pubchem`/`rdkit`) and retrieval date. What still needs network to refresh: emission spectra and Materials Project crystal structures (via `fetch`, above)
 - Materials Project (element polymorphs and solid-state materials; band gaps are DFT values, which underestimate real gaps)
 - Crystallography Open Database (crystal structures)
 - `scripts/gen_crystals.py` regenerates the bundled prototype CIFs
@@ -142,7 +145,8 @@ More spectrum views (absorption, ions), draw-a-molecule editor (JSME/Ketcher).
 
 - `cd tools && uv run smiles-to-3d "CCO" -o ethanol.sdf` converts any SMILES to an SDF/MOL/XYZ/PDB file, handy on its own.
 - `uv run gen-models` stages computed 3D models in `data/molecules_3d/` for molecules PubChem has no conformer for;
-  `cargo run -- seed --only models` loads them. `cargo run -- fetch molecules --3d-only` first retries PubChem.
+  `cargo run -- seed --only models` loads them. `cargo run -- fetch molecules --3d` fetches PubChem
+  conformers to the same directory (never overwriting existing files) and updates `index.csv`.
 
 See [tools/README.md](tools/README.md).
 

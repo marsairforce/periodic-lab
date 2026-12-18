@@ -60,15 +60,15 @@
 		{/if}
 		<strong>{m.name}</strong>
 		{#if m.formula}<span class="f"><Formula formula={m.formula} /></span>{/if}
-		<small>{#if m.seed_only}seed entry — run <code>import-molecules --seed</code>{:else}{m.molecular_weight ?? '—'} g/mol{/if}{#if m.family && !grouped} · {m.family}{/if}</small>
+		<small>{#if m.seed_only}seed entry — run <code>fetch molecules --seed</code> + <code>seed</code>{:else}{m.molecular_weight ?? '—'} g/mol{/if}{#if m.family && !grouped} · {m.family}{/if}</small>
 	</a>
 {/snippet}
 
 {#if !data.molecules.length}
 	{#if active}
-		<p class="empty">No molecules match these filters. Import more with <code>cargo run -- import-molecules "name"</code>.</p>
+		<p class="empty">No molecules match these filters. Add more with <code>cargo run -- fetch molecules "name"</code> then <code>cargo run -- seed --only molecules</code>.</p>
 	{:else}
-		<p class="empty">No molecules yet. The bundled seed list (<code>data/molecules.txt</code>) normally populates this page at startup; run <code>cargo run -- import-molecules --seed</code> to fetch structures from PubChem.</p>
+		<p class="empty">No molecules yet. The bundled seed list (<code>data/molecules.txt</code> + snapshot) normally populates this page on first run; run <code>cargo run -- seed --only molecules</code> to load it, or Settings &gt; Reload seed data.</p>
 	{/if}
 {:else if grouped}
 	{#each groups as [family, mols] (family)}

@@ -70,9 +70,17 @@ pattern repeats or diverges. Keep entries concise and factual.
   Regeneration is a subcommand of the app itself, reusing its API client and
   retry/pacing logic.
 - **Where used:** Periodic Lab molecules snapshot (194/194 PubChem
-  CID/formula/SMILES, 56 KB, no 3D blobs); materials snapshot + CIFs and
+  CID/formula/SMILES, 56 KB); materials snapshot + CIFs and
   spectral-lines CSV added by dump/fetch. Bandscope: curated allocations /
   receivers / notable JSON are the hand-written equivalent.
+- **Update (2026-12-18, later):** snapshot-without-3D left ordinary
+  molecules (water, ethanol) showing 'no 3d model' on a fresh checkout —
+  bootstrap completeness is per-feature, not per-table. PubChem conformers
+  are now bundled too (`fetch molecules --3d`, pure fetch-to-file, never
+  overwriting existing files), sharing `data/molecules_3d/` with the
+  RDKit-computed models; `index.csv` there records per-file provenance
+  (`pubchem`/`rdkit` + retrieval date), and seed import respects it
+  (PubChem replaces RDKit, never the reverse).
 - **Divergence:** none yet; Bandscope has no network source to snapshot.
 
 ## 2026-12-18 — Source-tier column

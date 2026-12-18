@@ -567,6 +567,81 @@ pub async fn fetch_missing_3d(pool: &AnyPool) -> anyhow::Result<usize> {
     Ok(found)
 }
 
+
+/// Outcome of `fetch molecules --3d`.
+pub struct Fetch3dReport {
+    pub fetched: usize,
+    pub already_present: usize,
+    /// (name, cid) PubChem has no conformer for and no bundled model exists.
+    pub missing: Vec<(String, i64)>,
+    pub failed: Vec<String>,
+}
+
+/// Fetch PubChem 3D conformers straight to files: for every molecule in the
+/// bundled snapshot with no `data/molecules_3d/<cid>.sdf` yet, download the
+/// conformer SDF and write it, recording provenance in `index.csv`.
+/// Existing files are never overwritten (the RDKit models stay RDKit), and
+/// the database is not touched — `seed --only models` loads the files.
+pub async fn fetch_3d_files(
+    snapshot_path: &std::path::Path,
+    models_dir: &std::path::Path,
+) -> anyhow::Result<Fetch3dReport> {
+    let text = std::fs::read_to_string(snapshot_path)
+        .with_context(|| format!("reading {}", snapshot_path.display()))?;
+    let snap: crate::seed::MoleculeSnapshot = serde_json::from_str(&text)
+        .with_context(|| format!("parsing {}", snapshot_path.display()))?;
+    std::fs::create_dir_all(models_dir)?;
+    let mut index = crate::models::read_index(models_dir)?;
+    // Backfill index entries for pre-existing unlisted files (RDKit models).
+    for entry in std::fs::read_dir(models_dir)? {
+        let path = entry?.path();
+        if path.extension().and_then(|e| e.to_str()) == Some("sdf") {
+            if let Some(cid) = path.file_stem().and_then(|s| s.to_str()).and_then(|s| s.parse::<i64>().ok()) {
+                index.entry(cid).or_insert(crate::models::ModelIndexEntry {
+                    cid,
+                    source: "rdkit".into(),
+                    retrieved: String::new(),
+                });
+            }
+        }
+    }
+    let http = client()?;
+    let mut report = Fetch3dReport { fetched: 0, already_present: 0, missing: Vec::new(), failed: Vec::new() };
+    let todo: Vec<_> = snap.molecules.iter().filter(|m| {
+        if models_dir.join(format!("{}.sdf", m.cid)).exists() {
+            report.already_present += 1;
+            false
+        } else {
+            true
+        }
+    }).collect();
+    for (i, m) in todo.iter().enumerate() {
+        match fetch_sdf(&http, m.cid).await {
+            Ok(Some(sdf)) => {
+                std::fs::write(models_dir.join(format!("{}.sdf", m.cid)), sdf)?;
+                index.insert(m.cid, crate::models::ModelIndexEntry {
+                    cid: m.cid,
+                    source: "pubchem".into(),
+                    retrieved: today_utc(),
+                });
+                report.fetched += 1;
+                println!("[{}/{}] {} (CID {}): ok", i + 1, todo.len(), m.name, m.cid);
+            }
+            Ok(None) => {
+                println!("[{}/{}] {} (CID {}): PubChem has no 3D conformer", i + 1, todo.len(), m.name, m.cid);
+                report.missing.push((m.name.clone(), m.cid));
+            }
+            Err(e) => {
+                eprintln!("[{}/{}] {} (CID {}): FAILED: {e:#}", i + 1, todo.len(), m.name, m.cid);
+                report.failed.push(m.name.clone());
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await; // PubChem asks for <= 5 requests/second
+    }
+    crate::models::write_index(models_dir, &index)?;
+    Ok(report)
+}
+
 fn urlencode(s: &str) -> String {
     s.bytes()
         .map(|b| match b {

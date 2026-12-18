@@ -19,7 +19,7 @@ Periodic Lab — data lifecycle (see docs/seed-cli-design.md)
   periodic-lab                         serve (seeds only on first run / empty DB)
   periodic-lab seed [--only <unit>]... [--check] [--prune] [--data-dir <dir>]
   periodic-lab fetch <source> [args]   network -> data files (never loads DB)
-      sources: molecules [--seed|name...|--3d-only] materials [--seed|formula...]
+      sources: molecules [--seed|name...|--3d] materials [--seed|formula...]
                crystals [--source mp|cod] <Sym|id>...|--all
                spectra <Sym>...|--all   descriptions --all|<Sym>...
                images --all|<Sym>...    isotopes   decay
@@ -116,7 +116,7 @@ async fn symbols_or_all(pool: &sqlx::AnyPool, args: &[String]) -> anyhow::Result
 }
 
 /// fetch: network -> data files. Spectra/descriptions/images/isotopes/decay/
-/// molecule snapshot are pure file writes. Materials/crystals/3D conformers
+/// molecule snapshot and 3D conformers are pure file writes. Materials/crystals
 /// still fetch through the legacy DB importers and then dump snapshot files
 /// (seed side is file-based; pure fetch-to-file for those is deferred and
 /// announced, not faked).
@@ -126,18 +126,25 @@ async fn do_fetch(pool: &sqlx::AnyPool, args: &[String]) -> anyhow::Result<()> {
     let rest = &args[1.min(args.len())..];
     match source {
         "molecules" => {
-            if flag(rest, "--3d-only") {
-                let n = sources::fetch_missing_3d(pool).await?;
-                println!("note: 3D conformers fetched via legacy DB path, then dumped to SDF files");
-                // dump conformers to data/molecules_3d/<cid>.sdf
-                let rows: Vec<(i64, String)> = sqlx::query_as(
-                    "SELECT cid,sdf_3d FROM molecules WHERE sdf_3d IS NOT NULL AND sdf_3d<>'' AND model_source='pubchem'")
-                    .fetch_all(pool).await?;
-                std::fs::create_dir_all(dir.join("molecules_3d"))?;
-                for (cid, sdf) in &rows {
-                    std::fs::write(dir.join(format!("molecules_3d/{cid}.sdf")), sdf)?;
+            if flag(rest, "--3d") || flag(rest, "--3d-only") {
+                // Pure fetch-to-file: snapshot CIDs -> data/molecules_3d/<cid>.sdf
+                // (+ index.csv provenance). Existing files (RDKit models) are
+                // never overwritten; the DB is not touched.
+                let report = sources::fetch_3d_files(
+                    &dir.join("molecules_snapshot.json"),
+                    &dir.join("molecules_3d"),
+                ).await?;
+                println!(
+                    "3D models: {} fetched from PubChem, {} already present, {} still missing",
+                    report.fetched, report.already_present, report.missing.len()
+                );
+                if !report.missing.is_empty() {
+                    println!("no PubChem conformer and no bundled model: {}",
+                        report.missing.iter().map(|(n, c)| format!("{n} (CID {c})")).collect::<Vec<_>>().join(", "));
                 }
-                println!("found {n} conformers; {} SDF files in {}/molecules_3d", rows.len(), dir.display());
+                if !report.failed.is_empty() {
+                    anyhow::bail!("{} fetches failed (re-run to retry): {}", report.failed.len(), report.failed.join(", "));
+                }
             } else {
                 // ad-hoc names: append stub to curated list so the add sticks (design Q4)
                 if !flag(rest, "--seed") {
@@ -290,8 +297,8 @@ async fn main() -> anyhow::Result<()> {
             do_seed(&pool, &["--only".into(), "spectra".into()]).await?;
         }
         "fetch-3d" => {
-            eprintln!("note: now 'fetch molecules --3d-only' + 'seed --only models'");
-            do_fetch(&pool, &["molecules".into(), "--3d-only".into()]).await?;
+            eprintln!("note: now 'fetch molecules --3d' + 'seed --only models'");
+            do_fetch(&pool, &["molecules".into(), "--3d".into()]).await?;
             do_seed(&pool, &["--only".into(), "models".into()]).await?;
         }
         "" => {
