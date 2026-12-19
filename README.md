@@ -21,6 +21,7 @@ Edit `.env` (gitignored; credentials live here):
 | Variable | Purpose |
 |---|---|
 | `DATABASE_URL` | `sqlite://periodic-lab.db?mode=rwc` (default), or `postgres://USER:PASSWORD@host:5432/db` |
+| `PERIODIC_LAB_DB_SCHEMA` | Postgres only: dedicated schema inside a shared database (e.g. `periodic_lab` in `app_dev`); unset = `public` |
 | `BIND_ADDR` | API address, default `127.0.0.1:3000` |
 | `MP_API_KEY` | Materials Project key, needed for `fetch crystals --source mp` / `fetch materials` |
 | `COD_BASE_URL` | Optional COD mirror, default `https://www.crystallography.net/cod` |
@@ -43,7 +44,8 @@ reload files.** Synchronisation after that is explicit, like git:
 - **Settings page** (`/settings`): collections with row counts and a dirty
   indicator (unexported edits), **Preview reload diff**, **Reload seed
   data** (merge), **Reset to seed data** (destructive), **Export** to
-  overlay or seed files, and glossary add.
+  overlay or seed files, glossary add, and the **Database backend**
+  migration wizard (below).
 - **Overlay files**: curated collections (molecules, materials, glossary)
   may have a gitignored `data/<collection>-user.csv` merged over the seed
   file by stable key, user wins. Add = user layer only; edit a seed row =
@@ -119,7 +121,7 @@ seed file takes effect on the next explicit `seed`/Reload — not on restart.
 - `/molecules/draw` type a SMILES string and see its 2D structure live
 - `/calculator` molar mass calculator: type a formula such as `H2SO4`, `Ca(OH)2` or `CuSO4·5H2O` for the molar mass, per-element percent by mass and a grams / moles / particles converter. The same breakdown is on each element (Overview, plus the weighted-average isotope sum on Isotopes), molecule and material page
 - `/compare?a=Fe&b=Cu` two elements side by side: properties with scaled bars, plain-language takeaways and Bohr models; linked from the periodic table and each element page
-- `/settings` data import/export: collections, dirty state, reload preview/apply, reset, export overlay/seed, glossary add
+- `/settings` data import/export: collections, dirty state, reload preview/apply, reset, export overlay/seed, glossary add, Database backend migration wizard (SQLite <-> PostgreSQL)
 - `/glossary` searchable glossary (category chips, A–Z jump bar, `/glossary#band-gap` anchors). Edit `data/glossary.json` then Reload seed data in Settings (or `cargo run -- seed --only glossary`); dotted-underlined terms around the site link to it
 
 ## Data sources
@@ -132,9 +134,45 @@ seed file takes effect on the next explicit `seed`/Reload — not on restart.
 - Crystallography Open Database (crystal structures)
 - `scripts/gen_crystals.py` regenerates the bundled prototype CIFs
 
-## PostgreSQL
-Set `DATABASE_URL=postgres://...` in `.env`. The sqlx `Any` driver and portable migrations mean no code change.
-(Only SQLite has been tested so far.)
+## PostgreSQL / changing backend
+
+SQLite is the starting point; PostgreSQL is the operator's own server
+(there is deliberately no Postgres service in compose). To move:
+
+1. Create the database/user (and optionally a dedicated schema) on your
+   Postgres, e.g. database `app_dev`, user `periodic_lab`, schema
+   `periodic_lab` owned by that user (least privilege: CONNECT on the
+   database + ownership of its schema; the wizard creates the schema
+   if missing and you grant CREATE on the database instead).
+2. Settings > **Database backend**: the form is prefilled for that shape
+   (`host.docker.internal` reaches Postgres on the Docker host). **Test
+   connect** first — errors are categorized (unreachable / auth /
+   pg_hba / missing database…). Then **Migrate**: writes pause
+   (maintenance 503, reads stay up), every durable table copies with
+   ids preserved, row counts are verified, and a non-empty target is
+   refused unless you tick wipe and type `WIPE`. The old database is
+   untouched and remains the fallback.
+3. The wizard shows the environment to set — it never writes `.env`
+   itself (in Kubernetes that value is a Helm secret):
+
+       DATABASE_URL=postgres://periodic_lab:…@host.docker.internal:5432/app_dev
+       PERIODIC_LAB_DB_SCHEMA=periodic_lab
+
+   Update `.env` / compose environment / Helm secret and restart.
+   Seed and `*-user.csv` overlay files are untouched; **Reload seed
+   data keeps working** on the new backend exactly as before.
+
+CLI twin (stop the server first; the CLI cannot pause a running one):
+
+    periodic-lab test-db    --to postgres://periodic_lab:…@host:5432/app_dev --schema periodic_lab
+    periodic-lab migrate-db --to postgres://periodic_lab:…@host:5432/app_dev --schema periodic_lab [--wipe]
+
+Migrations live in `migrations/sqlite/` (original files, checksums
+unchanged) and `migrations/postgres/`, same versions, kept in
+lockstep. Queries are written in the portable subset both engines
+accept (`$n` placeholders, BIGINT/DOUBLE PRECISION/TEXT, `lower()`
+matching, no bare `LIKE`). The SQLite→SQLite copy is covered by
+tests; a real Postgres run is the operator's to verify.
 
 ## Tests
     cargo test                 # importer parsers (CIF, Materials Project, NIST)
@@ -167,7 +205,7 @@ docker compose up --build            # http://localhost:8080  (WEB_PORT=9000 to 
 - First start (empty DB volume) seeds everything from the bundled `data/` baked into the api image,
   so the app is fully browsable offline. Later boots do not reload files; use Settings > Reload
   seed data or `docker compose run --rm api seed`.
-- The SQLite database lives in the `db` volume, so it survives rebuilds. For PostgreSQL (untested) set `DATABASE_URL` for `api`.
+- The SQLite database lives in the `db` volume, so it survives rebuilds. For PostgreSQL set `DATABASE_URL` (+ `PERIODIC_LAB_DB_SCHEMA`) for `api` — compose passes both through from `.env`; see *PostgreSQL / changing backend* above. Keep the `db` volume either way: it is the fallback until you delete it.
 - Data files are baked into the image, so edited seed/overlay files need a rebuild — or mount them
   live for the edit-reload workflow with a compose override: `volumes: ["./data:/app/data"]` on `api`
   (writable if you want Settings export / fetch to write files from inside the container; the

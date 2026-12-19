@@ -402,7 +402,7 @@ mod tests {
             .connect("sqlite::memory:")
             .await
             .unwrap();
-        sqlx::migrate!("./migrations").run(&pool).await.unwrap();
+        sqlx::migrate!("./migrations/sqlite").run(&pool).await.unwrap();
 
         let dir = std::env::temp_dir().join(format!("periodic-lab-seed-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -464,7 +464,7 @@ mod tests {
             .connect("sqlite::memory:")
             .await
             .unwrap();
-        sqlx::migrate!("./migrations").run(&pool).await.unwrap();
+        sqlx::migrate!("./migrations/sqlite").run(&pool).await.unwrap();
 
         let dir = std::env::temp_dir().join(format!("periodic-lab-snapshot-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -496,7 +496,7 @@ mod tests {
             (962, "H2O".into(), "O".into(), Some("inorganic".into()), Some("A solvent.".into()), Some("snapshot".into()))
         );
         let (total, seeds): (i64, i64) =
-            sqlx::query_as("SELECT COUNT(*), SUM(cid < 0) FROM molecules").fetch_one(&pool).await.unwrap();
+            sqlx::query_as("SELECT COUNT(*), CAST(SUM(CASE WHEN cid < 0 THEN 1 ELSE 0 END) AS BIGINT) FROM molecules").fetch_one(&pool).await.unwrap();
         assert_eq!((total, seeds), (2, 1)); // upgraded, not duplicated
 
         // re-seeding is a no-op

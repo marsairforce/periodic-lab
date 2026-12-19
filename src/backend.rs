@@ -1,0 +1,1659 @@
+//! "Change backend" migration: move Periodic Lab's data from the
+//! current database to a new one (SQLite <-> PostgreSQL), the
+//! JamWiki/Gogs setup-wizard shape, mirrored from Janus Phase 1.5
+//! via Bandscope's wizard (bandscope 1264d16).
+//!
+//! The contract, same as Janus/Bandscope:
+//!   * The app NEVER writes `.env`. In a Kubernetes/Helm deployment
+//!     that file is a managed secret; the wizard tests, migrates,
+//!     then tells the operator what to update (`DATABASE_URL`,
+//!     plus `PERIODIC_LAB_DB_SCHEMA` when a schema is in play).
+//!     They restart Periodic Lab pointing at the new backend. The
+//!     old database is untouched and remains the fallback.
+//!   * Target credentials exist only for the duration of one
+//!     request: never stored, never logged. Failure diagnostics
+//!     give the operator an actionable error *category*
+//!     (unreachable, auth failed, no pg_hba entry, ...); the
+//!     server log gets the sanitized underlying detail; neither
+//!     ever contains the password or a credential-bearing URL.
+//!   * Everything durable migrates: elements (with descriptions,
+//!     abundance), isotopes, crystal structures, spectral lines,
+//!     molecules, materials, glossary and `collection_state`
+//!     (the Settings dirty-tracking bookkeeping), ids preserved.
+//!     Periodic Lab has no sessions/auth tables yet, so there are
+//!     no ephemeral exclusions — when Janus indoctrination lands,
+//!     its session tables must be added to PERIODIC_LAB_TABLES as
+//!     known-but-uncopied, like Bandscope's.
+//!   * Seed/overlay files are untouched: rows copy as-is (source
+//!     tiers included), `*-user.csv` overlays remain files in
+//!     DATA_DIR, and Reload seed data keeps working after the
+//!     switch exactly as before.
+//!   * A non-empty target is refused unless the operator
+//!     explicitly confirms a wipe (typed WIPE in the wizard,
+//!     `--wipe` in the CLI). "Non-empty" means: any table
+//!     Periodic Lab does not own, or any Periodic Lab table with
+//!     rows. An already-migrated but empty Periodic Lab schema
+//!     is fine (migrations are idempotent).
+//!
+//! Gating (Travis, 2026-12-19): Periodic Lab is standalone today —
+//! a single local user, no auth — so the wizard lives on the
+//! Settings page under `/api/settings/backend*`, gated exactly
+//! like every other Settings endpoint (i.e. not at all, beyond
+//! being able to reach the app). When Janus indoctrination lands
+//! it must require the app admin role, the same classification
+//! Bandscope gives `/api/settings/`; the routes already sit under
+//! that prefix so the middleware classification will cover them
+//! with no route changes. Attempt rate limiting (per peer IP)
+//! applies now, since test-connect is a network probe.
+//!
+//! This module is shared by the Settings wizard (handlers below)
+//! and the CLI twin (`periodic-lab migrate-db` /
+//! `periodic-lab test-db` in main.rs), so the
+//! headless/Kubernetes-job path runs exactly the same code.
+
+use crate::db::{Backend, DbConfig, Pool};
+use anyhow::{Context, Result, bail};
+use axum::{
+    Json, Router,
+    extract::{ConnectInfo, State},
+    http::{Method, StatusCode},
+    response::{IntoResponse, Response},
+    routing::{get, post},
+};
+use serde::{Deserialize, Serialize};
+use sqlx::Row;
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::time::Duration;
+
+/// Tables copied, in foreign-key order (parents before children,
+/// so FK constraints hold at every step). Column lists are
+/// explicit — never `SELECT *` — so a schema change breaks this
+/// loudly in review instead of silently copying the wrong shape.
+/// When a migration adds a table/column, extend this list in the
+/// same commit (the spec test below pins the exclusions).
+struct TableSpec {
+    name: &'static str,
+    /// (column, kind). Every column is INTEGER/BIGINT,
+    /// REAL/DOUBLE PRECISION or TEXT in both dialects; that
+    /// portability is what makes this copy a simple value shuffle
+    /// with no type translation.
+    columns: &'static [(&'static str, Kind)],
+    order_by: &'static str,
+    /// Has an identity/serial `id` whose sequence needs resetting
+    /// after inserting explicit ids (Postgres only). Periodic Lab
+    /// has none today — every PK is a natural key (atomic_number,
+    /// cid, slug, ...) — but the reset machinery stays so the
+    /// first identity table only flips this flag.
+    has_identity: bool,
+}
+
+#[derive(Clone, Copy)]
+enum Kind {
+    Int,
+    Text,
+    Real,
+}
+
+use Kind::{Int, Real, Text};
+
+const TABLES: &[TableSpec] = &[
+    // Elements first: isotopes/crystals/spectra key off them by
+    // atomic_number/symbol (logical parents — the schema has no
+    // FK constraints, but copy order stays parent-first so the
+    // day FKs land, this list is already right).
+    TableSpec {
+        name: "elements",
+        columns: &[
+            ("atomic_number", Int), ("symbol", Text), ("name", Text),
+            ("atomic_mass", Real), ("category", Text), ("period", Int),
+            ("group_num", Int), ("block", Text), ("standard_state", Text),
+            ("electron_configuration", Text), ("electronegativity", Real),
+            ("atomic_radius", Real), ("ionization_energy", Real),
+            ("electron_affinity", Real), ("oxidation_states", Text),
+            ("density", Real), ("melting_point", Real),
+            ("boiling_point", Real), ("year_discovered", Text),
+            ("cpk_hex", Text), ("summary", Text), ("image_url", Text),
+            ("summary_source", Text), ("summary_license", Text),
+            ("image_credit", Text), ("image_page", Text),
+            ("crust_ppm", Real), ("ocean_mg_l", Real),
+            ("solar_ppma", Real), ("human_ppm", Real),
+        ],
+        order_by: "atomic_number",
+        has_identity: false,
+    },
+    TableSpec {
+        name: "isotopes",
+        columns: &[
+            ("atomic_number", Int), ("mass_number", Int), ("label", Text),
+            ("atomic_mass", Real), ("abundance", Real), ("stable", Int),
+            ("half_life", Text), ("decay", Text),
+        ],
+        order_by: "atomic_number, mass_number",
+        has_identity: false,
+    },
+    TableSpec {
+        name: "crystal_structures",
+        columns: &[
+            ("symbol", Text), ("label", Text), ("cif", Text),
+            ("source", Text), ("space_group", Text),
+        ],
+        order_by: "symbol, label",
+        has_identity: false,
+    },
+    TableSpec {
+        name: "spectral_lines",
+        columns: &[
+            ("symbol", Text), ("wavelength_nm", Real), ("intensity", Real),
+        ],
+        order_by: "symbol, wavelength_nm",
+        has_identity: false,
+    },
+    TableSpec {
+        name: "molecules",
+        columns: &[
+            ("cid", Int), ("name", Text), ("iupac_name", Text),
+            ("formula", Text), ("molecular_weight", Real), ("smiles", Text),
+            ("inchikey", Text), ("sdf_3d", Text), ("family", Text),
+            ("tags", Text), ("model_source", Text), ("uses", Text),
+            ("source", Text),
+        ],
+        order_by: "cid",
+        has_identity: false,
+    },
+    TableSpec {
+        name: "materials",
+        columns: &[
+            ("id", Text), ("name", Text), ("formula", Text),
+            ("family", Text), ("tags", Text), ("crystal_system", Text),
+            ("space_group", Text), ("space_group_number", Int),
+            ("nsites", Int), ("density", Real), ("band_gap", Real),
+            ("energy_above_hull", Real), ("source", Text), ("cif", Text),
+            ("magnetic_ordering", Text), ("total_magnetization", Real),
+            ("uses", Text),
+        ],
+        order_by: "id",
+        has_identity: false,
+    },
+    TableSpec {
+        name: "glossary",
+        columns: &[
+            ("slug", Text), ("term", Text), ("category", Text),
+            ("definition", Text), ("see_also", Text),
+        ],
+        order_by: "slug",
+        has_identity: false,
+    },
+    // Settings bookkeeping (baseline/file hashes, dirty state):
+    // durable operator state, copies like everything else so the
+    // Settings page reads identically after the switch.
+    TableSpec {
+        name: "collection_state",
+        columns: &[
+            ("name", Text), ("baseline_hash", Text), ("file_hash", Text),
+            ("last_export", Text), ("last_reload", Text),
+        ],
+        order_by: "name",
+        has_identity: false,
+    },
+];
+
+/// Every table Periodic Lab owns. Used to decide whether a
+/// target is "non-empty": unknown tables or rows in known tables
+/// both count. No ephemeral exclusions yet (no auth tables);
+/// `_sqlx_migrations` is sqlx's own bookkeeping.
+const PERIODIC_LAB_TABLES: &[&str] = &[
+    "elements", "isotopes", "crystal_structures", "spectral_lines",
+    "molecules", "materials", "glossary", "collection_state",
+    "_sqlx_migrations",
+];
+
+
+#[derive(Debug, Clone)]
+pub struct Target {
+    pub backend: Backend,
+    /// Full connection URL, credentials included. Lives only in
+    /// memory for one request; returned to the operator in the
+    /// completion screen (they typed it), never persisted.
+    pub url: String,
+    /// Human display with NO password:
+    /// `postgres periodic_lab@host:5432/app_dev (schema periodic_lab)`
+    /// or `sqlite /app/db/periodic-lab.db`. This is the form that may
+    /// appear in logs.
+    pub display: String,
+    /// `DATABASE_URL=…` with the password masked, for display.
+    pub env_assignment_masked: String,
+    /// Pieces of the display, kept separately so error messages
+    /// can name the host/port/user/database the operator typed.
+    /// No password field exists here on purpose.
+    pub host: String,
+    pub port: u16,
+    pub database: String,
+    pub username: String,
+    /// Postgres schema Periodic Lab should live in inside
+    /// `database` (shared-database deployments: e.g. database
+    /// `app_dev`, schema `periodic_lab`). Empty = default
+    /// search_path (public). Always empty for SQLite.
+    pub schema: String,
+}
+
+impl Target {
+    /// The environment the operator must set after migrating: the
+    /// URL, plus PERIODIC_LAB_DB_SCHEMA when a schema is in play
+    /// (the schema is not part of the URL; Periodic Lab applies it
+    /// as search_path on every pooled connection).
+    pub fn env_assignment(&self) -> String {
+        if self.schema.is_empty() {
+            format!("DATABASE_URL={}", self.url)
+        } else {
+            format!("DATABASE_URL={}\nPERIODIC_LAB_DB_SCHEMA={}", self.url, self.schema)
+        }
+    }
+
+    /// Effective schema for catalog scoping: an explicit schema,
+    /// or `public` when none was chosen. Non-empty checks and
+    /// wipe NEVER look outside this schema — in a shared database
+    /// the other schemas are somebody else's data.
+    pub fn effective_schema(&self) -> &str {
+        if self.schema.is_empty() { "public" } else { &self.schema }
+    }
+}
+
+fn percent_encode(s: &str) -> String {
+    let mut out = String::new();
+    for b in s.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(b as char)
+            }
+            _ => out.push_str(&format!("%{b:02X}")),
+        }
+    }
+    out
+}
+
+fn percent_decode(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%'
+            && i + 2 < bytes.len()
+            && let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16)
+        {
+            out.push(v);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Build a target from the wizard form fields.
+#[allow(clippy::too_many_arguments)]
+pub fn target_from_form(
+    kind: &str,
+    host: &str,
+    port: u16,
+    database: &str,
+    username: &str,
+    password: &str,
+    sqlite_path: &str,
+    schema: &str,
+) -> Result<Target> {
+    match kind {
+        "postgres" => {
+            let host = host.trim();
+            let database = database.trim();
+            let username = username.trim();
+            // Host goes into a URL authority; reject anything that
+            // could smuggle in a different authority/path.
+            anyhow::ensure!(
+                !host.is_empty()
+                    && host.chars().all(|c| c.is_ascii_alphanumeric() || ".-_".contains(c)),
+                "invalid host"
+            );
+            anyhow::ensure!(port > 0, "invalid port");
+            anyhow::ensure!(
+                !database.is_empty() && !username.is_empty(),
+                "database and username required"
+            );
+            let schema = schema.trim();
+            anyhow::ensure!(
+                schema.is_empty() || crate::db::valid_schema_name(schema),
+                "invalid schema name (plain identifier, no pg_ prefix)"
+            );
+            let url = format!(
+                "postgres://{}:{}@{}:{}/{}",
+                percent_encode(username),
+                percent_encode(password),
+                host,
+                port,
+                percent_encode(database),
+            );
+            let display = if schema.is_empty() {
+                format!("postgres {username}@{host}:{port}/{database}")
+            } else {
+                format!("postgres {username}@{host}:{port}/{database} (schema {schema})")
+            };
+            let mut env_assignment_masked = format!(
+                "DATABASE_URL=postgres://{}:••••@{}:{}/{}",
+                percent_encode(username),
+                host,
+                port,
+                percent_encode(database),
+            );
+            if !schema.is_empty() {
+                env_assignment_masked.push_str(&format!("\nPERIODIC_LAB_DB_SCHEMA={schema}"));
+            }
+            Ok(Target {
+                backend: Backend::Postgres,
+                display,
+                env_assignment_masked,
+                url,
+                host: host.to_string(),
+                port,
+                database: database.to_string(),
+                username: username.to_string(),
+                schema: schema.to_string(),
+            })
+        }
+        "sqlite" => {
+            let path = sqlite_path.trim();
+            anyhow::ensure!(!path.is_empty() && !path.contains('?'), "invalid sqlite path");
+            let url = format!("sqlite://{path}?mode=rwc");
+            Ok(Target {
+                backend: Backend::Sqlite,
+                display: format!("sqlite {path}"),
+                env_assignment_masked: format!("DATABASE_URL={url}"),
+                url,
+                host: String::new(),
+                port: 0,
+                database: path.to_string(),
+                username: String::new(),
+                schema: String::new(),
+            })
+        }
+        _ => bail!("unknown database type"),
+    }
+}
+
+/// Build a target from a URL (CLI `--to`, and describing the
+/// current backend). Display/masked forms strip the password.
+#[allow(dead_code)] // convenience wrapper; used by tests
+pub fn target_from_url(url: &str) -> Result<Target> {
+    target_from_url_schema(url, "")
+}
+
+/// As above, with a Postgres schema (CLI `--schema`, or the
+/// current backend's PERIODIC_LAB_DB_SCHEMA for display).
+pub fn target_from_url_schema(url: &str, schema: &str) -> Result<Target> {
+    let schema = schema.trim();
+    anyhow::ensure!(
+        schema.is_empty() || crate::db::valid_schema_name(schema),
+        "invalid schema name (plain identifier, no pg_ prefix)"
+    );
+    if let Some(rest) = url
+        .strip_prefix("postgres://")
+        .or_else(|| url.strip_prefix("postgresql://"))
+    {
+        // authority[/database][?params]; userinfo may contain an
+        // encoded password but never a literal '@'.
+        let (authority, path) = match rest.split_once('/') {
+            Some((a, p)) => (a, p),
+            None => (rest, ""),
+        };
+        let database = percent_decode(path.split('?').next().unwrap_or(""));
+        let (userinfo, hostport) = match authority.rsplit_once('@') {
+            Some((u, h)) => (u, h),
+            None => ("", authority),
+        };
+        let username = percent_decode(userinfo.split(':').next().unwrap_or(""));
+        let (host, port) = match hostport.rsplit_once(':') {
+            Some((h, p)) if p.chars().all(|c| c.is_ascii_digit()) && !p.is_empty() => {
+                (h.trim_matches(['[', ']']).to_string(), p.parse().unwrap_or(5432))
+            }
+            _ => (hostport.trim_matches(['[', ']']).to_string(), 5432),
+        };
+        let display = if schema.is_empty() {
+            format!("postgres {username}@{hostport}/{database}")
+        } else {
+            format!("postgres {username}@{hostport}/{database} (schema {schema})")
+        };
+        // Masked env line: rebuild without the password.
+        let mut masked = format!(
+            "DATABASE_URL=postgres://{}:••••@{}/{}",
+            percent_encode(&username),
+            hostport,
+            percent_encode(&database),
+        );
+        if !schema.is_empty() {
+            masked.push_str(&format!("\nPERIODIC_LAB_DB_SCHEMA={schema}"));
+        }
+        Ok(Target {
+            backend: Backend::Postgres,
+            url: url.to_string(),
+            display,
+            env_assignment_masked: masked,
+            host,
+            port,
+            database,
+            username,
+            schema: schema.to_string(),
+        })
+    } else if url.starts_with("sqlite:") {
+        let path = url
+            .strip_prefix("sqlite://")
+            .or_else(|| url.strip_prefix("sqlite:"))
+            .unwrap_or("")
+            .split('?')
+            .next()
+            .unwrap_or("");
+        Ok(Target {
+            backend: Backend::Sqlite,
+            url: url.to_string(),
+            display: format!("sqlite {path}"),
+            env_assignment_masked: format!("DATABASE_URL={url}"),
+            host: String::new(),
+            port: 0,
+            database: path.to_string(),
+            username: String::new(),
+            schema: String::new(),
+        })
+    } else {
+        bail!("unsupported database URL (expected postgres://… or sqlite:…)")
+    }
+}
+
+/// A target failure in two layers:
+///   * `message` — the actionable category shown to the admin
+///     (wizard UI, CLI). Built only from values the operator
+///     typed (host/port/user/database) plus the error class;
+///     never a raw driver string.
+///   * `detail` — the sanitized underlying error, for the server
+///     log and `periodic-lab test-db --verbose`. Scrubbed of the
+///     target password (raw and percent-encoded) and the full
+///     URL before it exists, so logging it is always safe.
+#[derive(Debug, Clone)]
+pub struct TargetError {
+    pub message: String,
+    pub detail: String,
+}
+
+impl TargetError {
+    fn msg(message: impl Into<String>) -> Self {
+        let message = message.into();
+        TargetError { detail: message.clone(), message }
+    }
+}
+
+impl std::fmt::Display for TargetError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl From<String> for TargetError {
+    fn from(message: String) -> Self {
+        TargetError::msg(message)
+    }
+}
+
+impl From<&str> for TargetError {
+    fn from(message: &str) -> Self {
+        TargetError::msg(message)
+    }
+}
+
+/// The password embedded in a target URL, if any. Exists only so
+/// it can be scrubbed out of error text; never logged/returned.
+fn url_password(url: &str) -> Option<String> {
+    let rest = url.split("://").nth(1)?;
+    let authority = rest.split('/').next()?;
+    let userinfo = authority.rsplit_once('@')?.0;
+    let encoded = userinfo.split_once(':')?.1;
+    if encoded.is_empty() {
+        None
+    } else {
+        Some(percent_decode(encoded))
+    }
+}
+
+/// Remove anything credential-shaped from error text: the full
+/// URL, the password, and its percent-encoded form.
+fn scrub(text: &str, target: &Target) -> String {
+    let mut out = text.replace(&target.url, &target.display);
+    if let Some(password) = url_password(&target.url) {
+        out = out.replace(&password, "••••");
+        out = out.replace(&percent_encode(&password), "••••");
+    }
+    out
+}
+
+fn log_target_failure(context: &str, target: &Target, err: &TargetError) {
+    // Host/port/db/user are in `display`; the password is not,
+    // and `detail` was scrubbed when the error was categorized.
+    eprintln!(
+        "periodic-lab backend: {context} failed for {}: {} [detail: {}]",
+        target.display, err.message, err.detail
+    );
+}
+
+/// Map a driver error to an operator-actionable category. The
+/// categories are deliberately coarse (unreachable / auth /
+/// missing database / pg_hba / ...) — enough to fix the usual
+/// Docker-host Postgres traps without echoing raw server text
+/// to the browser. (Janus's table, renamed.)
+fn categorize(err: &sqlx::Error, target: &Target) -> TargetError {
+    let detail = scrub(&err.to_string(), target);
+    let hostport = format!("{}:{}", target.host, target.port);
+    let message = match err {
+        sqlx::Error::Io(io) => {
+            let text = io.to_string().to_lowercase();
+            if text.contains("lookup")
+                || text.contains("name or service not known")
+                || text.contains("temporary failure in name resolution")
+                || text.contains("nodename nor servname")
+                || text.contains("no such host")
+            {
+                format!(
+                    "could not resolve host {} (DNS) — check the hostname; from inside the container, `getent hosts {}` should answer",
+                    target.host, target.host
+                )
+            } else {
+                match io.kind() {
+                    std::io::ErrorKind::ConnectionRefused => format!(
+                        "could not reach {hostport} (connection refused) — nothing is listening there, or Postgres listen_addresses does not include the interface the container arrives on"
+                    ),
+                    std::io::ErrorKind::TimedOut => format!(
+                        "could not reach {hostport} (timed out) — a firewall is likely dropping the connection"
+                    ),
+                    std::io::ErrorKind::HostUnreachable | std::io::ErrorKind::NetworkUnreachable => format!(
+                        "no route to host {hostport} — from inside Docker this usually means \
+                         host.docker.internal points at the wrong bridge gateway; it should be \
+                         the compose network gateway (see README troubleshooting)"
+                    ),
+                    std::io::ErrorKind::ConnectionReset | std::io::ErrorKind::ConnectionAborted => {
+                        format!("connection to {hostport} was reset by the server")
+                    }
+                    _ => format!("could not reach {hostport} ({})", io.kind()),
+                }
+            }
+        }
+        // Pool acquire timeout is how a silently-dropped
+        // connection (firewall, wrong bridge) usually presents.
+        sqlx::Error::PoolTimedOut => format!(
+            "could not reach {hostport} (timed out) — a firewall is likely dropping the connection, or the host is not answering"
+        ),
+        sqlx::Error::Database(db) => {
+            let code = db.code().map(|c| c.into_owned()).unwrap_or_default();
+            let server = db.message();
+            let lower = server.to_lowercase();
+            if lower.contains("no pg_hba.conf entry") {
+                // PG's message names the source host as *it* sees
+                // it (the container's bridge IP) — that is the
+                // address the operator needs for pg_hba.conf, and
+                // it is not a secret. Extract only that token.
+                let seen = server
+                    .split("for host \"")
+                    .nth(1)
+                    .and_then(|rest| rest.split('"').next())
+                    .filter(|h| {
+                        !h.is_empty()
+                            && h.chars().all(|c| c.is_ascii_alphanumeric() || ".:-".contains(c))
+                    });
+                match seen {
+                    Some(h) => format!(
+                        "no pg_hba.conf entry for host {h}, user {}, database {} — add a host line covering that address and reload Postgres",
+                        target.username, target.database
+                    ),
+                    None => format!(
+                        "no pg_hba.conf entry for user {}, database {} — check pg_hba.conf and reload Postgres",
+                        target.username, target.database
+                    ),
+                }
+            } else if code == "28P01" || lower.contains("password authentication failed") {
+                format!("authentication failed for user {}", target.username)
+            } else if code == "3D000" || lower.contains("does not exist") && lower.contains("database") {
+                format!(
+                    "database {} does not exist — create it first (CREATE DATABASE {} OWNER {};)",
+                    target.database, target.database, target.username
+                )
+            } else if lower.contains("does not exist") && lower.contains("role") {
+                format!(
+                    "role {} does not exist — create it first (CREATE USER {} WITH PASSWORD '…'; )",
+                    target.username, target.username
+                )
+            } else if code == "28000" {
+                format!(
+                    "Postgres rejected the login for user {} (check pg_hba.conf and that the role exists)",
+                    target.username
+                )
+            } else if code == "42501" {
+                format!(
+                    "permission denied for user {} on database {}",
+                    target.username, target.database
+                )
+            } else if code == "57P03" {
+                "Postgres is starting up or in recovery; try again shortly".to_string()
+            } else if code == "53300" {
+                "Postgres has too many connections already".to_string()
+            } else if lower.contains("unable to open database file") {
+                format!(
+                    "could not open SQLite file {} (directory missing or not writable by the api user)",
+                    target.database
+                )
+            } else if lower.contains("readonly") {
+                format!("SQLite file {} is read-only for the api user", target.database)
+            } else if lower.contains("database is locked") {
+                format!("SQLite file {} is locked by another process", target.database)
+            } else if code.is_empty() {
+                "the target database rejected the connection".to_string()
+            } else {
+                format!("the target database rejected the connection (SQLSTATE {code})")
+            }
+        }
+        sqlx::Error::Protocol(_) => format!(
+            "the server at {hostport} did not answer like PostgreSQL — wrong host/port, or something else is listening there"
+        ),
+        sqlx::Error::Tls(_) => format!(
+            "TLS handshake with {hostport} failed — check whether the server requires/forbids SSL"
+        ),
+        sqlx::Error::Configuration(_) | sqlx::Error::InvalidArgument(_) => {
+            "invalid target database configuration".to_string()
+        }
+        // Decoding/mapping failures mean we *reached* the
+        // database and it answered — the bug is in Periodic Lab's
+        // driver layer (e.g. an Any-driver-unsupported column
+        // type), not in connectivity. Saying "could not connect"
+        // here sent Travis debugging his firewall for a
+        // type-cast bug (Janus, 2026-12-18).
+        sqlx::Error::Decode(_)
+        | sqlx::Error::ColumnDecode { .. }
+        | sqlx::Error::AnyDriverError(_)
+        | sqlx::Error::TypeNotFound { .. }
+        | sqlx::Error::ColumnNotFound(_)
+        | sqlx::Error::ColumnIndexOutOfBounds { .. } => {
+            "internal driver error talking to the target database \
+             (the database answered, but Periodic Lab could not decode its reply — \
+             this is a Periodic Lab bug; the server log has the detail)"
+                .to_string()
+        }
+        sqlx::Error::Encode(_) => {
+            "internal driver error encoding a value for the target database \
+             (this is a Periodic Lab bug; the server log has the detail)"
+                .to_string()
+        }
+        _ => "could not connect to the target database".to_string(),
+    };
+    TargetError { message, detail }
+}
+
+/// Categorize an anyhow chain from `connect_url`: find the sqlx
+/// error inside it if there is one, else fall back to generic
+/// with the scrubbed chain as detail.
+fn categorize_anyhow(err: &anyhow::Error, target: &Target) -> TargetError {
+    for cause in err.chain() {
+        if let Some(sqlx_err) = cause.downcast_ref::<sqlx::Error>() {
+            let mut categorized = categorize(sqlx_err, target);
+            categorized.detail = scrub(&format!("{err:#}"), target);
+            return categorized;
+        }
+    }
+    TargetError {
+        message: "could not connect to the target database".to_string(),
+        detail: scrub(&format!("{err:#}"), target),
+    }
+}
+
+/// Connect to a target with a short timeout.
+///
+/// A single-connection probe goes first, on purpose: a pool
+/// swallows the underlying refusal/DNS/auth error behind its own
+/// acquire timeout ("pool timed out"), which would miscategorize
+/// a refused connection as a firewall drop. One bare connection
+/// surfaces the real driver error; only then do we build the
+/// pool the migration actually uses.
+async fn connect_target(target: &Target, create_schema: bool) -> Result<Pool, TargetError> {
+    use sqlx::Connection as _;
+    sqlx::any::install_default_drivers();
+    let probe = tokio::time::timeout(
+        Duration::from_secs(5),
+        sqlx::AnyConnection::connect(&target.url),
+    )
+    .await;
+    match probe {
+        Ok(Ok(mut conn)) => {
+            // Migrating (not probing) ensures the schema if
+            // needed: test-connect must not write anything into
+            // someone's shared database. Existence is checked
+            // FIRST, on purpose: CREATE SCHEMA IF NOT EXISTS
+            // makes Postgres check CREATE privilege on the
+            // database before the existence check, so the
+            // least-privilege shape — admin pre-creates the
+            // schema owned by the app user, who has CONNECT only
+            // (Travis's app_dev: one schema per app, each owned
+            // by its app user) — would still fail with
+            // "permission denied for database". Only a genuinely
+            // missing schema is created. The name passed
+            // valid_schema_name, so quoting it is safe.
+            if create_schema && target.backend == Backend::Postgres && !target.schema.is_empty() {
+                use crate::db::{PgSchemaAction, pg_schema_action, pg_schema_state};
+                let state = match pg_schema_state(&mut conn, &target.schema).await {
+                    Ok(state) => state,
+                    Err(e) => {
+                        let _ = conn.close().await;
+                        let err = categorize(&e, target);
+                        log_target_failure("inspect schema", target, &err);
+                        return Err(err);
+                    }
+                };
+                match pg_schema_action(state.as_ref()) {
+                    PgSchemaAction::UseExisting => {}
+                    PgSchemaAction::Denied => {
+                        let state = state.expect("denied implies schema exists");
+                        let _ = conn.close().await;
+                        let err = TargetError::msg(crate::db::pg_schema_denied_message(
+                            &target.schema,
+                            &target.database,
+                            &state,
+                        ));
+                        log_target_failure("inspect schema", target, &err);
+                        return Err(err);
+                    }
+                    PgSchemaAction::Create => {
+                        let created = sqlx::query(&format!(
+                            "CREATE SCHEMA \"{}\"",
+                            target.schema
+                        ))
+                        .execute(&mut conn)
+                        .await;
+                        if let Err(e) = created {
+                            let code = match &e {
+                                sqlx::Error::Database(db) => {
+                                    db.code().map(|c| c.into_owned()).unwrap_or_default()
+                                }
+                                _ => String::new(),
+                            };
+                            // 42P06 duplicate_schema: created
+                            // concurrently between probe and
+                            // create. Re-check usability instead
+                            // of failing.
+                            if code == "42P06" {
+                                match pg_schema_state(&mut conn, &target.schema).await {
+                                    Ok(state)
+                                        if pg_schema_action(state.as_ref())
+                                            == PgSchemaAction::UseExisting => {}
+                                    Ok(Some(state)) => {
+                                        let _ = conn.close().await;
+                                        let err = TargetError::msg(
+                                            crate::db::pg_schema_denied_message(
+                                                &target.schema,
+                                                &target.database,
+                                                &state,
+                                            ),
+                                        );
+                                        log_target_failure("inspect schema", target, &err);
+                                        return Err(err);
+                                    }
+                                    _ => {
+                                        let _ = conn.close().await;
+                                        let err = categorize(&e, target);
+                                        log_target_failure("create schema", target, &err);
+                                        return Err(err);
+                                    }
+                                }
+                            } else if code == "42501" {
+                                let _ = conn.close().await;
+                                let mut err = TargetError::msg(
+                                    crate::db::pg_schema_create_denied_message(
+                                        &target.schema,
+                                        &target.database,
+                                        &target.username,
+                                    ),
+                                );
+                                err.detail = scrub(&e.to_string(), target);
+                                log_target_failure("create schema", target, &err);
+                                return Err(err);
+                            } else {
+                                let _ = conn.close().await;
+                                let err = categorize(&e, target);
+                                log_target_failure("create schema", target, &err);
+                                return Err(err);
+                            }
+                        }
+                    }
+                }
+            }
+            let _ = conn.close().await;
+        }
+        Ok(Err(e)) => {
+            let err = categorize(&e, target);
+            log_target_failure("target connect", target, &err);
+            return Err(err);
+        }
+        Err(_) => {
+            let err = TargetError::msg(format!(
+                "could not reach {}:{} (timed out) — a firewall is likely dropping the connection, or the host is not answering",
+                target.host, target.port
+            ));
+            log_target_failure("target connect", target, &err);
+            return Err(err);
+        }
+    }
+    crate::db::connect_url(&target.url, target.backend, false, Duration::from_secs(5), &target.schema)
+        .await
+        .map_err(|e| {
+            let err = categorize_anyhow(&e, target);
+            log_target_failure("target connect", target, &err);
+            err
+        })
+}
+
+/// Test-connect: connect + `SELECT 1`, nothing created or
+/// written (a SQLite target file may be created empty by opening
+/// it — that is the file the operator just named, and it is
+/// documented in the wizard).
+pub async fn test_connect(target: &Target) -> Result<(), TargetError> {
+    let pool = connect_target(target, false).await?;
+    let result = tokio::time::timeout(
+        Duration::from_secs(5),
+        sqlx::query_scalar::<_, i64>("SELECT 1").fetch_one(&pool),
+    )
+    .await;
+    pool.close().await;
+    match result {
+        Ok(Ok(1)) => Ok(()),
+        Ok(Ok(_)) => Err(TargetError::msg("target database answered unexpectedly")),
+        Ok(Err(e)) => {
+            let err = categorize(&e, target);
+            log_target_failure("test-connect query", target, &err);
+            Err(err)
+        }
+        Err(_) => {
+            let err = TargetError::msg(format!(
+                "could not reach {}:{} (timed out)",
+                target.host, target.port
+            ));
+            log_target_failure("test-connect query", target, &err);
+            Err(err)
+        }
+    }
+}
+
+/// Tables in the target's Periodic Lab schema ONLY. In a shared
+/// database (app_dev with a periodic_lab schema), other schemas are
+/// somebody else's data: the non-empty check must not refuse
+/// because of them, and wipe must never reach them.
+async fn target_user_tables(pool: &Pool, target: &Target) -> Result<Vec<String>> {
+    let rows: Vec<(String,)> = match target.backend {
+        Backend::Sqlite => {
+            sqlx::query_as(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
+            )
+            .fetch_all(pool)
+            .await?
+        }
+        Backend::Postgres => {
+            // ::text casts: pg_tables name columns are catalog
+            // `name` type, which the Any driver cannot decode
+            // into String (see db::pg_schema_state).
+            sqlx::query_as(
+                "SELECT tablename::text FROM pg_tables WHERE schemaname::text = $1",
+            )
+                .bind(target.effective_schema())
+                .fetch_all(pool)
+                .await?
+        }
+    };
+    Ok(rows.into_iter().map(|(n,)| n).collect())
+}
+
+/// Why a target counts as non-empty, or None if it is safe to use.
+async fn non_empty_reason(pool: &Pool, target: &Target) -> Result<Option<String>> {
+    let tables = target_user_tables(pool, target).await?;
+    for table in &tables {
+        if !PERIODIC_LAB_TABLES.contains(&table.as_str()) {
+            return Ok(Some(format!(
+                "target schema {} already contains a table Periodic Lab does not own: {table}",
+                target.effective_schema()
+            )));
+        }
+    }
+    for table in PERIODIC_LAB_TABLES.iter().filter(|t| **t != "_sqlx_migrations") {
+        if tables.iter().any(|t| t == table) {
+            let count: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table}"))
+                .fetch_one(pool)
+                .await
+                .unwrap_or(0);
+            if count > 0 {
+                return Ok(Some(format!("target table {table} already has {count} row(s)")));
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// Drop every user table in the target. Only reached after
+/// explicit wipe confirmation (typed WIPE in the wizard, `--wipe`
+/// in the CLI, where shell access is already the authority).
+/// Table names come from the target's own catalog, quoted
+/// defensively.
+async fn wipe_target(pool: &Pool, target: &Target) -> Result<()> {
+    let backend = target.backend;
+    let tables = target_user_tables(pool, target).await?;
+    // One connection for the whole wipe: SQLite's foreign_keys
+    // pragma is per-connection, and dropping a parent table
+    // while children reference it needs FK checks off (Postgres
+    // CASCADE handles its side). We are destroying the target on
+    // purpose, after explicit confirmation — referential
+    // integrity of the doomed schema is not a concern.
+    let mut conn = pool.acquire().await?;
+    if backend == Backend::Sqlite {
+        sqlx::query("PRAGMA foreign_keys=OFF").execute(&mut *conn).await?;
+    }
+    for table in tables {
+        let quoted = format!("\"{}\"", table.replace('"', "\"\""));
+        let sql = match backend {
+            // Schema-qualified: wipe can only ever drop inside
+            // the Periodic Lab schema, even if search_path were
+            // wrong.
+            Backend::Postgres => format!(
+                "DROP TABLE IF EXISTS \"{}\".{quoted} CASCADE",
+                target.effective_schema()
+            ),
+            Backend::Sqlite => format!("DROP TABLE IF EXISTS {quoted}"),
+        };
+        sqlx::query(&sql).execute(&mut *conn).await?;
+    }
+    if backend == Backend::Sqlite {
+        sqlx::query("PRAGMA foreign_keys=ON").execute(&mut *conn).await?;
+    }
+    Ok(())
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct TableCount {
+    pub table: String,
+    pub rows: i64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct MigrationReport {
+    pub counts: Vec<TableCount>,
+    pub target_display: String,
+}
+
+enum Value {
+    Int(Option<i64>),
+    Text(Option<String>),
+    Real(Option<f64>),
+}
+
+/// Run the migration: schema on target, copy, verify counts.
+/// The caller owns maintenance mode (HTTP). Source is only read.
+pub async fn migrate(
+    source: &Pool,
+    current: &Target,
+    target: &Target,
+    wipe: bool,
+) -> Result<MigrationReport, TargetError> {
+    if current.display == target.display
+        && current.backend == target.backend
+        && current.schema == target.schema
+    {
+        return Err(TargetError::msg("target is the current database"));
+    }
+    let pool = connect_target(target, true).await?;
+
+    // Refuse / wipe before touching schema.
+    match non_empty_reason(&pool, target).await {
+        Ok(Some(reason)) if !wipe => {
+            pool.close().await;
+            return Err(TargetError::msg(format!(
+                "{reason}. Refusing to migrate into a non-empty target; \
+                 confirm the wipe option if that data should be destroyed."
+            )));
+        }
+        Ok(Some(_)) => {
+            if let Err(e) = wipe_target(&pool, target).await {
+                pool.close().await;
+                let err = TargetError {
+                    message: "could not wipe the target database".to_string(),
+                    detail: scrub(&format!("{e:#}"), target),
+                };
+                log_target_failure("target wipe", target, &err);
+                return Err(err);
+            }
+        }
+        Ok(None) => {}
+        Err(e) => {
+            pool.close().await;
+            let err = TargetError {
+                message: "could not inspect the target database".to_string(),
+                detail: scrub(&format!("{e:#}"), target),
+            };
+            log_target_failure("target inspect", target, &err);
+            return Err(err);
+        }
+    }
+
+    // Schema: same embedded migrations as normal startup, via a
+    // fresh connect with migrations enabled.
+    pool.close().await;
+    let pool = match crate::db::connect_url(
+        &target.url,
+        target.backend,
+        true,
+        Duration::from_secs(5),
+        &target.schema,
+    )
+    .await
+    {
+        Ok(pool) => pool,
+        Err(e) => {
+            let err = TargetError {
+                message: "schema migration on the target failed".to_string(),
+                detail: scrub(&format!("{e:#}"), target),
+            };
+            log_target_failure("target schema migration", target, &err);
+            return Err(err);
+        }
+    };
+
+    // Read the whole source first (household scale; and it means
+    // a source read failure happens before any target write).
+    let mut copied: Vec<(&TableSpec, Vec<Vec<Value>>)> = Vec::new();
+    for spec in TABLES {
+        let cols: Vec<&str> = spec.columns.iter().map(|(c, _)| *c).collect();
+        let sql = format!(
+            "SELECT {} FROM {} ORDER BY {}",
+            cols.join(", "),
+            spec.name,
+            spec.order_by
+        );
+        let rows = sqlx::query(&sql)
+            .fetch_all(source)
+            .await
+            .map_err(|e| {
+                TargetError::msg(format!("reading source table {} failed: {e}", spec.name))
+            })?;
+        let mut values = Vec::with_capacity(rows.len());
+        for row in &rows {
+            let mut vals = Vec::with_capacity(spec.columns.len());
+            for (i, (_, kind)) in spec.columns.iter().enumerate() {
+                // `try_get` by index: the Any driver returns each
+                // column in its native type; our portable schema
+                // guarantees INTEGER/BIGINT, REAL/DOUBLE
+                // PRECISION or TEXT.
+                let value = match kind {
+                    Int => Value::Int(
+                        row.try_get::<Option<i64>, _>(i)
+                            .map_err(|e| TargetError::msg(e.to_string()))?,
+                    ),
+                    Text => Value::Text(
+                        row.try_get::<Option<String>, _>(i)
+                            .map_err(|e| TargetError::msg(e.to_string()))?,
+                    ),
+                    Real => Value::Real(
+                        row.try_get::<Option<f64>, _>(i)
+                            .map_err(|e| TargetError::msg(e.to_string()))?,
+                    ),
+                };
+                vals.push(value);
+            }
+            values.push(vals);
+        }
+        copied.push((spec, values));
+    }
+
+    // Insert + verify inside one transaction on the target:
+    // either the whole copy lands or none of it does.
+    let outcome = async {
+        let mut tx = pool.begin().await.context("begin target transaction")?;
+        let mut counts = Vec::new();
+        for (spec, rows) in &copied {
+            let cols: Vec<&str> = spec.columns.iter().map(|(c, _)| *c).collect();
+            let placeholders: Vec<String> =
+                (1..=spec.columns.len()).map(|i| format!("${i}")).collect();
+            let sql = format!(
+                "INSERT INTO {} ({}) VALUES ({})",
+                spec.name,
+                cols.join(", "),
+                placeholders.join(", ")
+            );
+            for vals in rows {
+                let mut q = sqlx::query(&sql);
+                for v in vals {
+                    q = match v {
+                        Value::Int(n) => q.bind(*n),
+                        Value::Text(s) => q.bind(s.clone()),
+                        Value::Real(f) => q.bind(*f),
+                    };
+                }
+                q.execute(&mut *tx)
+                    .await
+                    .with_context(|| format!("inserting into target table {}", spec.name))?;
+            }
+            counts.push(TableCount { table: spec.name.to_string(), rows: rows.len() as i64 });
+        }
+        // Explicit ids were inserted; Postgres identity sequences
+        // must be advanced past them or the next INSERT collides.
+        // (SQLite INTEGER PRIMARY KEY derives from MAX(rowid), so
+        // there is nothing to reset.)
+        if target.backend == Backend::Postgres {
+            for spec in TABLES.iter().filter(|s| s.has_identity) {
+                let qualified = format!("\"{}\".\"{}\"", target.effective_schema(), spec.name);
+                // setval returns bigint — decode it explicitly
+                // rather than execute()-discarding the row, so
+                // the value passes through the Any driver's
+                // supported-type mapping like everything else.
+                let sql = format!(
+                    "SELECT setval(pg_get_serial_sequence('{0}', 'id'), \
+                     COALESCE((SELECT MAX(id) FROM {0}), 1), \
+                     EXISTS (SELECT 1 FROM {0}))::bigint",
+                    qualified
+                );
+                let _: i64 = sqlx::query_scalar(&sql).fetch_one(&mut *tx).await?;
+            }
+        }
+        // Verify: target counts must equal source counts, per
+        // table, before we call this a success.
+        for count in &counts {
+            let actual: i64 =
+                sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {}", count.table))
+                    .fetch_one(&mut *tx)
+                    .await?;
+            anyhow::ensure!(
+                actual == count.rows,
+                "row count mismatch on {}: source {} target {}",
+                count.table,
+                count.rows,
+                actual
+            );
+        }
+        tx.commit().await.context("commit target transaction")?;
+        Ok::<Vec<TableCount>, anyhow::Error>(counts)
+    }
+    .await;
+
+    pool.close().await;
+    match outcome {
+        Ok(counts) => Ok(MigrationReport { counts, target_display: target.display.clone() }),
+        Err(e) => {
+            let err = TargetError {
+                message: "migration failed (target left uncommitted)".to_string(),
+                detail: scrub(&format!("{e:#}"), target),
+            };
+            log_target_failure("migration copy", target, &err);
+            Err(err)
+        }
+    }
+}
+
+// ---------- HTTP: Settings wizard + maintenance mode ----------
+
+/// Wizard state: the live pool + configured backend (for the
+/// "current" display and target-is-current check), the
+/// maintenance flag, and recent attempt timestamps for rate
+/// limiting the test-connect network probe.
+#[derive(Clone)]
+pub struct BackendState {
+    pub pool: Pool,
+    pub config: Arc<DbConfig>,
+    /// Maintenance mode during a backend migration: writes pause
+    /// (503) so nothing writes to the source database mid-copy.
+    /// In-process only — the CLI twin warns the operator to stop
+    /// the server first instead.
+    pub maintenance: Arc<std::sync::atomic::AtomicBool>,
+    /// Recent wizard attempts (ip, unix time). In memory:
+    /// restarting Periodic Lab resets it, acceptable for a
+    /// Settings endpoint.
+    attempts: Arc<std::sync::Mutex<Vec<(String, i64)>>>,
+}
+
+impl BackendState {
+    pub fn new(pool: Pool, config: DbConfig) -> Self {
+        Self {
+            pool,
+            config: Arc::new(config),
+            maintenance: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            attempts: Arc::new(std::sync::Mutex::new(Vec::new())),
+        }
+    }
+}
+
+pub fn backend_routes() -> Router<BackendState> {
+    Router::new()
+        .route("/api/settings/backend", get(backend_status))
+        .route("/api/settings/backend/test", post(backend_test))
+        .route("/api/settings/backend/migrate", post(backend_migrate))
+}
+
+/// During a backend migration, writes pause (503) so nothing
+/// writes to the source database mid-copy. Reads continue — the
+/// source is unchanged until the operator restarts on the new
+/// backend — and the status poll stays open so the wizard can
+/// show the maintenance state. (Static frontend files come from
+/// nginx, so the Settings page itself still loads. When Janus
+/// auth lands, `/auth/` must pause too — Bandscope blocks it
+/// because the login callback writes a session.)
+pub fn maintenance_blocks(method: &Method, path: &str) -> bool {
+    if method == Method::GET && path == "/api/settings/backend" {
+        return false;
+    }
+    !matches!(*method, Method::GET | Method::HEAD)
+}
+
+pub async fn maintenance_guard(
+    State(flag): State<Arc<std::sync::atomic::AtomicBool>>,
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
+    if flag.load(std::sync::atomic::Ordering::SeqCst)
+        && maintenance_blocks(req.method(), req.uri().path())
+    {
+        return err(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Periodic Lab is in maintenance mode (backend migration in progress); try again shortly",
+        );
+    }
+    next.run(req).await
+}
+
+/// RAII: maintenance lifts on drop, including early returns and
+/// panics. (Rust lesson: destructors are how you make cleanup
+/// un-forgettable — same idea as a file handle closing itself.)
+struct MaintenanceGuard(Arc<std::sync::atomic::AtomicBool>);
+impl Drop for MaintenanceGuard {
+    fn drop(&mut self) {
+        self.0.store(false, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+fn err(status: StatusCode, message: &str) -> Response {
+    (status, Json(serde_json::json!({ "error": message }))).into_response()
+}
+
+#[derive(Deserialize)]
+struct TargetForm {
+    kind: String,
+    #[serde(default)]
+    host: String,
+    #[serde(default)]
+    port: u16,
+    #[serde(default)]
+    database: String,
+    #[serde(default)]
+    username: String,
+    #[serde(default)]
+    password: String,
+    #[serde(default)]
+    sqlite_path: String,
+    /// Postgres schema inside the database (shared-database
+    /// deployments). Empty = public.
+    #[serde(default)]
+    schema: String,
+}
+
+impl TargetForm {
+    fn target(&self) -> Result<Target, String> {
+        target_from_form(
+            &self.kind,
+            &self.host,
+            self.port,
+            &self.database,
+            &self.username,
+            &self.password,
+            &self.sqlite_path,
+            &self.schema,
+        )
+        .map_err(|e| e.to_string())
+    }
+}
+
+#[derive(Deserialize)]
+struct BackendTestBody {
+    target: TargetForm,
+}
+
+#[derive(Deserialize)]
+struct BackendMigrateBody {
+    target: TargetForm,
+    #[serde(default)]
+    wipe: bool,
+    #[serde(default)]
+    confirm: String,
+}
+
+/// Rate-limit wizard attempts per peer IP (10 / 15 min). The
+/// test-connect button is a network probe; it should not be a
+/// free port scanner for anyone who can reach the Settings page.
+/// (Bandscope keys this by admin+IP; standalone Periodic Lab has
+/// no user identity yet, so IP alone — revisit at Janus time.)
+fn attempt_allowed(state: &BackendState, ip: &str) -> bool {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let mut attempts = state.attempts.lock().unwrap();
+    let cutoff = now - 900;
+    attempts.retain(|(_, at)| *at > cutoff);
+    if attempts.iter().filter(|(i, _)| i == ip).count() >= 10 {
+        return false;
+    }
+    attempts.push((ip.to_string(), now));
+    true
+}
+
+/// Peer IP for rate limiting; headers are not trusted here (the
+/// wizard is same-origin behind nginx, whose X-Forwarded-For
+/// would make every visitor one bucket — the peer is the
+/// conservative choice). Tests (oneshot) have no peer.
+fn peer_ip(peer: &Option<axum::Extension<ConnectInfo<SocketAddr>>>) -> String {
+    peer.as_ref()
+        .map(|axum::Extension(ConnectInfo(addr))| addr.ip().to_string())
+        .unwrap_or_else(|| "unknown".to_string())
+}
+
+async fn backend_status(State(state): State<BackendState>) -> Response {
+    let current =
+        target_from_url_schema(&state.config.database_url, &state.config.db_schema);
+    Json(serde_json::json!({
+        "current": {
+            "backend": state.config.backend().as_str(),
+            "display": current.map(|t| t.display).unwrap_or_else(|_| "unknown".into()),
+        },
+        "maintenance": state.maintenance.load(std::sync::atomic::Ordering::SeqCst),
+    }))
+    .into_response()
+}
+
+async fn backend_test(
+    State(state): State<BackendState>,
+    peer: Option<axum::Extension<ConnectInfo<SocketAddr>>>,
+    Json(body): Json<BackendTestBody>,
+) -> Response {
+    let target = match body.target.target() {
+        Ok(t) => t,
+        Err(msg) => return err(StatusCode::BAD_REQUEST, &msg),
+    };
+    if !attempt_allowed(&state, &peer_ip(&peer)) {
+        return err(
+            StatusCode::TOO_MANY_REQUESTS,
+            "too many backend attempts; wait a few minutes and try again",
+        );
+    }
+    match test_connect(&target).await {
+        Ok(()) => Json(serde_json::json!({ "ok": true, "target": target.display })).into_response(),
+        // The categorized message goes to the admin; the
+        // sanitized detail went to the server log (above).
+        Err(e) => err(StatusCode::BAD_REQUEST, &e.message),
+    }
+}
+
+async fn backend_migrate(
+    State(state): State<BackendState>,
+    peer: Option<axum::Extension<ConnectInfo<SocketAddr>>>,
+    Json(body): Json<BackendMigrateBody>,
+) -> Response {
+    let target = match body.target.target() {
+        Ok(t) => t,
+        Err(msg) => return err(StatusCode::BAD_REQUEST, &msg),
+    };
+    if !attempt_allowed(&state, &peer_ip(&peer)) {
+        return err(
+            StatusCode::TOO_MANY_REQUESTS,
+            "too many backend attempts; wait a few minutes and try again",
+        );
+    }
+    // Wipe needs a typed confirmation: destroying a database
+    // should require spelling it.
+    if body.wipe && body.confirm.trim() != "WIPE" {
+        return err(
+            StatusCode::BAD_REQUEST,
+            "wipe confirmation required: type WIPE to confirm destroying the target's data",
+        );
+    }
+    if state.maintenance.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return err(StatusCode::CONFLICT, "a backend migration is already in progress");
+    }
+    let _guard = MaintenanceGuard(state.maintenance.clone());
+    let current = match target_from_url_schema(&state.config.database_url, &state.config.db_schema)
+    {
+        Ok(t) => t,
+        Err(e) => return err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
+    };
+    eprintln!(
+        "periodic-lab backend: migration {} -> {} started (wipe={})",
+        current.display, target.display, body.wipe
+    );
+    let result = migrate(&state.pool, &current, &target, body.wipe).await;
+    drop(_guard);
+    match result {
+        Ok(report) => Json(serde_json::json!({
+            "ok": true,
+            "counts": report.counts,
+            "target": report.target_display,
+            "env_assignment": target.env_assignment(),
+            "env_assignment_masked": target.env_assignment_masked,
+            "warnings": [
+                "Periodic Lab does not write .env: update your environment (or Helm secret) yourself — DATABASE_URL, plus PERIODIC_LAB_DB_SCHEMA if shown — then restart Periodic Lab.",
+                "Keep DATA_DIR: seed files and *-user.csv overlays live there, not in the database. Reload seed data keeps working after the switch.",
+                "The old database was not modified and remains your fallback until you delete it.",
+            ],
+        }))
+        .into_response(),
+        Err(e) => err(StatusCode::BAD_REQUEST, &e.message),
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn spec_covers_every_durable_table() {
+        let names: Vec<&str> = TABLES.iter().map(|t| t.name).collect();
+        // Everything durable copies; there are no ephemeral
+        // exclusions yet (no auth/session tables).
+        for expected in [
+            "elements", "isotopes", "crystal_structures", "spectral_lines",
+            "molecules", "materials", "glossary", "collection_state",
+        ] {
+            assert!(names.contains(&expected), "spec missing {expected}");
+        }
+        // Logical parents before children.
+        let pos = |n: &str| names.iter().position(|t| *t == n).unwrap();
+        for child in ["isotopes", "crystal_structures", "spectral_lines"] {
+            assert!(pos("elements") < pos(child), "elements must precede {child}");
+        }
+        // Every copied table is known, and the only known-but-
+        // uncopied table is sqlx's own bookkeeping.
+        for name in &names {
+            assert!(PERIODIC_LAB_TABLES.contains(name), "{name} not in PERIODIC_LAB_TABLES");
+        }
+        let uncopied: Vec<&&str> = PERIODIC_LAB_TABLES
+            .iter()
+            .filter(|t| !names.contains(t))
+            .collect();
+        assert_eq!(uncopied, [&"_sqlx_migrations"]);
+    }
+
+    #[test]
+    fn target_forms_mask_password() {
+        let t = target_from_form(
+            "postgres", "host.docker.internal", 5432, "app_dev",
+            "periodic_lab", "s3cret pass", "", "periodic_lab",
+        )
+        .unwrap();
+        assert!(!t.display.contains("s3cret"));
+        assert!(!t.env_assignment_masked.contains("s3cret"));
+        assert!(t.env_assignment_masked.contains("PERIODIC_LAB_DB_SCHEMA=periodic_lab"));
+        assert!(t.env_assignment().contains("s3cret%20pass"));
+        assert_eq!(t.effective_schema(), "periodic_lab");
+        // Scrub removes raw + encoded password and the full URL.
+        let scrubbed = scrub(&format!("boom {} s3cret pass", t.url), &t);
+        assert!(!scrubbed.contains("s3cret"), "{scrubbed}");
+        // Host smuggling and bad schema names are refused.
+        assert!(target_from_form("postgres", "evil@host", 5432, "db", "u", "p", "", "").is_err());
+        assert!(target_from_form("postgres", "host", 5432, "db", "u", "p", "", "pg_x").is_err());
+        // URL form masks too (CLI --to / current-backend display).
+        let u = target_from_url_schema(
+            "postgres://periodic_lab:s3cret@host.docker.internal:5432/app_dev",
+            "periodic_lab",
+        )
+        .unwrap();
+        assert!(!u.display.contains("s3cret"));
+        assert!(!u.env_assignment_masked.contains("s3cret"));
+    }
+
+    #[test]
+    fn maintenance_blocks_writes_not_reads() {
+        assert!(maintenance_blocks(&Method::POST, "/api/settings/reload"));
+        assert!(maintenance_blocks(&Method::PUT, "/api/settings/glossary/x"));
+        assert!(maintenance_blocks(&Method::DELETE, "/api/settings/glossary/x"));
+        assert!(maintenance_blocks(&Method::POST, "/api/settings/backend/migrate"));
+        assert!(!maintenance_blocks(&Method::GET, "/api/elements"));
+        assert!(!maintenance_blocks(&Method::GET, "/api/settings/backend"));
+        assert!(!maintenance_blocks(&Method::HEAD, "/api/health"));
+    }
+
+    fn temp_sqlite(name: &str) -> (String, Target) {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static SEQ: AtomicU64 = AtomicU64::new(0);
+        let n = SEQ.fetch_add(1, Ordering::SeqCst);
+        let path = std::env::temp_dir().join(format!(
+            "periodic-lab-backend-test-{}-{name}-{n}.db",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_file(&path);
+        let url = format!("sqlite://{}?mode=rwc", path.display());
+        let target = target_from_url(&url).unwrap();
+        (url, target)
+    }
+
+    async fn seeded_source() -> (Pool, Target) {
+        let (url, current) = temp_sqlite("source");
+        let pool = crate::db::connect_url(
+            &url,
+            Backend::Sqlite,
+            true,
+            Duration::from_secs(5),
+            "",
+        )
+        .await
+        .unwrap();
+        // One row (or a few) in every durable table, REALs and
+        // NULLs included.
+        for sql in [
+            "INSERT INTO elements (atomic_number, symbol, name, atomic_mass, category, period, group_num, summary, crust_ppm) VALUES (14, 'Si', 'Silicon', 28.085, 'metalloid', 3, 14, 'A metalloid.', 282000.0)",
+            "INSERT INTO elements (atomic_number, symbol, name, period) VALUES (1, 'H', 'Hydrogen', 1)",
+            "INSERT INTO isotopes (atomic_number, mass_number, label, atomic_mass, abundance, stable) VALUES (14, 28, 'Si-28', 27.9769265325, 0.92223, 1)",
+            "INSERT INTO crystal_structures (symbol, label, cif, source, space_group) VALUES ('Si', 'diamond', 'data_Si', 'mp', 'Fd-3m')",
+            "INSERT INTO spectral_lines (symbol, wavelength_nm, intensity) VALUES ('Si', 251.611, 1000.0)",
+            "INSERT INTO molecules (cid, name, formula, molecular_weight, smiles, family, tags, uses, source) VALUES (962, 'water', 'H2O', 18.015, 'O', 'inorganic', 'solvent', 'A solvent.', 'snapshot')",
+            "INSERT INTO molecules (cid, name, formula, smiles, source) VALUES (-1, 'unobtainium', '', '', 'seed')",
+            "INSERT INTO materials (id, name, formula, family, density, band_gap, source, cif, uses) VALUES ('mp-149', 'Silicon', 'Si', 'elemental', 2.33, 0.6, 'Materials Project', 'data_Si', 'Semiconductors.')",
+            "INSERT INTO glossary (slug, term, category, definition, see_also) VALUES ('band-gap', 'Band gap', 'materials', 'Energy gap.', '')",
+            "INSERT INTO collection_state (name, baseline_hash, file_hash, last_reload) VALUES ('molecules', 'abc', 'def', '2026-12-19T00:00:00Z')",
+        ] {
+            sqlx::query(sql).execute(&pool).await.unwrap();
+        }
+        (pool, current)
+    }
+
+    #[tokio::test]
+    async fn migrate_sqlite_to_sqlite_copies_everything() {
+        let (source, current) = seeded_source().await;
+        let (_url, target) = temp_sqlite("target");
+        test_connect(&target).await.unwrap();
+        let report = migrate(&source, &current, &target, false).await.unwrap();
+        assert_eq!(report.counts.len(), TABLES.len());
+        let count = |name: &str| {
+            report.counts.iter().find(|c| c.table == name).unwrap().rows
+        };
+        assert_eq!(count("elements"), 2);
+        assert_eq!(count("molecules"), 2);
+        assert_eq!(count("collection_state"), 1);
+
+        let pool = crate::db::connect_url(
+            &target.url,
+            Backend::Sqlite,
+            false,
+            Duration::from_secs(5),
+            "",
+        )
+        .await
+        .unwrap();
+        // Values survive exactly, REALs and NULLs included.
+        let (mass, crust, group): (Option<f64>, Option<f64>, Option<i64>) = sqlx::query_as(
+            "SELECT atomic_mass, crust_ppm, group_num FROM elements WHERE atomic_number = 14",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!((mass, crust, group), (Some(28.085), Some(282000.0), Some(14)));
+        let h_mass: Option<f64> =
+            sqlx::query_scalar("SELECT atomic_mass FROM elements WHERE symbol = 'H'")
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_eq!(h_mass, None);
+        // Ids (natural keys) preserved, negative seed CID included.
+        let cids: Vec<i64> = sqlx::query_scalar("SELECT cid FROM molecules ORDER BY cid")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+        assert_eq!(cids, [-1, 962]);
+        // Settings bookkeeping travelled: dirty state reads the same.
+        let hash: Option<String> = sqlx::query_scalar(
+            "SELECT baseline_hash FROM collection_state WHERE name = 'molecules'",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(hash.as_deref(), Some("abc"));
+        pool.close().await;
+
+        // Migrating into the now-non-empty target is refused
+        // without wipe, and allowed (destructively) with it.
+        let refused = migrate(&source, &current, &target, false).await;
+        assert!(refused.is_err());
+        assert!(refused.unwrap_err().message.contains("non-empty"));
+        let wiped = migrate(&source, &current, &target, true).await.unwrap();
+        assert_eq!(
+            wiped.counts.iter().find(|c| c.table == "elements").unwrap().rows,
+            2
+        );
+        // Target == current is refused outright, wipe or not.
+        let same = migrate(&source, &current, &current, true).await;
+        assert!(same.is_err());
+        assert!(same.unwrap_err().message.contains("current database"));
+    }
+
+    #[tokio::test]
+    async fn migrate_refuses_unknown_tables_without_wipe() {
+        let (source, current) = seeded_source().await;
+        let (_url, target) = temp_sqlite("foreign");
+        let pool = crate::db::connect_url(
+            &target.url,
+            Backend::Sqlite,
+            false,
+            Duration::from_secs(5),
+            "",
+        )
+        .await
+        .unwrap();
+        sqlx::query("CREATE TABLE somebody_elses (id INTEGER)")
+            .execute(&pool)
+            .await
+            .unwrap();
+        pool.close().await;
+        let err = migrate(&source, &current, &target, false).await.unwrap_err();
+        assert!(err.message.contains("does not own"), "{}", err.message);
+    }
+}

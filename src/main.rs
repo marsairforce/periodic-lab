@@ -1,5 +1,6 @@
 mod abundance;
 mod api;
+mod backend;
 mod datacli;
 mod db;
 mod descriptions;
@@ -26,6 +27,11 @@ Periodic Lab — data lifecycle (see docs/seed-cli-design.md)
   periodic-lab dump [--only <unit>]... [--out <dir>] [--overlay|--seed]
   periodic-lab export ...              alias of dump
   periodic-lab apply-overlay [--only <unit>]... [--data-dir <dir>]
+  periodic-lab test-db --to <url> [--schema <name>] [--verbose]
+  periodic-lab migrate-db --to <url> [--schema <name>] [--wipe] [--verbose]
+      backend migration (SQLite <-> PostgreSQL), CLI twin of the
+      Settings wizard; DATABASE_URL (+ PERIODIC_LAB_DB_SCHEMA) is
+      the source, --to the target. Stop the server first.
   units: elements descriptions isotopes molecules materials models uses abundance glossary crystals spectra
 Old import-*/fetch-* names still work as deprecated aliases (TODO remove after 2027-01).
 ";
@@ -220,6 +226,93 @@ async fn do_fetch(pool: &sqlx::AnyPool, args: &[String]) -> anyhow::Result<()> {
     Ok(())
 }
 
+
+/// `test-db` / `migrate-db --to <url> [--schema <name>] [--wipe]
+/// [--verbose]`: CLI twin of the Settings backend wizard, sharing
+/// src/backend.rs. The URL carries credentials (shell history is
+/// the operator's call, same as psql); nothing here logs it.
+fn parse_to_url(args: &[String]) -> anyhow::Result<String> {
+    let mut url = None;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--to" => {
+                url = args.get(i + 1).cloned();
+                i += 2;
+            }
+            "--schema" => i += 2,
+            "--wipe" | "--verbose" => i += 1,
+            other => anyhow::bail!("unknown argument: {other}"),
+        }
+    }
+    url.ok_or_else(|| {
+        anyhow::anyhow!("usage: periodic-lab test-db|migrate-db --to <url> [--schema <name>] [--wipe] [--verbose]")
+    })
+}
+
+fn parse_schema(args: &[String]) -> String {
+    args.windows(2)
+        .find(|w| w[0] == "--schema")
+        .map(|w| w[1].clone())
+        .unwrap_or_default()
+}
+
+async fn test_db_cli(args: &[String]) -> anyhow::Result<()> {
+    let verbose = args.iter().any(|a| a == "--verbose");
+    let target = backend::target_from_url_schema(&parse_to_url(args)?, &parse_schema(args))?;
+    match backend::test_connect(&target).await {
+        Ok(()) => println!("connection OK: {}", target.display),
+        Err(e) => {
+            eprintln!("connection FAILED: {} ({})", target.display, e.message);
+            if verbose {
+                // Sanitized when categorized: no password, no
+                // credential-bearing URL.
+                eprintln!("detail: {}", e.detail);
+            }
+            std::process::exit(1);
+        }
+    }
+    Ok(())
+}
+
+async fn migrate_db_cli(args: &[String]) -> anyhow::Result<()> {
+    let wipe = args.iter().any(|a| a == "--wipe");
+    let verbose = args.iter().any(|a| a == "--verbose");
+    let target = backend::target_from_url_schema(&parse_to_url(args)?, &parse_schema(args))?;
+    let config = db::DbConfig::from_env();
+    let current = backend::target_from_url_schema(&config.database_url, &config.db_schema)?;
+    eprintln!(
+        "migrating {} -> {}{}",
+        current.display,
+        target.display,
+        if wipe { " (WIPE target first)" } else { "" }
+    );
+    eprintln!("note: stop the Periodic Lab server first; the CLI cannot pause a running server.");
+    let pool = db::connect(&config).await?;
+    match backend::migrate(&pool, &current, &target, wipe).await {
+        Ok(report) => {
+            for count in &report.counts {
+                println!("  {:<22} {} rows", count.table, count.rows);
+            }
+            println!("Database migration complete.");
+            println!("Seed/overlay files were not touched: keep DATA_DIR as-is; Reload seed data works on the new backend.");
+            println!("Please update your environment to:");
+            for line in target.env_assignment().lines() {
+                println!("  {line}");
+            }
+            println!("then restart Periodic Lab. The old database is untouched as a fallback.");
+            Ok(())
+        }
+        Err(e) => {
+            eprintln!("migration FAILED: {}", e.message);
+            if verbose {
+                eprintln!("detail: {}", e.detail);
+            }
+            std::process::exit(1);
+        }
+    }
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     dotenvy::dotenv().ok();
@@ -229,8 +322,16 @@ async fn main() -> anyhow::Result<()> {
         print!("{HELP}");
         return Ok(());
     }
-    let url = env::var("DATABASE_URL").unwrap_or_else(|_| "sqlite://periodic-lab.db?mode=rwc".into());
-    let pool = db::connect(&url).await?;
+    // Backend-migration CLI twins connect on their own terms
+    // (test-db must work even when the configured source is down).
+    if cmd == "test-db" {
+        return test_db_cli(&args[1..]).await;
+    }
+    if cmd == "migrate-db" {
+        return migrate_db_cli(&args[1..]).await;
+    }
+    let config = db::DbConfig::from_env();
+    let pool = db::connect(&config).await?;
     let rest = &args[1.min(args.len())..];
     match cmd {
         "seed" => do_seed(&pool, rest).await?,
@@ -311,7 +412,13 @@ async fn main() -> anyhow::Result<()> {
             let addr = env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:3000".into());
             let listener = tokio::net::TcpListener::bind(&addr).await?;
             println!("listening on http://{addr}");
-            axum::serve(listener, api::router(pool)).await?;
+            let backend_state = backend::BackendState::new(pool.clone(), config);
+            axum::serve(
+                listener,
+                api::router(pool, backend_state)
+                    .into_make_service_with_connect_info::<std::net::SocketAddr>(),
+            )
+            .await?;
         }
         other => anyhow::bail!("unknown command '{other}'\n{HELP}"),
     }

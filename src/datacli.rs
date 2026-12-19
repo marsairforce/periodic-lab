@@ -159,14 +159,14 @@ async fn db_canonical(pool: &AnyPool, unit: &str) -> anyhow::Result<String> {
         "isotopes" => rows!("SELECT atomic_number,mass_number,label,atomic_mass,abundance FROM isotopes ORDER BY 1,2", (i64,i64,String,f64,f64)),
         "molecules" => rows!("SELECT cid,name,formula,family,tags,uses,source FROM molecules ORDER BY LOWER(name),cid", (i64,String,String,Option<String>,Option<String>,Option<String>,Option<String>)),
         "materials" => rows!("SELECT id,name,formula,family,tags,uses,source FROM materials ORDER BY LOWER(name),id", (String,String,String,Option<String>,Option<String>,Option<String>,String)),
-        "models" => rows!("SELECT cid,model_source,length(COALESCE(sdf_3d,'')) FROM molecules WHERE sdf_3d IS NOT NULL ORDER BY cid", (i64,Option<String>,i64)),
+        "models" => rows!("SELECT cid,model_source,CAST(length(COALESCE(sdf_3d,'')) AS BIGINT) FROM molecules WHERE sdf_3d IS NOT NULL ORDER BY cid", (i64,Option<String>,i64)),
         "uses" => {
             rows!("SELECT name,uses FROM molecules ORDER BY LOWER(name)", (String,Option<String>));
             rows!("SELECT name,uses FROM materials ORDER BY LOWER(name)", (String,Option<String>));
         }
         "abundance" => rows!("SELECT symbol,crust_ppm,ocean_mg_l,solar_ppma,human_ppm FROM elements ORDER BY atomic_number", (String,Option<f64>,Option<f64>,Option<f64>,Option<f64>)),
         "glossary" => rows!("SELECT slug,term,category,definition,see_also FROM glossary ORDER BY slug", (String,String,String,String,String)),
-        "crystals" => rows!("SELECT symbol,label,source,space_group,length(cif) FROM crystal_structures ORDER BY 1,2", (String,String,Option<String>,Option<String>,i64)),
+        "crystals" => rows!("SELECT symbol,label,source,space_group,CAST(length(cif) AS BIGINT) FROM crystal_structures ORDER BY 1,2", (String,String,Option<String>,Option<String>,i64)),
         "spectra" => rows!("SELECT symbol,wavelength_nm,intensity FROM spectral_lines ORDER BY 1,2", (String,f64,f64)),
         _ => {}
     }

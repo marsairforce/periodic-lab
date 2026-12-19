@@ -1,0 +1,2 @@
+ALTER TABLE molecules ADD COLUMN uses TEXT;
+ALTER TABLE materials ADD COLUMN uses TEXT;
