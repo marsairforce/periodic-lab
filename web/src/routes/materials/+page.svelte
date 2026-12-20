@@ -1,3 +1,5 @@
+<svelte:head><title>Materials · Periodic Lab</title></svelte:head>
+
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import Formula from '#lib/Formula.svelte';

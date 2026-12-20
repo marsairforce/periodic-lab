@@ -1,3 +1,5 @@
+<svelte:head><title>Molecule · Periodic Lab</title></svelte:head>
+
 <script lang="ts">
 	import Smiles2D from '#lib/Smiles2D.svelte';
 	import Molecule3D from '#lib/Molecule3D.svelte';

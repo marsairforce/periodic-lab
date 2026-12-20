@@ -1,3 +1,5 @@
+<svelte:head><title>Material · Periodic Lab</title></svelte:head>
+
 <script lang="ts">
 	import Crystal from '#lib/Crystal.svelte';
 	import Formula from '#lib/Formula.svelte';

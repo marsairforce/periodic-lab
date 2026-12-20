@@ -1,3 +1,5 @@
+<svelte:head><title>Element · Periodic Lab</title></svelte:head>
+
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import Bohr from '#lib/Bohr.svelte';

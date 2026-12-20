@@ -3,10 +3,14 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { page } from '$app/state';
 	import { theme, initTheme, toggleTheme } from '#lib/theme.svelte.ts';
+	import { auth, currentUser, isAdmin, isJanus, isNoAccess, loadMe } from '#lib/auth.svelte.ts';
+	import UserChip from '#lib/UserChip.svelte';
+	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 	$effect(initTheme);
+	onMount(loadMe);
 
 	const links = [
 		{ href: '/', label: 'Periodic Table', match: (p: string) => p === '/' || p.startsWith('/element') },
@@ -17,6 +21,16 @@
 		{ href: '/molecules/draw', label: 'SMILES Sketch', match: (p: string) => p.startsWith('/molecules/draw') },
 		{ href: '/settings', label: 'Settings', match: (p: string) => p.startsWith('/settings') }
 	];
+	// Janus mode: Settings is admin-only, so the nav link hides
+	// for anonymous/read/edit users (the API rule is the real
+	// gate, not the hidden link). Standalone: always shown.
+	// Until /api/me answers the mode is unknown, so Settings
+	// stays hidden rather than flashing for anonymous visitors.
+	const visibleLinks = $derived(
+		links.filter(
+			(l) => l.href !== '/settings' || (auth.loaded && (!isJanus() || isAdmin()))
+		)
+	);
 </script>
 
 <svelte:head>
@@ -27,13 +41,29 @@
 <header>
 	<a class="brand" href="/">⚛ Periodic Lab</a>
 	<nav aria-label="Main">
-		{#each links as l}
+		{#each visibleLinks as l}
 			<a href={l.href} class:active={l.match(page.url.pathname)} aria-current={l.match(page.url.pathname) ? 'page' : undefined}>{l.label}</a>
 		{/each}
 	</nav>
 	<button onclick={toggleTheme} aria-label="Toggle light/dark theme">{theme.value === 'dark' ? '☀ Light' : '☾ Dark'}</button>
+	<UserChip />
 </header>
-<main>{@render children()}</main>
+<main>
+	{#if isNoAccess() && page.url.pathname !== '/settings'}
+		<!-- Signed in but not granted Periodic Lab: say so on the
+		     public pages too (they keep working), instead of the
+		     user silently looking like a granted reader. Settings
+		     shows the full NoAccess panel, so no banner there. -->
+		<p class="no-access-banner" role="status">
+			Signed in as <strong>{currentUser()?.username}</strong> — you have not been
+			granted access to {auth.me?.app_name || 'Periodic Lab'} yet. The public
+			reference pages work; Settings opens once an administrator grants your account
+			the <code>login</code> role (and <code>admin</code> for Settings) in
+			{#if auth.me?.issuer_url}<a href={auth.me.issuer_url}>Janus</a>{:else}Janus{/if}.
+		</p>
+	{/if}
+	{@render children()}
+</main>
 
 <style>
 	header { display: flex; align-items: center; gap: 1.5rem; padding: 0.6rem 1.25rem;
@@ -47,5 +77,7 @@
 		border-radius: 6px; padding: 0.3rem 0.7rem; cursor: pointer; }
 	button:hover { border-color: var(--accent); }
 	main { padding: 1.25rem; max-width: 1240px; margin: 0 auto; }
+	.no-access-banner { border: 1px solid var(--accent); background: var(--surface);
+		border-radius: 10px; padding: 0.7rem 1rem; margin: 0 0 1.25rem; }
 	@media (max-width: 640px) { header { flex-wrap: wrap; gap: 0.5rem; } nav { order: 3; flex-basis: 100%; } }
 </style>

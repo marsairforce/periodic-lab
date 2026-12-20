@@ -155,7 +155,118 @@ pattern repeats or diverges. Keep entries concise and factual.
   limiting is per peer IP (no user identity yet). When auth
   lands: add session tables as known-but-uncopied, block
   `/auth/` in maintenance mode, key rate limiting by user+IP.
+  (Superseded same day: Janus onboarding landed — see the
+  Janus entry below; all three follow-ups are done there.)
 - **Seed/overlay:** rows copy as-is (source tiers included),
   overlay files untouched, Reload seed data works after the
   switch. Real-Postgres verification is the operator's (no PG on
   the dev VM); SQLite->SQLite copy is test-covered.
+
+## 2026-12-19 — Janus indoctrination, third copy (Periodic Lab): extraction candidates
+
+- **Pattern:** `AUTH_MODE=standalone|janus`, standalone default =
+  exactly the single-user app (implicit local admin, Settings
+  open, permissive CORS for vite dev). Janus mode: public read,
+  role-gated writes, one auth middleware classifying
+  (method, path) -> requirement and inserting a `CurrentUser`
+  extension; handlers keep their `State<Pool>` shape. OIDC
+  authorization-code + PKCE with state/nonce, Ed25519 ID-token
+  verification against Janus JWKS (cached discovery+JWKS,
+  refetch once on unknown kid), local hashed sessions (7 d,
+  `*_session` HttpOnly + `*_csrf` cookies), double-submit CSRF
+  on cookie-authenticated mutations bound to the session row,
+  same-origin-only in Janus mode (no permissive CORS).
+  `JANUS_ISSUER_URL` public (iss validation, authorize/logout,
+  chip deep-links) vs `JANUS_INTERNAL_URL` server-to-server
+  (discovery fetched internally but must name the public issuer;
+  token/JWKS endpoints rewritten onto the internal base).
+  Compose: pinned subnet/gateway per app (Janus 172.20.0.0/24,
+  Bandscope 172.21.0.0/24, Periodic Lab 172.22.0.0/24),
+  `extra_hosts` mapping `host.docker.internal` to that gateway
+  (never `host-gateway`), env passthrough, no Postgres service.
+  nginx proxies `^/(api|auth)/` with a route-prefix regression
+  test scanning the route tables. Fleet user chip top-right
+  (avatar/name/chevron, Escape/outside-click/navigation close),
+  identity items deep-linking to Janus
+  (`{issuer}/profile`, `#api-keys`, `{issuer}/sessions`), Log
+  out ends the central Janus session; Log in button when
+  anonymous. Anonymous frontend makes no personal fetches (no
+  401 banners). Backend wizard: `app_users` copies, `sessions`/
+  `auth_flows` known-but-uncopied, maintenance blocks `/auth/`,
+  attempt rate limiting keyed user+IP.
+- **Where used:** Janus (origin), Bandscope (first consumer,
+  Phase A tested as admin + regular user), Periodic Lab
+  `feat/janus-auth` (this entry, third copy). Per the standing
+  rule this diff is the extraction spec if a shared crate ever
+  earns its place; no shared crate yet (framework waits for
+  ~8 apps).
+- **Identical (extraction candidates):** `AuthConfig::from_env`
+  shape and validation; discovery fetch/cache + issuer check +
+  `rewrite_to_internal`; `verify_id_token` (pure, throwaway-key
+  tested); login/callback/logout/me handlers; session resolve +
+  expiry + `last_seen_at`; CSRF double-submit check;
+  `app_users`/`sessions`/`auth_flows` table shapes (migration
+  twins sqlite/postgres); `auth.svelte.ts` loadMe/isAdmin/
+  csrf/logout; UserChip mechanics and styles; compose
+  subnet/extra_hosts/env block; nginx location + prefix test;
+  `.env.example` auth block; HTTP authz-matrix test harness
+  (seeded sessions, oneshot calls).
+- **Diverged (app policy, stays local):** Periodic Lab
+  classification is two tiers — Public / Admin (`/api/settings/*`
+  prefix is the whole policy, glossary CRUD + backend wizard
+  included; `edit` grants nothing, Travis 2026-12-19). No
+  Personal/Editor tiers, no per-user data or pre-Janus claim
+  path, no clubs, no notifications/bell, no API-key
+  introspection or `/api/v1/` CSRF exemption, no rate limiter
+  beyond the wizard's. Bandscope keeps all of those. Cookie
+  names, default client id, local-user colour, and the chip's
+  app-local menu items are per-app constants. Frontend helpers
+  shrink accordingly (`canUsePersonal`/`canEdit` absent here).
+- **Lesson carried over:** verify the `admin` role is ticked on
+  the Janus application before debugging Settings visibility
+  (Bandscope missing-hat); redirect URI is
+  `{PUBLIC_URL}/auth/callback` exactly, port included.
+## Settings side-panel navigation (2026-12-19)
+
+- **Pattern:** Settings is a left side-panel tab nav (Janus
+  profile / Bandscope Settings style), one section visible at a
+  time: Collections, Glossary, Database backend. Hash
+  deep-links (`/settings#database`), roving-tabindex keyboard
+  nav (arrows/Home/End, tablist/tab/tabpanel roles), sticky nav
+  collapsing to a horizontal scroll row under 820px. Panels stay
+  mounted (`hidden`) so in-progress form edits — glossary draft,
+  backend wizard fields — survive section switches.
+- **Why:** card piles are prototypes; once Settings holds
+  several unrelated tools (data import/export, glossary,
+  backend migration) it needs navigation, not scrolling.
+  Management screens generally: sorted table list + edit screen
+  (Janus), side-panel sections for settings/profile shapes.
+- **Gating:** standalone single local user sees the tabs as
+  before; in Janus mode (entry above, merged with this one
+  2026-12-19) the whole page — tabs and panels included — is
+  app-admin only (glossary included, Travis 2026-12-19:
+  whoever edits the glossary should also reimport data).
+  Anonymous/non-admin visitors get a plain login/admin-required
+  wall, no empty panels, and no settings fetches fire.
+## No-access state (2026-12-19)
+
+- **Pattern:** an authenticated Janus user who has not been
+  granted the application gets a dedicated state, not a bare
+  403 or a silently reader-looking UI: "You have not been
+  granted access to this application yet", with app name,
+  username, "an administrator must grant you the `login` role
+  in Janus", an Open Janus (issuer home) link, and Log out /
+  switch user. Layout banner on public pages (they keep
+  working — public read is unaffected), full `NoAccess` panel
+  on Settings, identity + explanation in the user chip menu.
+  Backend `/api/me` spells out `app_name`/`has_access`/`roles`
+  at the top level so the UI never re-derives the verdict;
+  Settings 403s for such users carry the same sentence.
+- **Divergence:** `has_access` = `login` OR `admin` here.
+  Bandscope counts any personal-layer role (login/read/edit/
+  admin); Periodic Lab has no personal layer and `read`/`edit`
+  grant nothing, so holding only those is still no-access.
+  `admin` implies access so the state never contradicts
+  Settings access.
+- **Where used:** Bandscope (first, personal-layer flavour),
+  Periodic Lab `feat/janus-auth` (this entry).

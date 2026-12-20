@@ -26,6 +26,7 @@ Edit `.env` (gitignored; credentials live here):
 | `MP_API_KEY` | Materials Project key, needed for `fetch crystals --source mp` / `fetch materials` |
 | `COD_BASE_URL` | Optional COD mirror, default `https://www.crystallography.net/cod` |
 | `CRYSTAL_DIR` | Directory of bundled `<Symbol>_<label>.cif` files, default `data/crystals` |
+| `AUTH_MODE` | `standalone` (default) or `janus` — see [Authentication](#authentication) |
 
 ### 2. Start the API (seeds only on first run)
     cargo run
@@ -98,6 +99,82 @@ seed file takes effect on the next explicit `seed`/Reload — not on restart.
     npm install
     npm run dev          # http://localhost:5173, proxies /api to :3000
 
+## Authentication
+
+Two modes, chosen by `AUTH_MODE`:
+
+- **`standalone`** (default): exactly the single-user app. Settings
+  open, no identity server required. A fresh clone just works —
+  this is a feature, not a dev escape hatch.
+- **`janus`**: Periodic Lab becomes a client of
+  [Janus](https://github.com/marsairforce/janus), the fleet login
+  page. Everything readable stays **public read** with no login:
+  the table, elements, molecules, materials, glossary, molar-mass
+  calculator and SMILES sketch. **Settings is admin-only** — every
+  `/api/settings/*` route (collections, reload preview/apply,
+  reset, export, glossary create/update/delete, and the Database
+  backend wizard) requires the `admin` role. Anonymous callers get
+  401, logged-in non-admins 403. The boilerplate `edit` role
+  grants nothing extra here (glossary editing lives in Settings);
+  there is no personal layer, so no per-user data, clubs, or
+  notifications. The Settings nav link hides for non-admins, but
+  the API rule is the real gate, not the hidden link. Roles are
+  snapshotted at login, so a grant change in Janus takes effect at
+  next login; logging out ends the central Janus session too. A
+  signed-in user who has not been granted Periodic Lab yet (no
+  `login` role) gets a dedicated no-access state — "You have not
+  been granted access to this application yet", who they are
+  signed in as, and that an administrator must grant them access
+  in Janus — while the public reference keeps working.
+
+Register Periodic Lab in Janus (Admin → Applications):
+
+1. Create application **`periodic-lab`**, confidential client.
+2. Redirect URI **`{PUBLIC_URL}/auth/callback`** — exact match,
+   including scheme, host, and port. Post-logout redirect
+   **`{PUBLIC_URL}/`**.
+3. Tick the five boilerplate roles **`login/read/edit/admin/api`**
+   and **verify `admin` is actually on the application** before
+   debugging Settings visibility — a missing `admin` role on the
+   application was the Bandscope missing-hat lesson; don't relearn
+   it. `login` is the access grant and `admin` opens Settings;
+   `read`/`edit`/`api` grant nothing here today.
+4. Grant yourself `login` + `admin` in the Access matrix, put the client
+   secret in `.env` (`JANUS_CLIENT_SECRET`, never in git), set
+   `AUTH_MODE=janus`, `JANUS_ISSUER_URL`, and `PUBLIC_URL`, and
+   restart.
+
+Port: compose defaults to `WEB_PORT 8080`, which is free alongside
+Bandscope (8082) and Janus (8085) on the fleet host, but the real
+number is the operator's pick — `PUBLIC_URL` and the Janus
+redirect URI must match it exactly.
+
+`JANUS_ISSUER_URL` is the public issuer — exactly Janus's
+`ISSUER_URL`, as browsers see it. Periodic Lab's api also calls
+Janus server-to-server (discovery, token exchange, JWKS). If the
+public issuer is not reachable from inside the api container —
+the usual local case, where the issuer is
+`http://localhost:8085` but `localhost` inside the container is
+the container itself — set `JANUS_INTERNAL_URL` to a base that is
+reachable, e.g. `http://host.docker.internal:8085` when Janus is
+published on the host (compose pins its network to
+`172.22.0.0/24` and maps that name to the gateway `172.22.0.1`,
+the same shape Janus and Bandscope use — `host-gateway` is the
+docker0 address and unreachable from a compose bridge). Discovery
+is fetched via the internal base and must still name the public
+issuer; token/JWKS endpoints are rewritten onto the internal
+base, while authorize, logout, and user-chip links stay public.
+If login says "Cannot reach Janus", the detail beside it names
+the failing call — check the internal URL from inside the
+container and any host firewall rules for the docker bridge (the
+pinned subnet exists so a rule can accept tcp 8085 from
+`172.22.0.0/24` specifically, rather than opening Janus to every
+bridge).
+
+Identity items in the user chip (Profile, API keys, Sessions)
+deep-link to Janus — Janus owns identity, Periodic Lab never
+duplicates the profile screen.
+
 ## API
 | Endpoint | Returns |
 |---|---|
@@ -121,7 +198,7 @@ seed file takes effect on the next explicit `seed`/Reload — not on restart.
 - `/molecules/draw` type a SMILES string and see its 2D structure live
 - `/calculator` molar mass calculator: type a formula such as `H2SO4`, `Ca(OH)2` or `CuSO4·5H2O` for the molar mass, per-element percent by mass and a grams / moles / particles converter. The same breakdown is on each element (Overview, plus the weighted-average isotope sum on Isotopes), molecule and material page
 - `/compare?a=Fe&b=Cu` two elements side by side: properties with scaled bars, plain-language takeaways and Bohr models; linked from the periodic table and each element page
-- `/settings` data import/export: collections, dirty state, reload preview/apply, reset, export overlay/seed, glossary add, Database backend migration wizard (SQLite <-> PostgreSQL)
+- `/settings` data import/export: collections, dirty state, reload preview/apply, reset, export overlay/seed, glossary add, Database backend migration wizard (SQLite <-> PostgreSQL). Admin-only in Janus mode (see Authentication)
 - `/glossary` searchable glossary (category chips, A–Z jump bar, `/glossary#band-gap` anchors). Edit `data/glossary.json` then Reload seed data in Settings (or `cargo run -- seed --only glossary`); dotted-underlined terms around the site link to it
 
 ## Data sources

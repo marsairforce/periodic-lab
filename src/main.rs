@@ -1,5 +1,6 @@
 mod abundance;
 mod api;
+mod auth;
 mod backend;
 mod datacli;
 mod db;
@@ -412,10 +413,19 @@ async fn main() -> anyhow::Result<()> {
             let addr = env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:3000".into());
             let listener = tokio::net::TcpListener::bind(&addr).await?;
             println!("listening on http://{addr}");
+            let auth_config = auth::AuthConfig::from_env()?;
+            println!(
+                "auth mode: {}",
+                match auth_config.mode {
+                    auth::AuthMode::Standalone => "standalone (single user, no Janus)",
+                    auth::AuthMode::Janus => "janus (public read, admin-only Settings)",
+                }
+            );
+            let auth_state = auth::AuthState::new(pool.clone(), auth_config);
             let backend_state = backend::BackendState::new(pool.clone(), config);
             axum::serve(
                 listener,
-                api::router(pool, backend_state)
+                api::router(pool, backend_state, auth_state)
                     .into_make_service_with_connect_info::<std::net::SocketAddr>(),
             )
             .await?;
