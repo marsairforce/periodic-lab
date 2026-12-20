@@ -888,6 +888,22 @@ async fn callback(
     resp
 }
 
+
+/// RP-initiated logout URL: Janus end-session with our home as
+/// the post-logout redirect. Janus only honours the redirect if
+/// `{PUBLIC_URL}/` is registered verbatim as a post-logout
+/// redirect URI on this application (Admin -> Applications);
+/// otherwise it lands on the Janus login page. `client_id`
+/// names the requesting app per OIDC RP-Initiated Logout.
+fn end_session_url(end: &str, config: &AuthConfig) -> String {
+    format!(
+        "{}?post_logout_redirect_uri={}&client_id={}",
+        end,
+        pct(&format!("{}/", config.public_url)),
+        pct(&config.client_id)
+    )
+}
+
 async fn logout(State(state): State<AuthState>, headers: HeaderMap) -> Response {
     if let Some(token) = cookie_value(&headers, SESSION_COOKIE) {
         let _ = sqlx::query("DELETE FROM sessions WHERE token_hash = $1")
@@ -903,11 +919,7 @@ async fn logout(State(state): State<AuthState>, headers: HeaderMap) -> Response 
                 let end = disc
                     .end_session_endpoint
                     .unwrap_or_else(|| format!("{}/logout", state.config.issuer_url));
-                format!(
-                    "{}?post_logout_redirect_uri={}",
-                    end,
-                    pct(&format!("{}/", state.config.public_url))
-                )
+                end_session_url(&end, &state.config)
             }
             Err(_) => "/".to_string(),
         }
@@ -1443,6 +1455,23 @@ mod tests {
             verify_logout_token(&id_token, &jwks, "http://janus.test", "periodic-lab", 1500)
                 .is_err(),
             "ID token replayed as logout token"
+        );
+    }
+
+    #[test]
+    fn end_session_url_lands_home() {
+        let config = AuthConfig {
+            mode: AuthMode::Janus,
+            issuer_url: "http://localhost:8085".into(),
+            internal_url: "http://localhost:8085".into(),
+            client_id: "periodic-lab".into(),
+            client_secret: "test".into(),
+            public_url: "http://localhost:8081".into(),
+            cookie_secure: false,
+        };
+        assert_eq!(
+            end_session_url("http://localhost:8085/oauth/logout", &config),
+            "http://localhost:8085/oauth/logout?post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A8081%2F&client_id=periodic-lab"
         );
     }
 

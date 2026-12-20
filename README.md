@@ -133,7 +133,11 @@ Register Periodic Lab in Janus (Admin → Applications):
 1. Create application **`periodic-lab`**, confidential client.
 2. Redirect URI **`{PUBLIC_URL}/auth/callback`** — exact match,
    including scheme, host, and port. Post-logout redirect
-   **`{PUBLIC_URL}/`**.
+   **`{PUBLIC_URL}/`** — verbatim, trailing slash included
+   (e.g. `http://localhost:8081/`). Janus only honours a
+   post-logout redirect registered exactly; without it, Log out
+   ends the central session but lands on the Janus login page
+   instead of Periodic Lab home.
 3. Tick the five boilerplate roles **`login/read/edit/admin/api`**
    and **verify `admin` is actually on the application** before
    debugging Settings visibility — a missing `admin` role on the
