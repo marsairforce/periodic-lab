@@ -120,8 +120,9 @@ Two modes, chosen by `AUTH_MODE`:
   notifications. The Settings nav link hides for non-admins, but
   the API rule is the real gate, not the hidden link. Roles are
   snapshotted at login, so a grant change in Janus takes effect at
-  next login; logging out ends the central Janus session too. A
-  signed-in user who has not been granted Periodic Lab yet (no
+  next login; logging out ends the central Janus session too, and
+  a central Janus logout ends the local session here (back-channel
+  logout, below). A signed-in user who has not been granted Periodic Lab yet (no
   `login` role) gets a dedicated no-access state — "You have not
   been granted access to this application yet", who they are
   signed in as, and that an administrator must grant them access
@@ -143,6 +144,42 @@ Register Periodic Lab in Janus (Admin → Applications):
    secret in `.env` (`JANUS_CLIENT_SECRET`, never in git), set
    `AUTH_MODE=janus`, `JANUS_ISSUER_URL`, and `PUBLIC_URL`, and
    restart.
+5. Back-channel logout URI
+   **`http://host.docker.internal:8081/auth/backchannel-logout`**
+   (on the fleet host, where Periodic Lab's web port is 8081;
+   use your own `WEB_PORT` if it differs). This one is
+   server-to-server — Janus POSTs a signed logout token there
+   when its central session ends — so it must be an address
+   Janus's container can reach, **not** `{PUBLIC_URL}` with its
+   browser-facing `localhost`. `host.docker.internal` from
+   inside the Janus container reaches the host's published web
+   port, and nginx proxies `/auth/` to the api like the login
+   callback.
+
+Back-channel logout, in detail: the ID token's `sid` claim (the
+Janus central-session id) is stored on the local session row at
+login (`sessions.janus_sid`, migration 020). When the central
+session ends, Janus POSTs `logout_token=<signed JWT>` to the URI
+above; Periodic Lab verifies the Ed25519 signature against
+Janus's JWKS (same cached discovery/JWKS as login, fetched via
+`JANUS_INTERNAL_URL` when set, refetched once on an unknown
+`kid`), checks issuer, audience (this client), expiry, and the
+`http://schemas.openid.net/event/backchannel-logout` event, and
+rejects any token carrying a `nonce` (that would be an ID token
+being replayed). It then deletes the local sessions minted
+under that `sid` — for that `sub` too, when both are present —
+or, for a `sub`-only token, every local session that user has
+here. Success is `200` with `Cache-Control: no-store` (also
+when nothing matched); an invalid token is `400` and deletes
+nothing; in standalone mode the endpoint is `404`. The endpoint
+is CSRF-exempt by design: Janus calls it with no cookie, and the
+token signature is the credential. Sessions minted before
+migration 020 (or by a Janus that sends no `sid`) have no
+central-session link, so only a `sub`-only token reaches them —
+they age out within the 7-day session TTL either way. A tab
+left open across a central logout re-checks `/api/me` when it
+regains focus (throttled), so the user chip drops to Log in and
+Settings hides instead of the tab looking signed in forever.
 
 Port: compose defaults to `WEB_PORT 8080`, which is free alongside
 Bandscope (8082) and Janus (8085) on the fleet host, but the real

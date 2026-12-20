@@ -887,6 +887,27 @@ mod tests {
     }
 
     #[test]
+    fn nginx_proxies_backchannel_logout() {
+        // The generic prefix test above would pass on `auth`
+        // alone even if this route vanished; pin the route and
+        // its proxying together. Janus POSTs here
+        // server-to-server — if nginx's SPA fallback swallowed
+        // it, central logout would silently never arrive (the
+        // /oauth 405 lesson in a new costume).
+        let auth_src = include_str!("auth.rs");
+        assert!(
+            auth_src.contains(".route(\"/auth/backchannel-logout\", post(backchannel_logout))"),
+            "backchannel-logout route missing from auth.rs"
+        );
+        let nginx = include_str!("../docker/nginx.conf");
+        assert!(
+            nginx.contains("location ~ ^/(api|auth)/"),
+            "nginx.conf must proxy /auth/* (including /auth/backchannel-logout) to the api"
+        );
+        assert!(nginx.contains("proxy_pass http://api:3000;"));
+    }
+
+    #[test]
     fn carbon_does_not_match_calcium_or_copper() {
         let c = Some("C".to_string());
         assert!(has_element("C2H6", &c));

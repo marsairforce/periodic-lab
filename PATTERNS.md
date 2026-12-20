@@ -270,3 +270,58 @@ pattern repeats or diverges. Keep entries concise and factual.
   Settings access.
 - **Where used:** Bandscope (first, personal-layer flavour),
   Periodic Lab `feat/janus-auth` (this entry).
+
+## 2026-12-19 — OIDC back-channel logout receiver (Periodic Lab)
+
+- **Pattern:** central logout must propagate to clients, or a
+  tab left open stays "logged in" after Janus logout. Janus's
+  ID token carries `sid` (central-session id); the client
+  stores it on its local session row at callback
+  (`sessions.janus_sid`, nullable + indexed, migration twins;
+  missing `sid` tolerated so an older Janus still logs people
+  in). On central logout Janus POSTs a form
+  `logout_token=<signed JWT>` to the registered
+  `backchannel_logout_uri`. Receiver verifies Ed25519 against
+  the same cached discovery/JWKS as login (server-to-server via
+  `JANUS_INTERNAL_URL`, refetch once on unknown `kid` only, so
+  forged tokens can't amplify JWKS fetches), `iss`, `aud` =
+  client_id, `exp`, `iat`/`jti` present, `events` carrying
+  `http://schemas.openid.net/event/backchannel-logout`, `sid`
+  and/or `sub` present as non-empty strings, and NO `nonce`
+  (ID-token replay guard). Deletion scope, narrowest first:
+  `sid`+`sub` → that central session's local sessions for that
+  subject; `sid` alone → that central session's; `sub` alone →
+  all of that user's local sessions (also the only form that
+  reaches pre-migration rows with no `janus_sid`). `200` +
+  `Cache-Control: no-store` even when nothing matched, `400`
+  invalid (deletes nothing), `404` standalone. CSRF-exempt by
+  construction: no cookie, the signature is the credential —
+  the exemption is the endpoint's absence from the CSRF path
+  list, commented so nobody "fixes" it. Maintenance mode still
+  blocks it (it deletes session rows; `/auth/` pauses during a
+  backend migration), and sessions stay known-but-uncopied in
+  the wizard copy spec, `janus_sid` included.
+- **Registration shape:** the URI is server-to-server, so it is
+  NOT `{PUBLIC_URL}/...` (browser-facing `localhost` is
+  unreachable from Janus's container). Periodic Lab registers
+  `http://host.docker.internal:8081/auth/backchannel-logout`
+  (fleet `WEB_PORT` 8081; nginx already proxies `/auth/` to the
+  api, pinned by an explicit regression test next to the
+  generic route-prefix one).
+- **Frontend half:** deleting the session row is not enough —
+  an open tab keeps rendering the signed-in chip. Layout
+  re-checks `/api/me` on window `focus` and on
+  `visibilitychange` to `visible`, throttled (2 s, dedupes the
+  focus+visibility pair) and only in Janus mode with a
+  signed-in user; a failed re-check keeps the old state (a
+  network blip is not a logout), a real one answers
+  `user: null` and the chip/Settings react. No JS test runner
+  here, so a Rust wiring test pins the listeners + throttle.
+- **Where used:** Periodic Lab `feat/backchannel-logout`
+  (receiver); Janus issues `sid` + logout tokens in parallel
+  work. Bandscope is the next copy — same table column, same
+  verifier shape (`verify_signed_jwt` shared by ID-token and
+  logout-token checks), its own registration port.
+- **Divergence:** none yet. Watch: if Janus ever sends `aud`
+  as an array, the verifier already accepts it; `typ` is not
+  enforced (Janus's choice there is unspecified).
