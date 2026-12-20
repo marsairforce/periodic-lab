@@ -159,3 +159,68 @@ pattern repeats or diverges. Keep entries concise and factual.
   overlay files untouched, Reload seed data works after the
   switch. Real-Postgres verification is the operator's (no PG on
   the dev VM); SQLite->SQLite copy is test-covered.
+
+## 2026-12-19 — Janus indoctrination, third copy (Periodic Lab): extraction candidates
+
+- **Pattern:** `AUTH_MODE=standalone|janus`, standalone default =
+  exactly the single-user app (implicit local admin, Settings
+  open, permissive CORS for vite dev). Janus mode: public read,
+  role-gated writes, one auth middleware classifying
+  (method, path) -> requirement and inserting a `CurrentUser`
+  extension; handlers keep their `State<Pool>` shape. OIDC
+  authorization-code + PKCE with state/nonce, Ed25519 ID-token
+  verification against Janus JWKS (cached discovery+JWKS,
+  refetch once on unknown kid), local hashed sessions (7 d,
+  `*_session` HttpOnly + `*_csrf` cookies), double-submit CSRF
+  on cookie-authenticated mutations bound to the session row,
+  same-origin-only in Janus mode (no permissive CORS).
+  `JANUS_ISSUER_URL` public (iss validation, authorize/logout,
+  chip deep-links) vs `JANUS_INTERNAL_URL` server-to-server
+  (discovery fetched internally but must name the public issuer;
+  token/JWKS endpoints rewritten onto the internal base).
+  Compose: pinned subnet/gateway per app (Janus 172.20.0.0/24,
+  Bandscope 172.21.0.0/24, Periodic Lab 172.22.0.0/24),
+  `extra_hosts` mapping `host.docker.internal` to that gateway
+  (never `host-gateway`), env passthrough, no Postgres service.
+  nginx proxies `^/(api|auth)/` with a route-prefix regression
+  test scanning the route tables. Fleet user chip top-right
+  (avatar/name/chevron, Escape/outside-click/navigation close),
+  identity items deep-linking to Janus
+  (`{issuer}/profile`, `#api-keys`, `{issuer}/sessions`), Log
+  out ends the central Janus session; Log in button when
+  anonymous. Anonymous frontend makes no personal fetches (no
+  401 banners). Backend wizard: `app_users` copies, `sessions`/
+  `auth_flows` known-but-uncopied, maintenance blocks `/auth/`,
+  attempt rate limiting keyed user+IP.
+- **Where used:** Janus (origin), Bandscope (first consumer,
+  Phase A tested as admin + regular user), Periodic Lab
+  `feat/janus-auth` (this entry, third copy). Per the standing
+  rule this diff is the extraction spec if a shared crate ever
+  earns its place; no shared crate yet (framework waits for
+  ~8 apps).
+- **Identical (extraction candidates):** `AuthConfig::from_env`
+  shape and validation; discovery fetch/cache + issuer check +
+  `rewrite_to_internal`; `verify_id_token` (pure, throwaway-key
+  tested); login/callback/logout/me handlers; session resolve +
+  expiry + `last_seen_at`; CSRF double-submit check;
+  `app_users`/`sessions`/`auth_flows` table shapes (migration
+  twins sqlite/postgres); `auth.svelte.ts` loadMe/isAdmin/
+  csrf/logout; UserChip mechanics and styles; compose
+  subnet/extra_hosts/env block; nginx location + prefix test;
+  `.env.example` auth block; HTTP authz-matrix test harness
+  (seeded sessions, oneshot calls).
+- **Diverged (app policy, stays local):** Periodic Lab
+  classification is two tiers — Public / Admin (`/api/settings/*`
+  prefix is the whole policy, glossary CRUD + backend wizard
+  included; `edit` grants nothing, Travis 2026-12-19). No
+  Personal/Editor tiers, no per-user data or pre-Janus claim
+  path, no clubs, no notifications/bell, no API-key
+  introspection or `/api/v1/` CSRF exemption, no rate limiter
+  beyond the wizard's. Bandscope keeps all of those. Cookie
+  names, default client id, local-user colour, and the chip's
+  app-local menu items are per-app constants. Frontend helpers
+  shrink accordingly (`canUsePersonal`/`canEdit` absent here).
+- **Lesson carried over:** verify the `admin` role is ticked on
+  the Janus application before debugging Settings visibility
+  (Bandscope missing-hat); redirect URI is
+  `{PUBLIC_URL}/auth/callback` exactly, port included.

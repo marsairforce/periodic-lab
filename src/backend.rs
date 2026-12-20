@@ -18,12 +18,13 @@
 //!     ever contains the password or a credential-bearing URL.
 //!   * Everything durable migrates: elements (with descriptions,
 //!     abundance), isotopes, crystal structures, spectral lines,
-//!     molecules, materials, glossary and `collection_state`
-//!     (the Settings dirty-tracking bookkeeping), ids preserved.
-//!     Periodic Lab has no sessions/auth tables yet, so there are
-//!     no ephemeral exclusions — when Janus indoctrination lands,
-//!     its session tables must be added to PERIODIC_LAB_TABLES as
-//!     known-but-uncopied, like Bandscope's.
+//!     molecules, materials, glossary, `collection_state`
+//!     (the Settings dirty-tracking bookkeeping) and `app_users`
+//!     (Janus subjects seen here, roles snapshotted at login),
+//!     ids preserved. Sessions and auth flows do NOT migrate:
+//!     they are ephemeral auth state, known-but-uncopied in
+//!     PERIODIC_LAB_TABLES, like Bandscope's — after a backend
+//!     switch everyone simply logs in again.
 //!   * Seed/overlay files are untouched: rows copy as-is (source
 //!     tiers included), `*-user.csv` overlays remain files in
 //!     DATA_DIR, and Reload seed data keeps working after the
@@ -35,22 +36,20 @@
 //!     rows. An already-migrated but empty Periodic Lab schema
 //!     is fine (migrations are idempotent).
 //!
-//! Gating (Travis, 2026-12-19): Periodic Lab is standalone today —
-//! a single local user, no auth — so the wizard lives on the
-//! Settings page under `/api/settings/backend*`, gated exactly
-//! like every other Settings endpoint (i.e. not at all, beyond
-//! being able to reach the app). When Janus indoctrination lands
-//! it must require the app admin role, the same classification
-//! Bandscope gives `/api/settings/`; the routes already sit under
-//! that prefix so the middleware classification will cover them
-//! with no route changes. Attempt rate limiting (per peer IP)
-//! applies now, since test-connect is a network probe.
+//! Gating (Travis, 2026-12-19): the wizard lives on the Settings
+//! page under `/api/settings/backend*`, gated exactly like every
+//! other Settings endpoint: standalone's single local user, or
+//! the `admin` role in Janus mode (src/auth.rs classifies the
+//! whole `/api/settings/` prefix; the wizard needed no route
+//! changes). Attempt rate limiting is per user+peer IP, since
+//! test-connect is a network probe.
 //!
 //! This module is shared by the Settings wizard (handlers below)
 //! and the CLI twin (`periodic-lab migrate-db` /
 //! `periodic-lab test-db` in main.rs), so the
 //! headless/Kubernetes-job path runs exactly the same code.
 
+use crate::auth::CurrentUser;
 use crate::db::{Backend, DbConfig, Pool};
 use anyhow::{Context, Result, bail};
 use axum::{
@@ -196,15 +195,30 @@ const TABLES: &[TableSpec] = &[
         order_by: "name",
         has_identity: false,
     },
+    // Janus subjects seen here (migration 019). Durable: roles
+    // snapshot and first/last login survive a backend switch.
+    // sessions/auth_flows are the ephemeral exclusions below.
+    TableSpec {
+        name: "app_users",
+        columns: &[
+            ("sub", Text), ("username", Text), ("display_name", Text),
+            ("picture", Text), ("colour", Text), ("roles_json", Text),
+            ("first_seen_at", Int), ("last_login_at", Int),
+        ],
+        order_by: "sub",
+        has_identity: false,
+    },
 ];
 
-/// Every table Periodic Lab owns. Used to decide whether a
-/// target is "non-empty": unknown tables or rows in known tables
-/// both count. No ephemeral exclusions yet (no auth tables);
-/// `_sqlx_migrations` is sqlx's own bookkeeping.
+/// Every table Periodic Lab owns (copied or deliberately not).
+/// Used to decide whether a target is "non-empty": unknown tables
+/// or rows in known tables both count. `sessions` and
+/// `auth_flows` are the deliberate exclusions — ephemeral auth
+/// state. `_sqlx_migrations` is sqlx's own bookkeeping.
 const PERIODIC_LAB_TABLES: &[&str] = &[
     "elements", "isotopes", "crystal_structures", "spectral_lines",
     "molecules", "materials", "glossary", "collection_state",
+    "app_users", "sessions", "auth_flows",
     "_sqlx_migrations",
 ];
 
@@ -1303,10 +1317,10 @@ pub struct BackendState {
     /// In-process only — the CLI twin warns the operator to stop
     /// the server first instead.
     pub maintenance: Arc<std::sync::atomic::AtomicBool>,
-    /// Recent wizard attempts (ip, unix time). In memory:
+    /// Recent wizard attempts (user sub, ip, unix time). In memory:
     /// restarting Periodic Lab resets it, acceptable for a
     /// Settings endpoint.
-    attempts: Arc<std::sync::Mutex<Vec<(String, i64)>>>,
+    attempts: Arc<std::sync::Mutex<Vec<(String, String, i64)>>>,
 }
 
 impl BackendState {
@@ -1332,14 +1346,15 @@ pub fn backend_routes() -> Router<BackendState> {
 /// source is unchanged until the operator restarts on the new
 /// backend — and the status poll stays open so the wizard can
 /// show the maintenance state. (Static frontend files come from
-/// nginx, so the Settings page itself still loads. When Janus
-/// auth lands, `/auth/` must pause too — Bandscope blocks it
-/// because the login callback writes a session.)
+/// nginx, so the Settings page itself still loads.) `/auth/`
+/// pauses too: the login callback writes a session row into the
+/// source database mid-copy (Bandscope's rule).
 pub fn maintenance_blocks(method: &Method, path: &str) -> bool {
     if method == Method::GET && path == "/api/settings/backend" {
         return false;
     }
-    !matches!(*method, Method::GET | Method::HEAD)
+    let write = !matches!(*method, Method::GET | Method::HEAD);
+    write || path.starts_with("/auth/")
 }
 
 pub async fn maintenance_guard(
@@ -1423,23 +1438,22 @@ struct BackendMigrateBody {
     confirm: String,
 }
 
-/// Rate-limit wizard attempts per peer IP (10 / 15 min). The
-/// test-connect button is a network probe; it should not be a
-/// free port scanner for anyone who can reach the Settings page.
-/// (Bandscope keys this by admin+IP; standalone Periodic Lab has
-/// no user identity yet, so IP alone — revisit at Janus time.)
-fn attempt_allowed(state: &BackendState, ip: &str) -> bool {
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0);
+/// Rate-limit wizard attempts per user+peer IP (10 / 15 min).
+/// The test-connect button is a network probe; it should not be
+/// a free port scanner for anyone who can reach the Settings
+/// page. Standalone's user is the implicit local admin.
+fn attempt_allowed(state: &BackendState, sub: &str, ip: &str) -> bool {
     let mut attempts = state.attempts.lock().unwrap();
-    let cutoff = now - 900;
-    attempts.retain(|(_, at)| *at > cutoff);
-    if attempts.iter().filter(|(i, _)| i == ip).count() >= 10 {
+    let cutoff = crate::auth::now() - 900;
+    attempts.retain(|(_, _, at)| *at > cutoff);
+    let count = attempts
+        .iter()
+        .filter(|(u, i, _)| u == sub && i == ip)
+        .count();
+    if count >= 10 {
         return false;
     }
-    attempts.push((ip.to_string(), now));
+    attempts.push((sub.to_string(), ip.to_string(), crate::auth::now()));
     true
 }
 
@@ -1468,6 +1482,7 @@ async fn backend_status(State(state): State<BackendState>) -> Response {
 
 async fn backend_test(
     State(state): State<BackendState>,
+    axum::Extension(user): axum::Extension<CurrentUser>,
     peer: Option<axum::Extension<ConnectInfo<SocketAddr>>>,
     Json(body): Json<BackendTestBody>,
 ) -> Response {
@@ -1475,7 +1490,7 @@ async fn backend_test(
         Ok(t) => t,
         Err(msg) => return err(StatusCode::BAD_REQUEST, &msg),
     };
-    if !attempt_allowed(&state, &peer_ip(&peer)) {
+    if !attempt_allowed(&state, &user.sub, &peer_ip(&peer)) {
         return err(
             StatusCode::TOO_MANY_REQUESTS,
             "too many backend attempts; wait a few minutes and try again",
@@ -1491,6 +1506,7 @@ async fn backend_test(
 
 async fn backend_migrate(
     State(state): State<BackendState>,
+    axum::Extension(user): axum::Extension<CurrentUser>,
     peer: Option<axum::Extension<ConnectInfo<SocketAddr>>>,
     Json(body): Json<BackendMigrateBody>,
 ) -> Response {
@@ -1498,7 +1514,7 @@ async fn backend_migrate(
         Ok(t) => t,
         Err(msg) => return err(StatusCode::BAD_REQUEST, &msg),
     };
-    if !attempt_allowed(&state, &peer_ip(&peer)) {
+    if !attempt_allowed(&state, &user.sub, &peer_ip(&peer)) {
         return err(
             StatusCode::TOO_MANY_REQUESTS,
             "too many backend attempts; wait a few minutes and try again",
@@ -1551,23 +1567,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn spec_covers_every_durable_table() {
+    fn spec_covers_durable_tables_and_excludes_ephemeral() {
         let names: Vec<&str> = TABLES.iter().map(|t| t.name).collect();
-        // Everything durable copies; there are no ephemeral
-        // exclusions yet (no auth/session tables).
+        // Everything durable copies, app_users included; sessions
+        // and auth_flows are the deliberate ephemeral exclusions.
         for expected in [
             "elements", "isotopes", "crystal_structures", "spectral_lines",
             "molecules", "materials", "glossary", "collection_state",
+            "app_users",
         ] {
             assert!(names.contains(&expected), "spec missing {expected}");
         }
+        assert!(!names.contains(&"sessions"));
+        assert!(!names.contains(&"auth_flows"));
         // Logical parents before children.
         let pos = |n: &str| names.iter().position(|t| *t == n).unwrap();
         for child in ["isotopes", "crystal_structures", "spectral_lines"] {
             assert!(pos("elements") < pos(child), "elements must precede {child}");
         }
         // Every copied table is known, and the only known-but-
-        // uncopied table is sqlx's own bookkeeping.
+        // uncopied tables are the ephemeral exclusions + sqlx's
+        // own bookkeeping.
         for name in &names {
             assert!(PERIODIC_LAB_TABLES.contains(name), "{name} not in PERIODIC_LAB_TABLES");
         }
@@ -1575,7 +1595,7 @@ mod tests {
             .iter()
             .filter(|t| !names.contains(t))
             .collect();
-        assert_eq!(uncopied, [&"_sqlx_migrations"]);
+        assert_eq!(uncopied, [&"sessions", &"auth_flows", &"_sqlx_migrations"]);
     }
 
     #[test]
@@ -1612,6 +1632,10 @@ mod tests {
         assert!(maintenance_blocks(&Method::PUT, "/api/settings/glossary/x"));
         assert!(maintenance_blocks(&Method::DELETE, "/api/settings/glossary/x"));
         assert!(maintenance_blocks(&Method::POST, "/api/settings/backend/migrate"));
+        // Login callback writes a session: /auth/ pauses too.
+        assert!(maintenance_blocks(&Method::GET, "/auth/callback"));
+        assert!(maintenance_blocks(&Method::GET, "/auth/login"));
+        assert!(maintenance_blocks(&Method::POST, "/auth/logout"));
         assert!(!maintenance_blocks(&Method::GET, "/api/elements"));
         assert!(!maintenance_blocks(&Method::GET, "/api/settings/backend"));
         assert!(!maintenance_blocks(&Method::HEAD, "/api/health"));
@@ -1655,6 +1679,11 @@ mod tests {
             "INSERT INTO materials (id, name, formula, family, density, band_gap, source, cif, uses) VALUES ('mp-149', 'Silicon', 'Si', 'elemental', 2.33, 0.6, 'Materials Project', 'data_Si', 'Semiconductors.')",
             "INSERT INTO glossary (slug, term, category, definition, see_also) VALUES ('band-gap', 'Band gap', 'materials', 'Energy gap.', '')",
             "INSERT INTO collection_state (name, baseline_hash, file_hash, last_reload) VALUES ('molecules', 'abc', 'def', '2026-12-19T00:00:00Z')",
+            // app_users is durable (copies); sessions/auth_flows
+            // are ephemeral (known-but-uncopied).
+            "INSERT INTO app_users (sub, username, display_name, roles_json, first_seen_at, last_login_at) VALUES ('sub-1', 'travis', 'Travis', '[\"admin\"]', 1, 2)",
+            "INSERT INTO sessions (token_hash, sub, csrf_hash, created_at, expires_at, last_seen_at) VALUES ('h', 'sub-1', 'c', 1, 9999999999, 1)",
+            "INSERT INTO auth_flows (state_hash, nonce, code_verifier, created_at, expires_at) VALUES ('s', 'n', 'v', 1, 9999999999)",
         ] {
             sqlx::query(sql).execute(&pool).await.unwrap();
         }
@@ -1674,6 +1703,7 @@ mod tests {
         assert_eq!(count("elements"), 2);
         assert_eq!(count("molecules"), 2);
         assert_eq!(count("collection_state"), 1);
+        assert_eq!(count("app_users"), 1);
 
         let pool = crate::db::connect_url(
             &target.url,
@@ -1712,6 +1742,20 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(hash.as_deref(), Some("abc"));
+        // app_users travelled; ephemeral auth state did not.
+        let roles: String =
+            sqlx::query_scalar("SELECT roles_json FROM app_users WHERE sub = 'sub-1'")
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_eq!(roles, "[\"admin\"]");
+        for table in ["sessions", "auth_flows"] {
+            let n: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table}"))
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+            assert_eq!(n, 0, "{table} must not copy");
+        }
         pool.close().await;
 
         // Migrating into the now-non-empty target is refused

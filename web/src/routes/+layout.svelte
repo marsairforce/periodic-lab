@@ -3,10 +3,14 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { page } from '$app/state';
 	import { theme, initTheme, toggleTheme } from '#lib/theme.svelte.ts';
+	import { isAdmin, isJanus, loadMe } from '#lib/auth.svelte.ts';
+	import UserChip from '#lib/UserChip.svelte';
+	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 	$effect(initTheme);
+	onMount(loadMe);
 
 	const links = [
 		{ href: '/', label: 'Periodic Table', match: (p: string) => p === '/' || p.startsWith('/element') },
@@ -17,6 +21,12 @@
 		{ href: '/molecules/draw', label: 'SMILES Sketch', match: (p: string) => p.startsWith('/molecules/draw') },
 		{ href: '/settings', label: 'Settings', match: (p: string) => p.startsWith('/settings') }
 	];
+	// Janus mode: Settings is admin-only, so the nav link hides
+	// for anonymous/read/edit users (the API rule is the real
+	// gate, not the hidden link). Standalone: always shown.
+	const visibleLinks = $derived(
+		links.filter((l) => l.href !== '/settings' || !isJanus() || isAdmin())
+	);
 </script>
 
 <svelte:head>
@@ -27,11 +37,12 @@
 <header>
 	<a class="brand" href="/">⚛ Periodic Lab</a>
 	<nav aria-label="Main">
-		{#each links as l}
+		{#each visibleLinks as l}
 			<a href={l.href} class:active={l.match(page.url.pathname)} aria-current={l.match(page.url.pathname) ? 'page' : undefined}>{l.label}</a>
 		{/each}
 	</nav>
 	<button onclick={toggleTheme} aria-label="Toggle light/dark theme">{theme.value === 'dark' ? '☀ Light' : '☾ Dark'}</button>
+	<UserChip />
 </header>
 <main>{@render children()}</main>
 

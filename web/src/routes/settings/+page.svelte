@@ -1,4 +1,14 @@
 <script lang="ts">
+	// Janus mode: Settings is admin-only (backend enforces it;
+	// this only avoids firing admin fetches that would 401/403
+	// and shows a plain wall instead of broken panels).
+	// Standalone: the local user is admin, page as before.
+	import { auth, csrfHeader, ensureAuth, isAdmin, isJanus } from '#lib/auth.svelte.ts';
+	let authReady = $state(false);
+	$effect(() => {
+		ensureAuth().then(() => (authReady = true));
+	});
+	const allowed = $derived(authReady && isAdmin());
 	type Collection = {
 		name: string; db_rows: number; dirty: boolean;
 		last_export: string | null; last_reload: string | null;
@@ -18,13 +28,13 @@
 		const r = await fetch('/api/settings/collections');
 		if (r.ok) collections = await r.json();
 	}
-	$effect(() => { load(); });
+	$effect(() => { if (allowed) load(); });
 
 	async function post(path: string, body: unknown) {
 		busy = true; message = '';
 		try {
 			const r = await fetch(path, {
-				method: 'POST', headers: { 'content-type': 'application/json' },
+				method: 'POST', headers: { 'content-type': 'application/json', ...csrfHeader() },
 				body: JSON.stringify(body)
 			});
 			const data = await r.json().catch(() => null);
@@ -95,12 +105,12 @@
 			backendStatus = null;
 		}
 	}
-	$effect(() => { refreshBackendStatus(); });
+	$effect(() => { if (allowed) refreshBackendStatus(); });
 
 	// Wizard errors come back as { error: "categorized message" }.
 	async function backendPost(path: string, body: unknown) {
 		const r = await fetch(path, {
-			method: 'POST', headers: { 'content-type': 'application/json' },
+			method: 'POST', headers: { 'content-type': 'application/json', ...csrfHeader() },
 			body: JSON.stringify(body)
 		});
 		const data = await r.json().catch(() => null);
@@ -167,6 +177,14 @@
 	(with a preview), Export writes your edits back out — as a private
 	<code>*-user.csv</code> overlay, or into the seed files themselves.
 </p>
+
+{#if authReady && isJanus() && !isAdmin()}
+	<p class="msg" role="status">
+		Admin role required: Settings (reload, reset, export, glossary edits, database
+		backend) is admin-only in Janus mode.
+		{#if !auth.me?.user}<a href="/auth/login">Log in</a> with an admin account to continue.{/if}
+	</p>
+{/if}
 
 {#if message}<p class="msg" role="status">{message}</p>{/if}
 

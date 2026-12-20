@@ -255,11 +255,16 @@ struct ListParams {
     block: Option<String>,
 }
 
-pub fn router(pool: AnyPool, backend_state: crate::backend::BackendState) -> Router {
+pub fn router(
+    pool: AnyPool,
+    backend_state: crate::backend::BackendState,
+    auth_state: crate::auth::AuthState,
+) -> Router {
     // Maintenance flag shared with the backend wizard: writes
     // 503 while a backend migration copies (reads/status stay up).
     let maintenance = backend_state.maintenance.clone();
-    Router::new()
+    let janus_mode = auth_state.is_janus();
+    let app = Router::new()
         .route("/api/health", get(|| async { "ok" }))
         .route("/api/elements", get(list))
         .route("/api/elements/{id}", get(one))
@@ -282,16 +287,31 @@ pub fn router(pool: AnyPool, backend_state: crate::backend::BackendState) -> Rou
         .route("/api/settings/glossary/{slug}", put(settings_glossary_update).delete(settings_glossary_delete))
         .with_state(pool)
         // Settings backend wizard (/api/settings/backend*): same
-        // prefix as every other Settings endpoint, so when Janus
-        // indoctrination classifies /api/settings/ as app-admin,
-        // the wizard is covered with no route changes. Standalone
-        // today: the single local user can run it.
+        // prefix as every other Settings endpoint, so the auth
+        // middleware's /api/settings/ = admin classification
+        // covers the wizard with no route changes. Standalone:
+        // the single local user can run it.
         .merge(crate::backend::backend_routes().with_state(backend_state))
+        .merge(crate::auth::auth_routes().with_state(auth_state.clone()))
+        .layer(axum::middleware::from_fn_with_state(
+            auth_state,
+            crate::auth::auth_middleware,
+        ))
+        // Outermost: during a backend migration, writes get a
+        // clear 503 before auth/session work touches the source.
         .layer(axum::middleware::from_fn_with_state(
             maintenance,
             crate::backend::maintenance_guard,
-        ))
-        .layer(CorsLayer::permissive()) // dev: SvelteKit on :5173
+        ));
+    if janus_mode {
+        // Same-origin only: the SPA is served by nginx on this
+        // origin; permissive CORS would let any site ride the
+        // session cookie's ambient authority (CSRF header is the
+        // second wall).
+        app
+    } else {
+        app.layer(CorsLayer::permissive()) // dev: SvelteKit on :5173
+    }
 }
 
 type ApiErr = (StatusCode, String);
@@ -579,6 +599,251 @@ mod tests {
         assert_eq!(elements_in("C2H6O"), ["C", "H", "O"]);
         assert_eq!(elements_in("Sr2CaCu2(BiO4)2"), ["Sr", "Ca", "Cu", "Bi", "O"]);
         assert_eq!(elements_in("CaF2"), ["Ca", "F"]);
+    }
+
+    // ----- Janus auth: HTTP authorization matrix -----
+
+    async fn auth_test_app(mode: crate::auth::AuthMode) -> (Router, AnyPool) {
+        let pool = crate::db::test_pool().await;
+        let config = crate::auth::AuthConfig {
+            mode,
+            issuer_url: "http://janus.test".into(),
+            internal_url: "http://janus.test".into(),
+            client_id: "periodic-lab".into(),
+            client_secret: "test-secret".into(),
+            public_url: "http://localhost:8080".into(),
+            cookie_secure: false,
+        };
+        let backend_state = crate::backend::BackendState::new(
+            pool.clone(),
+            crate::db::DbConfig {
+                database_url: "sqlite://:memory:".into(),
+                db_schema: String::new(),
+            },
+        );
+        let app = router(
+            pool.clone(),
+            backend_state,
+            crate::auth::AuthState::new(pool.clone(), config),
+        );
+        (app, pool)
+    }
+
+    async fn add_session(pool: &AnyPool, sub: &str, roles: &[&str]) -> (String, String) {
+        let t = 1_700_000_000i64;
+        sqlx::query(
+            "INSERT INTO app_users (sub, username, display_name, colour, roles_json, \
+             first_seen_at, last_login_at) VALUES ($1, $2, $3, '#58a6ff', $4, $5, $6)",
+        )
+        .bind(sub)
+        .bind(sub)
+        .bind(sub)
+        .bind(serde_json::json!(roles).to_string())
+        .bind(t)
+        .bind(t)
+        .execute(pool)
+        .await
+        .unwrap();
+        let token = format!("tok-{sub}");
+        let csrf = format!("csrf-{sub}");
+        sqlx::query(
+            "INSERT INTO sessions (token_hash, sub, csrf_hash, created_at, expires_at, \
+             last_seen_at) VALUES ($1, $2, $3, $4, $5, $6)",
+        )
+        .bind(crate::auth::hash_token(&token))
+        .bind(sub)
+        .bind(crate::auth::hash_token(&csrf))
+        .bind(t)
+        .bind(4_102_444_800i64) // 2100-01-01
+        .bind(t)
+        .execute(pool)
+        .await
+        .unwrap();
+        (token, csrf)
+    }
+
+    async fn call(
+        app: &Router,
+        method: &str,
+        uri: &str,
+        session: Option<&(String, String)>,
+        csrf: bool,
+        body: Option<serde_json::Value>,
+    ) -> (StatusCode, String) {
+        use tower::ServiceExt;
+        let mut builder = axum::http::Request::builder().method(method).uri(uri);
+        if let Some((token, csrf_token)) = session {
+            builder = builder.header(
+                axum::http::header::COOKIE,
+                format!("periodic_lab_session={token}; periodic_lab_csrf={csrf_token}"),
+            );
+            if csrf {
+                builder = builder.header("x-csrf-token", csrf_token);
+            }
+        }
+        let req = match body {
+            Some(b) => builder
+                .header(axum::http::header::CONTENT_TYPE, "application/json")
+                .body(axum::body::Body::from(b.to_string()))
+                .unwrap(),
+            None => builder.body(axum::body::Body::empty()).unwrap(),
+        };
+        let resp = app.clone().oneshot(req).await.unwrap();
+        let status = resp.status();
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (status, String::from_utf8_lossy(&bytes).to_string())
+    }
+
+    #[tokio::test]
+    async fn janus_authz_matrix() {
+        let (app, pool) = auth_test_app(crate::auth::AuthMode::Janus).await;
+        let reader = add_session(&pool, "reader-sub", &["login", "read"]).await;
+        let editor = add_session(&pool, "editor-sub", &["login", "read", "edit"]).await;
+        let admin = add_session(&pool, "admin-sub", &["login", "read", "edit", "admin"]).await;
+
+        // Public read stays public, anonymous included.
+        for uri in [
+            "/api/health",
+            "/api/elements",
+            "/api/glossary",
+            "/api/molecules",
+            "/api/molecules/facets",
+            "/api/materials",
+            "/api/materials/facets",
+            "/api/me",
+        ] {
+            assert_eq!(call(&app, "GET", uri, None, false, None).await.0, StatusCode::OK, "anon GET {uri}");
+        }
+        // /api/me anonymous: janus mode, no user.
+        let (_, body) = call(&app, "GET", "/api/me", None, false, None).await;
+        assert!(body.contains("\"mode\":\"janus\"") && body.contains("\"user\":null"), "{body}");
+
+        // Anonymous: every Settings route is 401 — collections,
+        // reload/reset/export, glossary CRUD, backend wizard.
+        for (m, uri, body) in [
+            ("GET", "/api/settings/collections", None),
+            ("POST", "/api/settings/reload/preview", Some(serde_json::json!({}))),
+            ("POST", "/api/settings/reload", Some(serde_json::json!({}))),
+            ("POST", "/api/settings/reset", Some(serde_json::json!({"confirm": true}))),
+            ("POST", "/api/settings/export", Some(serde_json::json!({"mode": "overlay"}))),
+            ("POST", "/api/settings/glossary", Some(serde_json::json!({"term": "X", "category": "c", "definition": "d"}))),
+            ("PUT", "/api/settings/glossary/x", Some(serde_json::json!({"term": "X", "category": "c", "definition": "d"}))),
+            ("DELETE", "/api/settings/glossary/x", None),
+            ("GET", "/api/settings/backend", None),
+            ("POST", "/api/settings/backend/test", Some(serde_json::json!({"target": {"kind": "sqlite", "sqlite_path": "/tmp/x.db"}}))),
+            ("POST", "/api/settings/backend/migrate", Some(serde_json::json!({"target": {"kind": "sqlite", "sqlite_path": "/tmp/x.db"}}))),
+        ] {
+            assert_eq!(call(&app, m, uri, None, false, body).await.0, StatusCode::UNAUTHORIZED, "anon {m} {uri}");
+        }
+
+        // Read and edit both get 403 on Settings (`edit` grants
+        // nothing here, glossary included), 200 on public read.
+        for who in [&reader, &editor] {
+            assert_eq!(call(&app, "GET", "/api/elements", Some(who), false, None).await.0, StatusCode::OK);
+            assert_eq!(call(&app, "GET", "/api/settings/collections", Some(who), false, None).await.0, StatusCode::FORBIDDEN);
+            assert_eq!(
+                call(&app, "POST", "/api/settings/glossary", Some(who), true,
+                     Some(serde_json::json!({"term": "X", "category": "c", "definition": "d"}))).await.0,
+                StatusCode::FORBIDDEN
+            );
+            assert_eq!(call(&app, "GET", "/api/settings/backend", Some(who), false, None).await.0, StatusCode::FORBIDDEN);
+            assert_eq!(
+                call(&app, "POST", "/api/settings/reset", Some(who), true,
+                     Some(serde_json::json!({"confirm": true}))).await.0,
+                StatusCode::FORBIDDEN
+            );
+        }
+
+        // Admin reaches Settings; CSRF still applies to mutations.
+        assert_eq!(call(&app, "GET", "/api/settings/collections", Some(&admin), false, None).await.0, StatusCode::OK);
+        assert_eq!(call(&app, "GET", "/api/settings/backend", Some(&admin), false, None).await.0, StatusCode::OK);
+        assert_eq!(
+            call(&app, "POST", "/api/settings/glossary", Some(&admin), false,
+                 Some(serde_json::json!({"term": "Band gap", "category": "materials", "definition": "d"}))).await.0,
+            StatusCode::FORBIDDEN,
+            "admin mutation without CSRF header"
+        );
+        assert_eq!(
+            call(&app, "POST", "/api/settings/glossary", Some(&admin), true,
+                 Some(serde_json::json!({"term": "Band gap", "category": "materials", "definition": "d"}))).await.0,
+            StatusCode::OK,
+            "admin mutation with CSRF header"
+        );
+        // A stray bearer header must not disarm CSRF (no bearer
+        // API surface in Periodic Lab).
+        {
+            use tower::ServiceExt;
+            let req = axum::http::Request::builder()
+                .method("POST")
+                .uri("/api/settings/glossary")
+                .header(
+                    axum::http::header::COOKIE,
+                    format!("periodic_lab_session={}; periodic_lab_csrf={}", admin.0, admin.1),
+                )
+                .header(axum::http::header::AUTHORIZATION, "Bearer junk")
+                .header(axum::http::header::CONTENT_TYPE, "application/json")
+                .body(axum::body::Body::from(
+                    serde_json::json!({"term": "Y", "category": "c", "definition": "d"}).to_string(),
+                ))
+                .unwrap();
+            let resp = app.clone().oneshot(req).await.unwrap();
+            assert_eq!(resp.status(), StatusCode::FORBIDDEN);
+        }
+    }
+
+    #[tokio::test]
+    async fn standalone_settings_open_no_login() {
+        // Standalone default: exactly today's behaviour — Settings
+        // open, /api/me reports the local user, no CSRF needed.
+        let (app, _pool) = auth_test_app(crate::auth::AuthMode::Standalone).await;
+        assert_eq!(call(&app, "GET", "/api/settings/collections", None, false, None).await.0, StatusCode::OK);
+        assert_eq!(call(&app, "GET", "/api/settings/backend", None, false, None).await.0, StatusCode::OK);
+        assert_eq!(
+            call(&app, "POST", "/api/settings/glossary", None, false,
+                 Some(serde_json::json!({"term": "Band gap", "category": "materials", "definition": "d"}))).await.0,
+            StatusCode::OK
+        );
+        let (_, body) = call(&app, "GET", "/api/me", None, false, None).await;
+        assert!(body.contains("\"mode\":\"standalone\"") && body.contains("\"admin\""), "{body}");
+    }
+
+    #[test]
+    fn nginx_proxies_every_backend_route_prefix() {
+        // Route prefixes are part of the route table: if a new
+        // backend prefix appears without an nginx location, the
+        // SPA fallback silently swallows it (the Janus /oauth
+        // 405 lesson, applied a third time).
+        let nginx = include_str!("../docker/nginx.conf");
+        let mut prefixes = std::collections::BTreeSet::new();
+        for src in [
+            include_str!("api.rs"),
+            include_str!("auth.rs"),
+            include_str!("backend.rs"),
+        ] {
+            for cap in src.match_indices(".route(\"") {
+                let rest = &src[cap.0 + 8..];
+                if let Some(end) = rest.find('"') {
+                    let path = &rest[..end];
+                    if let Some(first) = path.trim_start_matches('/').split('/').next() {
+                        if !first.is_empty() {
+                            prefixes.insert(first.to_string());
+                        }
+                    }
+                }
+            }
+        }
+        assert!(prefixes.contains("api") && prefixes.contains("auth"), "{prefixes:?}");
+        for prefix in &prefixes {
+            assert!(
+                nginx.contains(&format!("/{prefix}/"))
+                    || nginx.contains(&format!("({prefix}|"))
+                    || nginx.contains(&format!("|{prefix})"))
+                    || nginx.contains(&format!("|{prefix}|")),
+                "nginx.conf does not proxy /{prefix}/ (route prefix from code)"
+            );
+        }
     }
 
     #[test]
