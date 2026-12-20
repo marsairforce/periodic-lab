@@ -1,0 +1,3 @@
+ALTER TABLE isotopes ADD COLUMN stable BIGINT;
+ALTER TABLE isotopes ADD COLUMN half_life TEXT;
+ALTER TABLE isotopes ADD COLUMN decay TEXT;

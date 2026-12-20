@@ -96,3 +96,66 @@ pattern repeats or diverges. Keep entries concise and factual.
 - **Divergence:** Bandscope's tier is about ownership (seed vs user edits);
   Periodic Lab's is about enrichment depth. The overlay lifecycle unifies
   them: user layer wins over seed, enriched fields never downgrade.
+
+## 2026-12-19 — Backend migration wizard (SQLite <-> PostgreSQL)
+
+- **Pattern:** Janus Phase 1.5 shape, via Bandscope (1264d16):
+  `DATABASE_URL` selects the backend through sqlx's `Any` pool;
+  `<APP>_DB_SCHEMA` (`PERIODIC_LAB_DB_SCHEMA` here, after
+  `JANUS_DB_SCHEMA`/`BANDSCOPE_DB_SCHEMA`) pins `search_path` to a
+  dedicated schema in a shared database (`app_dev`/`periodic_lab`).
+  Settings wizard + `test-db`/`migrate-db` CLI twins share
+  `src/backend.rs`: test-connect with categorized errors, typed
+  `WIPE` for a non-empty target (schema-scoped inspect/wipe —
+  never touches other schemas), maintenance 503 on writes during
+  the copy (reads + status poll stay up), FK-order copy with
+  explicit columns, ids preserved, PG identity sequences reset,
+  row counts verified in one target transaction. The app never
+  writes `.env`; it shows the masked `DATABASE_URL` (+ schema) to
+  set before restart. Password exists only for one request —
+  never logged, persisted, or echoed unmasked except the
+  reveal/copy completion block. Compose passes the env through
+  and deliberately has NO Postgres service.
+- **Portable subset:** `$n` placeholders, BIGINT / DOUBLE
+  PRECISION / TEXT columns only (REAL is float4 on Postgres),
+  `lower()` for case-insensitive matching (never `COLLATE
+  NOCASE`; never bare `LIKE` — SQLite's is ASCII
+  case-insensitive, Postgres's is not, so `LOWER(...) LIKE`),
+  `CAST(... AS BIGINT)` around CASE/length() integer results,
+  `NULLS LAST` where ordering matters, catalog `name` columns
+  cast `::text` / booleans `::int` (the Any driver cannot decode
+  them), and schema existence probed in `pg_namespace` BEFORE
+  any `CREATE SCHEMA` (`IF NOT EXISTS` checks database CREATE
+  privilege first and breaks the least-privilege pre-created
+  schema shape). Migrations split `migrations/sqlite/` (original
+  files moved, checksums unchanged) + `migrations/postgres/`,
+  same versions, lockstep.
+- **Where used:** Janus (origin), Bandscope, Periodic Lab (this
+  entry). Periodic Lab divergences: schema was portable from
+  migration 001, so the two migration directories currently hold
+  identical SQL; no identity PKs (natural keys everywhere), so
+  the sequence-reset machinery is present but has nothing to
+  reset; no auth/session tables, so no ephemeral exclusions —
+  everything durable copies, `collection_state` included.
+- **Audit fixes (2026-12-19, mirrored from Bandscope):** source
+  read fully into memory BEFORE target connect/inspect/wipe
+  (regression-tested: a source-read failure never wipes);
+  target-is-current guard on normalized identity (default port,
+  host case/localhost spellings, blank schema = public,
+  canonicalized SQLite path), never display strings;
+  `search_path` always pinned (blank = `public`, no `, public`
+  fallthrough, so `"$user"` cannot capture tables); non-empty row
+  count schema-qualified with its error propagated, not read as 0.
+- **Gating divergence:** Bandscope's wizard is app-admin via the
+  `/api/settings/` classification (standalone local user allowed).
+  Periodic Lab has no auth yet: standalone single local user runs
+  it, gated exactly like the rest of Settings. Routes already sit
+  under `/api/settings/backend*` so Janus indoctrination's admin
+  classification covers them with no route changes; attempt rate
+  limiting is per peer IP (no user identity yet). When auth
+  lands: add session tables as known-but-uncopied, block
+  `/auth/` in maintenance mode, key rate limiting by user+IP.
+- **Seed/overlay:** rows copy as-is (source tiers included),
+  overlay files untouched, Reload seed data works after the
+  switch. Real-Postgres verification is the operator's (no PG on
+  the dev VM); SQLite->SQLite copy is test-covered.

@@ -255,7 +255,10 @@ struct ListParams {
     block: Option<String>,
 }
 
-pub fn router(pool: AnyPool) -> Router {
+pub fn router(pool: AnyPool, backend_state: crate::backend::BackendState) -> Router {
+    // Maintenance flag shared with the backend wizard: writes
+    // 503 while a backend migration copies (reads/status stay up).
+    let maintenance = backend_state.maintenance.clone();
     Router::new()
         .route("/api/health", get(|| async { "ok" }))
         .route("/api/elements", get(list))
@@ -277,8 +280,18 @@ pub fn router(pool: AnyPool) -> Router {
         .route("/api/settings/export", post(settings_export))
         .route("/api/settings/glossary", post(settings_glossary_create))
         .route("/api/settings/glossary/{slug}", put(settings_glossary_update).delete(settings_glossary_delete))
-        .layer(CorsLayer::permissive()) // dev: SvelteKit on :5173
         .with_state(pool)
+        // Settings backend wizard (/api/settings/backend*): same
+        // prefix as every other Settings endpoint, so when Janus
+        // indoctrination classifies /api/settings/ as app-admin,
+        // the wizard is covered with no route changes. Standalone
+        // today: the single local user can run it.
+        .merge(crate::backend::backend_routes().with_state(backend_state))
+        .layer(axum::middleware::from_fn_with_state(
+            maintenance,
+            crate::backend::maintenance_guard,
+        ))
+        .layer(CorsLayer::permissive()) // dev: SvelteKit on :5173
 }
 
 type ApiErr = (StatusCode, String);
@@ -405,9 +418,9 @@ async fn molecules(State(pool): State<AnyPool>, Query(p): Query<MoleculeParams>)
     let tag = p.tag.filter(|t| !t.is_empty()).map(|t| format!("%,{},%", t.to_lowercase()));
     let element = p.element.filter(|e| !e.is_empty());
     sqlx::query_as::<_, MoleculeSummary>(
-        "SELECT cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, family, tags, source, CASE WHEN cid < 0 THEN 1 ELSE 0 END AS seed_only FROM molecules
+        "SELECT cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, family, tags, source, CAST(CASE WHEN cid < 0 THEN 1 ELSE 0 END AS BIGINT) AS seed_only FROM molecules
          WHERE ($1 IS NULL OR LOWER(family) = $1)
-           AND ($2 IS NULL OR (',' || COALESCE(tags, '') || ',') LIKE $2)
+           AND ($2 IS NULL OR LOWER(',' || COALESCE(tags, '') || ',') LIKE $2)
          ORDER BY name",
     )
     .bind(family)
@@ -479,7 +492,7 @@ async fn material_facets(State(pool): State<AnyPool>) -> Result<Json<Facets>, Ap
     facet_counts(&pool, "materials").await.map(Json)
 }
 
-const MATERIAL_COLS: &str = "id, name, formula, family, tags, crystal_system, space_group, space_group_number, nsites, density, band_gap, energy_above_hull, magnetic_ordering, total_magnetization, source, CASE WHEN source = 'seed' THEN 1 ELSE 0 END AS seed_only";
+const MATERIAL_COLS: &str = "id, name, formula, family, tags, crystal_system, space_group, space_group_number, nsites, density, band_gap, energy_above_hull, magnetic_ordering, total_magnetization, source, CAST(CASE WHEN source = 'seed' THEN 1 ELSE 0 END AS BIGINT) AS seed_only";
 
 /// `?q=` matches name, formula or id; `?family=` / `?tag=` filter by taxonomy (same semantics as molecules).
 async fn materials(State(pool): State<AnyPool>, Query(p): Query<MoleculeParams>) -> Result<Json<Vec<MaterialSummary>>, ApiErr> {
@@ -491,7 +504,7 @@ async fn materials(State(pool): State<AnyPool>, Query(p): Query<MoleculeParams>)
     sqlx::query_as::<_, MaterialSummary>(&format!(
         "SELECT {MATERIAL_COLS} FROM materials
          WHERE ($1 IS NULL OR LOWER(family) = $1)
-           AND ($2 IS NULL OR (',' || COALESCE(tags, '') || ',') LIKE $2)
+           AND ($2 IS NULL OR LOWER(',' || COALESCE(tags, '') || ',') LIKE $2)
            AND ($3 IS NULL OR UPPER(magnetic_ordering) = $3)
          ORDER BY name"
     ))
@@ -519,7 +532,7 @@ async fn material(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result
     sqlx::query_as::<_, Material>(&format!(
         "SELECT {MATERIAL_COLS}, cif, uses FROM materials
          WHERE LOWER(id) = LOWER($1) OR LOWER(name) = LOWER($1) OR LOWER(formula) = LOWER($1)
-         ORDER BY energy_above_hull LIMIT 1"
+         ORDER BY energy_above_hull NULLS LAST LIMIT 1"
     ))
     .bind(id)
     .fetch_optional(&pool)
@@ -533,7 +546,7 @@ async fn material(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result
 async fn molecule(State(pool): State<AnyPool>, Path(id): Path<String>) -> Result<Json<Molecule>, ApiErr> {
     let cid: i64 = id.parse().unwrap_or(-1);
     sqlx::query_as::<_, Molecule>(
-        "SELECT cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, family, tags, source, CASE WHEN cid < 0 THEN 1 ELSE 0 END AS seed_only, sdf_3d, model_source, uses FROM molecules
+        "SELECT cid, name, iupac_name, formula, molecular_weight, smiles, inchikey, family, tags, source, CAST(CASE WHEN cid < 0 THEN 1 ELSE 0 END AS BIGINT) AS seed_only, sdf_3d, model_source, uses FROM molecules
          WHERE cid = $1 OR LOWER(name) = LOWER($2)",
     )
     .bind(cid)

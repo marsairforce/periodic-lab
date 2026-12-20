@@ -51,6 +51,107 @@
 		const r = await post('/api/settings/export', { mode });
 		if (r) { message = `Exported (${mode}): ${(r as string[]).join('; ')}`; await load(); }
 	}
+
+	// ---- backend migration wizard ----
+	// Move Periodic Lab's data to a different database (typically
+	// SQLite -> your own PostgreSQL). The wizard tests and
+	// migrates, then shows the DATABASE_URL to put in the
+	// environment; Periodic Lab never writes .env itself (in
+	// Kubernetes that value is a Helm secret). Seed and
+	// *-user.csv overlay files are untouched, and Reload seed
+	// data keeps working after the switch.
+	type BackendStatus = { current: { backend: string; display: string }; maintenance: boolean };
+	type BackendResult = {
+		ok: boolean; counts: { table: string; rows: number }[]; target: string;
+		env_assignment: string; env_assignment_masked: string; warnings: string[];
+	};
+	let backendStatus = $state<BackendStatus | null>(null);
+	let backendBusy = $state('');
+	let backendError = $state('');
+	let backendTestResult = $state('');
+	let backendResult = $state<BackendResult | null>(null);
+	let backendReveal = $state(false);
+	let backendCopied = $state(false);
+	let backendForm = $state({
+		kind: 'postgres' as 'postgres' | 'sqlite',
+		host: 'host.docker.internal',
+		port: 5432,
+		database: 'app_dev',
+		// Dedicated schema inside the database, for shared-database
+		// deployments (one schema per app, owned by its app user).
+		schema: 'periodic_lab',
+		username: 'periodic_lab',
+		password: '',
+		sqlite_path: '/app/db/periodic-lab.db'
+	});
+	let backendWipe = $state(false);
+	let backendConfirm = $state('');
+
+	async function refreshBackendStatus() {
+		try {
+			const r = await fetch('/api/settings/backend');
+			backendStatus = r.ok ? await r.json() : null;
+		} catch {
+			backendStatus = null;
+		}
+	}
+	$effect(() => { refreshBackendStatus(); });
+
+	// Wizard errors come back as { error: "categorized message" }.
+	async function backendPost(path: string, body: unknown) {
+		const r = await fetch(path, {
+			method: 'POST', headers: { 'content-type': 'application/json' },
+			body: JSON.stringify(body)
+		});
+		const data = await r.json().catch(() => null);
+		if (!r.ok) throw new Error(data?.error ?? r.statusText);
+		return data;
+	}
+
+	async function backendTestConnect() {
+		backendError = ''; backendTestResult = ''; backendResult = null;
+		backendBusy = 'test';
+		try {
+			const r = await backendPost('/api/settings/backend/test', {
+				target: { ...backendForm, port: Number(backendForm.port) }
+			});
+			backendTestResult = `Connection OK: ${r.target}`;
+		} catch (e) {
+			backendError = e instanceof Error ? e.message : String(e);
+		} finally {
+			backendBusy = '';
+		}
+	}
+
+	async function backendRunMigrate() {
+		backendError = ''; backendTestResult = ''; backendResult = null;
+		backendReveal = false; backendCopied = false;
+		backendBusy = 'migrate';
+		try {
+			backendResult = await backendPost('/api/settings/backend/migrate', {
+				target: { ...backendForm, port: Number(backendForm.port) },
+				wipe: backendWipe,
+				confirm: backendConfirm
+			});
+			// Target credentials have done their job; don't keep
+			// them sitting in the form.
+			backendForm.password = '';
+			backendConfirm = '';
+			await refreshBackendStatus();
+			await load();
+		} catch (e) {
+			backendError = e instanceof Error ? e.message : String(e);
+		} finally {
+			backendBusy = '';
+		}
+	}
+
+	async function backendCopyEnv() {
+		if (!backendResult) return;
+		await navigator.clipboard.writeText(backendResult.env_assignment);
+		backendCopied = true;
+	}
+
 	async function addTerm() {
 		const r = await post('/api/settings/glossary', { term, category, definition });
 		if (r) { message = `Glossary term added: ${term}. Export to persist it to files.`; term = category = definition = ''; await load(); }
@@ -114,6 +215,125 @@
 	<button disabled={busy || !term || !definition} onclick={addTerm}>Add term</button>
 </div>
 
+<h2>Database backend</h2>
+<p class="lede">
+	Move Periodic Lab's data to a different database — typically from the SQLite starting point to
+	your own PostgreSQL. The wizard tests and migrates, then tells you what to update; Periodic Lab
+	never writes <code>.env</code> (in Kubernetes that value is a Helm secret). Seed and
+	<code>*-user.csv</code> overlay files are untouched, and Reload seed data keeps
+	working after the switch. CLI twin: <code>periodic-lab test-db / migrate-db</code>.
+</p>
+{#if backendStatus}
+	<p>
+		<strong>Current backend:</strong> <code>{backendStatus.current.display}</code>
+		{#if backendStatus.maintenance}<span class="dirty">maintenance mode</span>{/if}
+	</p>
+{/if}
+{#if backendError}<p class="msg" role="alert">Error: {backendError}</p>{/if}
+{#if backendTestResult}<p class="msg" role="status">{backendTestResult}</p>{/if}
+<form
+	class="form"
+	onsubmit={(e) => {
+		e.preventDefault();
+		backendRunMigrate();
+	}}
+>
+	<label>
+		Database type
+		<select bind:value={backendForm.kind}>
+			<option value="postgres">PostgreSQL (your own server)</option>
+			<option value="sqlite">SQLite file</option>
+		</select>
+	</label>
+	{#if backendForm.kind === 'postgres'}
+		<label>Host <input bind:value={backendForm.host} autocomplete="off" /></label>
+		<label>Port <input type="number" bind:value={backendForm.port} /></label>
+		<label>Database name <input bind:value={backendForm.database} autocomplete="off" /></label>
+		<label>
+			Schema (inside the database; blank = public)
+			<input bind:value={backendForm.schema} autocomplete="off" />
+		</label>
+		<label>Username <input bind:value={backendForm.username} autocomplete="off" /></label>
+		<label>
+			Password
+			<input type="password" bind:value={backendForm.password} autocomplete="new-password" />
+		</label>
+		<p class="lede wide">
+			From inside Docker, <code>host.docker.internal</code> reaches PostgreSQL
+			running on the host. The database and user must already exist. Least privilege: have a
+			Postgres admin pre-create the schema owned by the app user
+			(<code>CREATE SCHEMA periodic_lab AUTHORIZATION periodic_lab;</code>) — then the app
+			user needs only CONNECT on the database plus ownership of its schema, nothing more,
+			and Periodic Lab only ever touches tables inside it, safe in a shared database. (If
+			the schema is missing, Migrate can create it only when the app user also has CREATE
+			on the database.)
+		</p>
+	{:else}
+		<label class="wide">
+			SQLite file path (inside the container / on the server)
+			<input bind:value={backendForm.sqlite_path} autocomplete="off" />
+		</label>
+	{/if}
+	<label class="wide">
+		<span>
+			<input type="checkbox" bind:checked={backendWipe} style="width:auto" />
+			Wipe the target first if it is non-empty (destroys its data)
+		</span>
+	</label>
+	{#if backendWipe}
+		<label>
+			Type WIPE to confirm
+			<input bind:value={backendConfirm} autocomplete="off" placeholder="WIPE" />
+		</label>
+	{/if}
+	<div class="wide actions">
+		<button type="button" disabled={backendBusy !== ''} onclick={backendTestConnect}>
+			{backendBusy === 'test' ? 'Testing…' : 'Test connect'}
+		</button>
+		<button
+			class="danger"
+			type="submit"
+			disabled={backendBusy !== '' || (backendWipe && backendConfirm.trim() !== 'WIPE')}
+		>
+			{backendBusy === 'migrate' ? 'Migrating… (writes paused)' : 'Migrate'}
+		</button>
+	</div>
+	<p class="lede wide">
+		Migration pauses writes (maintenance mode, 503) while it copies, verifies row counts, and
+		leaves the old database untouched as a fallback. A non-empty target is refused unless you
+		confirm the wipe above.
+	</p>
+</form>
+{#if backendResult}
+	<h3>Database migration complete</h3>
+	<p>Copied to <code>{backendResult.target}</code>:</p>
+	<table>
+		<thead><tr><th>Table</th><th>Rows</th></tr></thead>
+		<tbody>
+			{#each backendResult.counts as c (c.table)}
+				<tr><td><code>{c.table}</code></td><td>{c.rows}</td></tr>
+			{/each}
+		</tbody>
+	</table>
+	<p>Please update your environment to:</p>
+	<pre class="secret">{backendReveal
+			? backendResult.env_assignment
+			: backendResult.env_assignment_masked}</pre>
+	<div class="actions">
+		<button type="button" onclick={() => (backendReveal = !backendReveal)}>
+			{backendReveal ? 'Hide' : 'Reveal'}
+		</button>
+		<button type="button" onclick={backendCopyEnv}>
+			{backendCopied ? 'Copied ✓' : 'Copy'}
+		</button>
+	</div>
+	<ul class="lede">
+		{#each backendResult.warnings as w (w)}
+			<li>{w}</li>
+		{/each}
+	</ul>
+{/if}
+
 <style>
 	.lede { color: var(--muted); max-width: 70ch; }
 	.msg { border: 1px solid var(--border); background: var(--surface); padding: 0.6rem 0.9rem; border-radius: 8px; }
@@ -127,8 +347,12 @@
 	th { color: var(--muted); font-weight: 600; }
 	.dirty { color: var(--electron); }
 	.clean { color: var(--tag); }
-	.form { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-	input, textarea { background: var(--surface); color: var(--text); border: 1px solid var(--border);
+	.form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }
+	.form label { display: flex; flex-direction: column; gap: 0.25rem; }
+	.form .wide { flex-basis: 100%; }
+	input, textarea, select { background: var(--surface); color: var(--text); border: 1px solid var(--border);
 		border-radius: 6px; padding: 0.45rem 0.6rem; font: inherit; }
+	.secret { border: 1px solid var(--border); background: var(--surface); padding: 0.6rem 0.9rem;
+		border-radius: 8px; overflow-x: auto; }
 	textarea { flex-basis: 100%; resize: vertical; line-height: 1.45; }
 </style>
