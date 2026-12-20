@@ -155,6 +155,8 @@ pattern repeats or diverges. Keep entries concise and factual.
   limiting is per peer IP (no user identity yet). When auth
   lands: add session tables as known-but-uncopied, block
   `/auth/` in maintenance mode, key rate limiting by user+IP.
+  (Superseded same day: Janus onboarding landed — see the
+  Janus entry below; all three follow-ups are done there.)
 - **Seed/overlay:** rows copy as-is (source tiers included),
   overlay files untouched, Reload seed data works after the
   switch. Real-Postgres verification is the operator's (no PG on
@@ -224,3 +226,25 @@ pattern repeats or diverges. Keep entries concise and factual.
   the Janus application before debugging Settings visibility
   (Bandscope missing-hat); redirect URI is
   `{PUBLIC_URL}/auth/callback` exactly, port included.
+## Settings side-panel navigation (2026-12-19)
+
+- **Pattern:** Settings is a left side-panel tab nav (Janus
+  profile / Bandscope Settings style), one section visible at a
+  time: Collections, Glossary, Database backend. Hash
+  deep-links (`/settings#database`), roving-tabindex keyboard
+  nav (arrows/Home/End, tablist/tab/tabpanel roles), sticky nav
+  collapsing to a horizontal scroll row under 820px. Panels stay
+  mounted (`hidden`) so in-progress form edits — glossary draft,
+  backend wizard fields — survive section switches.
+- **Why:** card piles are prototypes; once Settings holds
+  several unrelated tools (data import/export, glossary,
+  backend migration) it needs navigation, not scrolling.
+  Management screens generally: sorted table list + edit screen
+  (Janus), side-panel sections for settings/profile shapes.
+- **Gating:** standalone single local user sees the tabs as
+  before; in Janus mode (entry above, merged with this one
+  2026-12-19) the whole page — tabs and panels included — is
+  app-admin only (glossary included, Travis 2026-12-19:
+  whoever edits the glossary should also reimport data).
+  Anonymous/non-admin visitors get a plain login/admin-required
+  wall, no empty panels, and no settings fetches fire.

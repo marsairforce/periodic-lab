@@ -1,7 +1,8 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	// Janus mode: Settings is admin-only (backend enforces it;
 	// this only avoids firing admin fetches that would 401/403
-	// and shows a plain wall instead of broken panels).
+	// and shows a plain wall instead of the tab panels).
 	// Standalone: the local user is admin, page as before.
 	import { auth, csrfHeader, ensureAuth, isAdmin, isJanus } from '#lib/auth.svelte.ts';
 	let authReady = $state(false);
@@ -166,11 +167,60 @@
 		const r = await post('/api/settings/glossary', { term, category, definition });
 		if (r) { message = `Glossary term added: ${term}. Export to persist it to files.`; term = category = definition = ''; await load(); }
 	}
+	// Side-panel sections, Janus profile / Bandscope Settings style:
+	// hash deep-links, roving-tabindex keyboard nav, one panel
+	// visible at a time. Panels stay mounted (hidden) so in-progress
+	// form edits survive section switches. In Janus mode the whole
+	// page (tabs included) sits behind the admin role — glossary
+	// included, per Travis; non-admins get the wall, no panels.
+	const sections = [
+		{ id: 'collections', label: 'Collections' },
+		{ id: 'glossary', label: 'Glossary' },
+		{ id: 'database', label: 'Database backend' }
+	] as const;
+	type SectionId = (typeof sections)[number]['id'];
+	let activeSection = $state<SectionId>('collections');
+
+	function sectionFromHash(): SectionId {
+		const h = location.hash.replace('#', '');
+		return sections.some((x) => x.id === h) ? (h as SectionId) : 'collections';
+	}
+	function selectSection(id: SectionId, focus = false) {
+		activeSection = id;
+		history.replaceState(null, '', `#${id}`);
+		if (focus) document.getElementById(`settings-tab-${id}`)?.focus();
+	}
+	function onSectionKeydown(e: KeyboardEvent, index: number) {
+		let next: number | null = null;
+		if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = (index + 1) % sections.length;
+		else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft')
+			next = (index - 1 + sections.length) % sections.length;
+		else if (e.key === 'Home') next = 0;
+		else if (e.key === 'End') next = sections.length - 1;
+		if (next !== null) {
+			e.preventDefault();
+			selectSection(sections[next].id, true);
+		}
+	}
+
+	onMount(() => {
+		activeSection = sectionFromHash();
+		const onHash = () => (activeSection = sectionFromHash());
+		addEventListener('hashchange', onHash);
+		return () => removeEventListener('hashchange', onHash);
+	});
 </script>
 
 <svelte:head><title>Settings · Periodic Lab</title></svelte:head>
 
-<h1>Settings — data import / export</h1>
+<h1>Settings</h1>
+{#if authReady && isJanus() && !isAdmin()}
+	<p class="msg" role="status">
+		Admin role required: Settings (reload, reset, export, glossary edits, database
+		backend) is admin-only in Janus mode.
+		{#if !auth.me?.user}<a href="/auth/login">Log in</a> with an admin account to continue.{/if}
+	</p>
+{:else if allowed}
 <p class="lede">
 	The database is the working store; files under <code>data/</code> are import/export
 	artifacts moved deliberately. Boot seeds only on first run. Reload pulls files in
@@ -178,15 +228,29 @@
 	<code>*-user.csv</code> overlay, or into the seed files themselves.
 </p>
 
-{#if authReady && isJanus() && !isAdmin()}
-	<p class="msg" role="status">
-		Admin role required: Settings (reload, reset, export, glossary edits, database
-		backend) is admin-only in Janus mode.
-		{#if !auth.me?.user}<a href="/auth/login">Log in</a> with an admin account to continue.{/if}
-	</p>
-{/if}
-
 {#if message}<p class="msg" role="status">{message}</p>{/if}
+
+<div class="settings-layout">
+	<div class="settings-nav" role="tablist" aria-label="Settings sections" aria-orientation="vertical">
+		{#each sections as sec, i (sec.id)}
+			<button
+				id="settings-tab-{sec.id}"
+				role="tab"
+				aria-selected={activeSection === sec.id}
+				aria-controls="settings-panel-{sec.id}"
+				tabindex={activeSection === sec.id ? 0 : -1}
+				class:active={activeSection === sec.id}
+				onclick={() => selectSection(sec.id)}
+				onkeydown={(e) => onSectionKeydown(e, i)}
+			>
+				{sec.label}
+			</button>
+		{/each}
+	</div>
+	<div class="settings-content">
+
+<div class="panel" id="settings-panel-collections" role="tabpanel" aria-labelledby="settings-tab-collections" hidden={activeSection !== 'collections'}>
+<h2>Collections — data import / export</h2>
 
 <div class="actions">
 	<button disabled={busy} onclick={doPreview}>Preview reload diff</button>
@@ -223,6 +287,9 @@
 	</table>
 {/if}
 
+</div>
+
+<div class="panel" id="settings-panel-glossary" role="tabpanel" aria-labelledby="settings-tab-glossary" hidden={activeSection !== 'glossary'}>
 <h2>Add a glossary term</h2>
 <p class="lede">Edits land in the database and mark the collection dirty until you export.
 	Export to overlay keeps it private; export to seed files makes it shareable.</p>
@@ -233,6 +300,9 @@
 	<button disabled={busy || !term || !definition} onclick={addTerm}>Add term</button>
 </div>
 
+</div>
+
+<div class="panel" id="settings-panel-database" role="tabpanel" aria-labelledby="settings-tab-database" hidden={activeSection !== 'database'}>
 <h2>Database backend</h2>
 <p class="lede">
 	Move Periodic Lab's data to a different database — typically from the SQLite starting point to
@@ -352,7 +422,47 @@
 	</ul>
 {/if}
 
+</div>
+
+	</div>
+</div>
+{/if}
+
 <style>
+	.settings-layout {
+		display: grid;
+		grid-template-columns: 220px minmax(0, 1fr);
+		gap: 1.25rem;
+		align-items: start;
+	}
+	.settings-nav {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		position: sticky;
+		top: 1rem;
+	}
+	.settings-nav button { text-align: left; }
+	.settings-nav button.active {
+		background: var(--surface-2);
+		border-color: var(--accent);
+		box-shadow: inset 3px 0 0 var(--accent);
+		font-weight: 600;
+	}
+	.settings-content { min-width: 0; }
+	.settings-content [hidden] { display: none; }
+	.settings-content .panel > h2:first-child { margin-top: 0; }
+	@media (max-width: 820px) {
+		.settings-layout { grid-template-columns: minmax(0, 1fr); }
+		.settings-nav {
+			flex-direction: row;
+			overflow-x: auto;
+			position: static;
+			padding-bottom: 0.25rem;
+		}
+		.settings-nav button { white-space: nowrap; }
+		.settings-nav button.active { box-shadow: inset 0 -3px 0 var(--accent); }
+	}
 	.lede { color: var(--muted); max-width: 70ch; }
 	.msg { border: 1px solid var(--border); background: var(--surface); padding: 0.6rem 0.9rem; border-radius: 8px; }
 	.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
