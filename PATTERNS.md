@@ -137,6 +137,15 @@ pattern repeats or diverges. Keep entries concise and factual.
   the sequence-reset machinery is present but has nothing to
   reset; no auth/session tables, so no ephemeral exclusions —
   everything durable copies, `collection_state` included.
+- **Audit fixes (2026-12-19, mirrored from Bandscope):** source
+  read fully into memory BEFORE target connect/inspect/wipe
+  (regression-tested: a source-read failure never wipes);
+  target-is-current guard on normalized identity (default port,
+  host case/localhost spellings, blank schema = public,
+  canonicalized SQLite path), never display strings;
+  `search_path` always pinned (blank = `public`, no `, public`
+  fallthrough, so `"$user"` cannot capture tables); non-empty row
+  count schema-qualified with its error propagated, not read as 0.
 - **Gating divergence:** Bandscope's wizard is app-admin via the
   `/api/settings/` classification (standalone local user allowed).
   Periodic Lab has no auth yet: standalone single local user runs

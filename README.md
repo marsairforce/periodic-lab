@@ -139,11 +139,14 @@ seed file takes effect on the next explicit `seed`/Reload — not on restart.
 SQLite is the starting point; PostgreSQL is the operator's own server
 (there is deliberately no Postgres service in compose). To move:
 
-1. Create the database/user (and optionally a dedicated schema) on your
-   Postgres, e.g. database `app_dev`, user `periodic_lab`, schema
-   `periodic_lab` owned by that user (least privilege: CONNECT on the
-   database + ownership of its schema; the wizard creates the schema
-   if missing and you grant CREATE on the database instead).
+1. Create the database/user on your Postgres, e.g. database `app_dev`,
+   user `periodic_lab`. Least privilege: have a Postgres admin
+   pre-create the dedicated schema owned by the app user
+   (`CREATE SCHEMA periodic_lab AUTHORIZATION periodic_lab;`) — then
+   the app user needs only CONNECT on the database plus ownership of
+   its schema, nothing more. (If the schema is missing, the wizard
+   can create it only when the app user also has CREATE on the
+   database.)
 2. Settings > **Database backend**: the form is prefilled for that shape
    (`host.docker.internal` reaches Postgres on the Docker host). **Test
    connect** first — errors are categorized (unreachable / auth /

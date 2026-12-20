@@ -63,8 +63,8 @@ pub struct DbConfig {
     pub database_url: String,
     /// Postgres schema Periodic Lab lives in (PERIODIC_LAB_DB_SCHEMA),
     /// for a shared database (e.g. `app_dev` with a dedicated
-    /// `periodic_lab` schema). Empty = the database's default
-    /// search_path (public). Ignored for SQLite, which has no
+    /// `periodic_lab` schema). Empty = `public`, pinned as
+    /// search_path (never Postgres's `"$user",public` default). Ignored for SQLite, which has no
     /// schemas. Named after JANUS_DB_SCHEMA so the fleet reads
     /// the same way in every .env.
     pub db_schema: String,
@@ -354,6 +354,23 @@ pub async fn connect_url(
 /// the throwaway migration pool), Postgres search_path pinned to
 /// the Periodic Lab schema. The schema name passed valid_schema_name
 /// in connect_url, so quoting it here cannot break out.
+/// The `SET search_path` every Postgres connection gets.
+///
+/// Always pinned, blank schema included: Postgres's own default
+/// (`"$user", public`) would land tables in a user-named schema
+/// when one exists, while inspect/wipe look in `public` — the
+/// wizard would report an empty target and migrate into a
+/// schema nobody checks. No `, public` fallthrough either:
+/// nothing here needs public-schema objects (no extensions;
+/// `pg_catalog` is always searched implicitly), and a fallthrough
+/// would let an unqualified name silently resolve to somebody
+/// else's public table. The schema passed valid_schema_name in
+/// connect_url (or is the literal `public`), so quoting is safe.
+fn pg_search_path_statement(schema: &str) -> String {
+    let effective = if schema.is_empty() { "public" } else { schema };
+    format!("SET search_path TO \"{effective}\"")
+}
+
 async fn build_pool(
     url: &str,
     backend: Backend,
@@ -377,8 +394,8 @@ async fn build_pool(
                     };
                     sqlx::query(pragma).execute(&mut *conn).await?;
                 }
-                if backend == Backend::Postgres && !schema.is_empty() {
-                    sqlx::query(&format!("SET search_path TO \"{schema}\", public"))
+                if backend == Backend::Postgres {
+                    sqlx::query(&pg_search_path_statement(&schema))
                         .execute(conn)
                         .await?;
                 }
@@ -455,4 +472,15 @@ mod tests {
             .unwrap();
         assert_eq!(n, 0);
     }
+    #[test]
+    fn search_path_always_pinned_no_public_fallthrough() {
+        // Blank schema means public — pinned, so a user-named
+        // schema can never capture the tables via "$user".
+        assert_eq!(pg_search_path_statement(""), "SET search_path TO \"public\"");
+        assert_eq!(
+            pg_search_path_statement("periodic_lab"),
+            "SET search_path TO \"periodic_lab\""
+        );
+    }
+
 }

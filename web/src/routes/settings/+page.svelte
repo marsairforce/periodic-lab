@@ -260,10 +260,13 @@
 		</label>
 		<p class="lede wide">
 			From inside Docker, <code>host.docker.internal</code> reaches PostgreSQL
-			running on the host. The database and user must already exist; the schema is created by
-			Migrate if missing, and Periodic Lab only ever touches tables inside it — safe in a shared
-			database (least privilege: the app user needs CONNECT on the database and ownership of
-			its schema, nothing more).
+			running on the host. The database and user must already exist. Least privilege: have a
+			Postgres admin pre-create the schema owned by the app user
+			(<code>CREATE SCHEMA periodic_lab AUTHORIZATION periodic_lab;</code>) — then the app
+			user needs only CONNECT on the database plus ownership of its schema, nothing more,
+			and Periodic Lab only ever touches tables inside it, safe in a shared database. (If
+			the schema is missing, Migrate can create it only when the app user also has CREATE
+			on the database.)
 		</p>
 	{:else}
 		<label class="wide">
