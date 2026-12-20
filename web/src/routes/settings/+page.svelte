@@ -39,7 +39,10 @@
 				body: JSON.stringify(body)
 			});
 			const data = await r.json().catch(() => null);
-			if (!r.ok) throw new Error(typeof data === 'string' ? data : r.statusText);
+			if (!r.ok)
+				throw new Error(
+					typeof data === 'string' ? data : (data?.error ?? `${r.status} ${r.statusText}`)
+				);
 			return data;
 		} catch (e) {
 			message = `Error: ${e instanceof Error ? e.message : e}`;

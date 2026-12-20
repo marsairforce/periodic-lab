@@ -3,7 +3,7 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { page } from '$app/state';
 	import { theme, initTheme, toggleTheme } from '#lib/theme.svelte.ts';
-	import { isAdmin, isJanus, loadMe } from '#lib/auth.svelte.ts';
+	import { auth, isAdmin, isJanus, loadMe } from '#lib/auth.svelte.ts';
 	import UserChip from '#lib/UserChip.svelte';
 	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
@@ -24,8 +24,12 @@
 	// Janus mode: Settings is admin-only, so the nav link hides
 	// for anonymous/read/edit users (the API rule is the real
 	// gate, not the hidden link). Standalone: always shown.
+	// Until /api/me answers the mode is unknown, so Settings
+	// stays hidden rather than flashing for anonymous visitors.
 	const visibleLinks = $derived(
-		links.filter((l) => l.href !== '/settings' || !isJanus() || isAdmin())
+		links.filter(
+			(l) => l.href !== '/settings' || (auth.loaded && (!isJanus() || isAdmin()))
+		)
 	);
 </script>
 

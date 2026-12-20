@@ -346,8 +346,11 @@ pub async fn auth_middleware(
     // calls must echo the csrf cookie in a header (double-submit),
     // bound to the session row's hash. No exemptions: Periodic Lab
     // has no bearer-key API surface (Bandscope's /api/v1/ rule).
+    // /auth/logout is in scope too — it deletes the session row,
+    // and the frontend already sends the header; SameSite=Lax is
+    // the second wall, not the only one.
     let write = !matches!(method, Method::GET | Method::HEAD);
-    if write && path.starts_with("/api/") {
+    if write && (path.starts_with("/api/") || path == "/auth/logout") {
         if let Some((_, csrf_hash)) = &resolved {
             let header_token = req
                 .headers()

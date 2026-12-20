@@ -756,6 +756,22 @@ mod tests {
             );
         }
 
+        // Logout deletes the session row, so CSRF applies there
+        // too (frontend sends the header). Without it: 403 and
+        // the session survives; with it: 200. Reader's session
+        // is spent by the successful logout, so this runs after
+        // the reader checks above.
+        assert_eq!(
+            call(&app, "POST", "/auth/logout", Some(&reader), false, None).await.0,
+            StatusCode::FORBIDDEN,
+            "logout without CSRF header"
+        );
+        assert_eq!(call(&app, "GET", "/api/me", Some(&reader), false, None).await.0, StatusCode::OK);
+        let (status, body) = call(&app, "POST", "/auth/logout", Some(&reader), true, None).await;
+        assert_eq!(status, StatusCode::OK, "logout with CSRF header: {body}");
+        let (_, body) = call(&app, "GET", "/api/me", Some(&reader), false, None).await;
+        assert!(body.contains("\"user\":null"), "session gone after logout: {body}");
+
         // Admin reaches Settings; CSRF still applies to mutations.
         assert_eq!(call(&app, "GET", "/api/settings/collections", Some(&admin), false, None).await.0, StatusCode::OK);
         assert_eq!(call(&app, "GET", "/api/settings/backend", Some(&admin), false, None).await.0, StatusCode::OK);
