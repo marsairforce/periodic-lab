@@ -1636,6 +1636,8 @@ mod tests {
         assert!(maintenance_blocks(&Method::GET, "/auth/callback"));
         assert!(maintenance_blocks(&Method::GET, "/auth/login"));
         assert!(maintenance_blocks(&Method::POST, "/auth/logout"));
+        // Back-channel logout deletes session rows mid-copy too.
+        assert!(maintenance_blocks(&Method::POST, "/auth/backchannel-logout"));
         assert!(!maintenance_blocks(&Method::GET, "/api/elements"));
         assert!(!maintenance_blocks(&Method::GET, "/api/settings/backend"));
         assert!(!maintenance_blocks(&Method::HEAD, "/api/health"));
@@ -1680,9 +1682,12 @@ mod tests {
             "INSERT INTO glossary (slug, term, category, definition, see_also) VALUES ('band-gap', 'Band gap', 'materials', 'Energy gap.', '')",
             "INSERT INTO collection_state (name, baseline_hash, file_hash, last_reload) VALUES ('molecules', 'abc', 'def', '2026-12-19T00:00:00Z')",
             // app_users is durable (copies); sessions/auth_flows
-            // are ephemeral (known-but-uncopied).
+            // are ephemeral (known-but-uncopied) — including a
+            // session carrying its Janus central-session link
+            // (janus_sid, migration 020): back-channel logout
+            // state is exactly as ephemeral as the session.
             "INSERT INTO app_users (sub, username, display_name, roles_json, first_seen_at, last_login_at) VALUES ('sub-1', 'travis', 'Travis', '[\"admin\"]', 1, 2)",
-            "INSERT INTO sessions (token_hash, sub, csrf_hash, created_at, expires_at, last_seen_at) VALUES ('h', 'sub-1', 'c', 1, 9999999999, 1)",
+            "INSERT INTO sessions (token_hash, sub, csrf_hash, created_at, expires_at, last_seen_at, janus_sid) VALUES ('h', 'sub-1', 'c', 1, 9999999999, 1, 'sid-1')",
             "INSERT INTO auth_flows (state_hash, nonce, code_verifier, created_at, expires_at) VALUES ('s', 'n', 'v', 1, 9999999999)",
         ] {
             sqlx::query(sql).execute(&pool).await.unwrap();

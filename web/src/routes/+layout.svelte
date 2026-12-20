@@ -3,14 +3,31 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { page } from '$app/state';
 	import { theme, initTheme, toggleTheme } from '#lib/theme.svelte.ts';
-	import { auth, currentUser, isAdmin, isJanus, isNoAccess, loadMe } from '#lib/auth.svelte.ts';
+	import { auth, currentUser, isAdmin, isJanus, isNoAccess, loadMe, refreshMe } from '#lib/auth.svelte.ts';
 	import UserChip from '#lib/UserChip.svelte';
 	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 	$effect(initTheme);
-	onMount(loadMe);
+	onMount(() => {
+		loadMe();
+		// Back-channel logout deletes the local session when the
+		// central Janus session ends, but this tab would keep
+		// showing the signed-in chip until it asks again. Ask
+		// when the tab regains focus / becomes visible
+		// (refreshMe throttles and no-ops outside Janus mode).
+		const onFocus = () => void refreshMe();
+		const onVisibility = () => {
+			if (document.visibilityState === 'visible') void refreshMe();
+		};
+		window.addEventListener('focus', onFocus);
+		document.addEventListener('visibilitychange', onVisibility);
+		return () => {
+			window.removeEventListener('focus', onFocus);
+			document.removeEventListener('visibilitychange', onVisibility);
+		};
+	});
 
 	const links = [
 		{ href: '/', label: 'Periodic Table', match: (p: string) => p === '/' || p.startsWith('/element') },

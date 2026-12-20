@@ -9,6 +9,14 @@
 // user without the `login` grant gets the no-access state
 // (isNoAccess below) instead of silently looking like a
 // granted reader.
+//
+// Central logout: when Travis logs out of Janus, Janus tells
+// this backend directly (back-channel logout) and the local
+// session row is deleted — but a tab left open still shows the
+// signed-in chip until something asks again. So the layout
+// re-checks /api/me when the tab regains focus / becomes
+// visible (refreshMe below, throttled); the answer comes back
+// user:null and the UI drops to anonymous on its own.
 
 export interface Me {
 	app_name?: string;
@@ -33,16 +41,54 @@ export interface Me {
 export const auth = $state<{ me: Me | null; loaded: boolean }>({ me: null, loaded: false });
 
 let loadPromise: Promise<void> | null = null;
+let lastMeCheck = 0;
+
+/** How close together focus/visibility re-checks may fire.
+ * Both events usually arrive together when returning to a tab,
+ * so this mainly dedupes that pair; it is short enough that
+ * logging out of Janus and coming straight back still sees the
+ * signed-out state on the next focus. */
+export const ME_RECHECK_THROTTLE_MS = 2000;
 
 export function loadMe(): Promise<void> {
 	// Cached: layout and pages may both await auth state; one
 	// /api/me request serves everyone.
 	loadPromise ??= (async () => {
+		lastMeCheck = Date.now();
 		try {
 			const res = await fetch('/api/me');
 			auth.me = res.ok ? ((await res.json()) as Me) : null;
 		} catch {
 			auth.me = null;
+		}
+		auth.loaded = true;
+	})();
+	return loadPromise;
+}
+
+/** Re-check /api/me after the tab regains focus, so a central
+ * Janus logout (which deletes the local session server-side via
+ * back-channel logout) is reflected in a tab that stayed open:
+ * the chip falls back to Log in, Settings hides, and a Settings
+ * page already open drops to its login wall. Throttled and
+ * in-flight-deduped; only Janus mode with a signed-in user has
+ * anything to lose, so standalone/anonymous tabs never poll.
+ * A failed re-check keeps the previous state — a network blip
+ * must not look like a logout; a real logout answers 200 with
+ * user:null, which is what updates the UI. */
+export function refreshMe(): Promise<void> {
+	if (!auth.loaded || auth.me?.mode !== 'janus' || !auth.me.user) {
+		return Promise.resolve();
+	}
+	const now = Date.now();
+	if (now - lastMeCheck < ME_RECHECK_THROTTLE_MS) return Promise.resolve();
+	lastMeCheck = now;
+	loadPromise = (async () => {
+		try {
+			const res = await fetch('/api/me');
+			if (res.ok) auth.me = (await res.json()) as Me;
+		} catch {
+			// Keep the previous state; see above.
 		}
 		auth.loaded = true;
 	})();
