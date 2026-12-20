@@ -1,3 +1,5 @@
+<svelte:head><title>Periodic Table · Periodic Lab</title></svelte:head>
+
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { rank, bestMatch } from '#lib/elementSearch.ts';

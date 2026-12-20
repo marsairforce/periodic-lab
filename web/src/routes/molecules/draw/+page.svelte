@@ -1,3 +1,5 @@
+<svelte:head><title>Draw molecule · Periodic Lab</title></svelte:head>
+
 <script lang="ts">
 	import Smiles2D from '#lib/Smiles2D.svelte';
 	let smiles = $state('CC(=O)Oc1ccccc1C(=O)O');

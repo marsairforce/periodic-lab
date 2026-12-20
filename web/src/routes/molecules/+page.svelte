@@ -1,3 +1,5 @@
+<svelte:head><title>Molecules · Periodic Lab</title></svelte:head>
+
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import Smiles2D from '#lib/Smiles2D.svelte';
