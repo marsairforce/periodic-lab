@@ -1,14 +1,21 @@
-/* Theme tokens. Dark is the default; [data-theme=light] overrides. */
+/* Theme (Travis: theme, not tokens — a token is an API key).
+   Dark is the default; [data-theme=light] overrides. The
+   neutrals and success/warn/danger are the shared fleet theme
+   (harmonized 2026-12-20, same values in Janus/Bandscope);
+   accent blue and the teal tag colour are Periodic Lab's own. */
 :root, [data-theme='dark'] {
 	color-scheme: dark;
-	--bg: #0d1117;
-	--surface: #151b23;
-	--surface-2: #1d2530;
-	--border: #2d3748;
-	--text: #e6edf3;
-	--muted: #8b98a9;
+	--bg: #0b0f16;
+	--surface: #111826;
+	--surface-2: #0e1420;
+	--border: #1e293b;
+	--text: #e2e8f0;
+	--muted: #94a3b8;
 	--accent: #58a6ff;
 	--tag: #3fb9a0;
+	--success: #34d399;
+	--warn: #fbbf24;
+	--danger: #f87171;
 	--electron: #ff7b72;
 }
 [data-theme='light'] {
@@ -21,6 +28,9 @@
 	--muted: #59636e;
 	--accent: #0969da;
 	--tag: #1a7f64;
+	--success: #1a7f37;
+	--warn: #9a6700;
+	--danger: #cf222e;
 	--electron: #cf222e;
 }
 * { box-sizing: border-box; }

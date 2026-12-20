@@ -6,12 +6,18 @@
 //! makes the whole reference public-read (elements, molecules,
 //! materials, glossary, calculator) and gates Settings — reload,
 //! reset, export, glossary CRUD, and the backend wizard, all under
-//! `/api/settings/` — behind the `admin` role. That prefix is the
-//! entire authorization policy (Travis, 2026-12-19: admin-only
-//! Settings, glossary included; the boilerplate `edit` role grants
-//! nothing here, and there is no personal layer, so no
+//! `/api/settings/` — behind the `admin` role. That prefix is
+//! nearly the entire authorization policy (Travis, 2026-12-19:
+//! admin-only Settings, glossary included; the boilerplate `edit`
+//! role grants nothing here, and there is no personal layer, so no
 //! Personal/Editor tiers, clubs, or notifications — the deliberate
-//! divergence from Bandscope, see PATTERNS.md). A signed-in Janus
+//! divergence from Bandscope, see PATTERNS.md). The one exception
+//! is the per-user theme preference (`PUT /api/me/theme`,
+//! migration 021): any authenticated Janus user may store their
+//! own dark/light choice so it follows them across devices —
+//! classified `Authenticated`, deliberately not admin/Settings.
+//! Standalone keeps the theme in the browser's localStorage and
+//! the endpoint does not exist there. A signed-in Janus
 //! user without the `login` grant is authenticated but not granted
 //! Periodic Lab: `/api/me` reports `has_access: false` and the UI
 //! shows the dedicated no-access state while public read keeps
@@ -47,7 +53,7 @@ use axum::{
     http::{HeaderMap, Method, StatusCode, header},
     middleware::Next,
     response::{IntoResponse, Redirect, Response},
-    routing::{get, post},
+    routing::{get, post, put},
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use ed25519_dalek::{Signature, VerifyingKey};
@@ -274,22 +280,32 @@ fn set_cookie(name: &str, value: &str, http_only: bool, secure: bool, max_age: i
 
 // ---------- route classification ----------
 
-/// Two tiers only. Bandscope needs Public / Personal / Editor /
-/// Admin; Periodic Lab has no personal data and no reference-data
-/// editor role, so everything is either public read or Settings.
+/// Three tiers. Bandscope needs Public / Personal / Editor /
+/// Admin; Periodic Lab has no reference-data editor role and
+/// (theme preference aside) no personal data, so everything is
+/// public read, Settings, or the one authenticated preference.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Requirement {
     Public,
+    /// `PUT /api/me/theme` only: any authenticated Janus user
+    /// storing their own theme preference. Not admin, not
+    /// Settings — a reader (or even a signed-in user without the
+    /// `login` grant yet) may still pick dark or light.
+    Authenticated,
     /// Everything under `/api/settings/`: collections, reload,
     /// reset, export, glossary CRUD, backend wizard.
     Admin,
 }
 
-pub fn classify(_method: &Method, path: &str) -> Requirement {
+pub fn classify(method: &Method, path: &str) -> Requirement {
     // The whole policy. Note `/api/settings` without the trailing
     // slash is not a route; if one ever appears it must be added
     // here deliberately, not inherit admin by accident of prefix.
-    if path.starts_with("/api/settings/") {
+    // The theme preference is method+path exact: it is the only
+    // write outside Settings, and only for a signed-in user.
+    if *method == Method::PUT && path == "/api/me/theme" {
+        Requirement::Authenticated
+    } else if path.starts_with("/api/settings/") {
         Requirement::Admin
     } else {
         Requirement::Public
@@ -299,6 +315,10 @@ pub fn classify(_method: &Method, path: &str) -> Requirement {
 pub fn authorize(req: Requirement, user: Option<&CurrentUser>) -> Result<(), StatusCode> {
     match req {
         Requirement::Public => Ok(()),
+        Requirement::Authenticated => match user {
+            None => Err(StatusCode::UNAUTHORIZED),
+            Some(_) => Ok(()),
+        },
         Requirement::Admin => match user {
             None => Err(StatusCode::UNAUTHORIZED),
             Some(u) if u.is_admin() => Ok(()),
@@ -661,7 +681,7 @@ fn html_error(message: &str) -> Response {
         StatusCode::BAD_REQUEST,
         axum::response::Html(format!(
             "<!doctype html><html><head><meta charset=utf-8><title>Login failed</title></head>\
-             <body style=\"font-family:system-ui;background:#0d1117;color:#e6edf3;padding:3rem\">\
+             <body style=\"font-family:system-ui;background:#0b0f16;color:#e2e8f0;padding:3rem\">\
              <h1>Login failed</h1><p>{message}</p><p><a href=\"/\" style=\"color:#58a6ff\">Back to Periodic Lab</a></p></body></html>"
         )),
     )
@@ -1150,6 +1170,25 @@ async fn me(
     // CurrentUser::has_access). Roles also stay on `user`.
     let has_access = user.as_ref().is_some_and(|u| u.has_access());
     let roles = user.as_ref().map(|u| u.roles.clone()).unwrap_or_default();
+    // The signed-in Janus user's stored theme preference
+    // (migration 021), so the frontend can apply it on login and
+    // the choice follows them across devices. Null when there is
+    // no stored preference, no user, or standalone mode (there
+    // localStorage is the store; see put_theme). A lookup failure
+    // also reads as null: the theme is cosmetic and must never
+    // take /api/me — and with it the whole auth UI — down.
+    let theme = match (&user, state.config.mode == AuthMode::Janus) {
+        (Some(u), true) => sqlx::query_scalar::<_, String>(
+            "SELECT theme FROM user_preferences WHERE user_sub = $1",
+        )
+        .bind(&u.sub)
+        .fetch_optional(&state.pool)
+        .await
+        .ok()
+        .flatten()
+        .filter(|t| t == "dark" || t == "light"),
+        _ => None,
+    };
     Json(serde_json::json!({
         "app_name": "Periodic Lab",
         "mode": if state.config.mode == AuthMode::Janus { "janus" } else { "standalone" },
@@ -1160,8 +1199,85 @@ async fn me(
         },
         "has_access": has_access,
         "roles": roles,
+        "theme": theme,
         "user": user,
     }))
+}
+
+/// `PUT /api/me/theme` with `{"theme": "dark"|"light"}`: store
+/// the signed-in Janus user's theme preference (migration 021).
+/// Classified `Authenticated` — any signed-in user, no admin or
+/// `login` grant needed; it is their own preference, not
+/// Settings. CSRF applies via the middleware's `/api/` write
+/// rule, like every cookie-authenticated mutation. Standalone
+/// has no server-side preference (localStorage is the store and
+/// the frontend never PUTs there), so the endpoint does not
+/// exist in that mode, same shape as back-channel logout.
+async fn put_theme(
+    State(state): State<AuthState>,
+    req: Request,
+) -> Response {
+    if state.config.mode == AuthMode::Standalone {
+        return (
+            StatusCode::NOT_FOUND,
+            Json(serde_json::json!({
+                "error": "theme preference is stored locally in standalone mode"
+            })),
+        )
+            .into_response();
+    }
+    // Classify already refused anonymous callers with 401; this
+    // is belt-and-braces so the handler can never write a
+    // preference for nobody if the classification ever changes.
+    let Some(user) = req.extensions().get::<CurrentUser>().cloned() else {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(serde_json::json!({ "error": "login required" })),
+        )
+            .into_response();
+    };
+    let body = match axum::body::to_bytes(req.into_body(), 4096).await {
+        Ok(b) => b,
+        Err(_) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(serde_json::json!({ "error": "could not read request body" })),
+            )
+                .into_response();
+        }
+    };
+    let theme = serde_json::from_slice::<serde_json::Value>(&body)
+        .ok()
+        .and_then(|v| v["theme"].as_str().map(str::to_string))
+        .filter(|t| t == "dark" || t == "light");
+    let Some(theme) = theme else {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({ "error": "theme must be \"dark\" or \"light\"" })),
+        )
+            .into_response();
+    };
+    // Upsert in the portable subset: ON CONFLICT works in both
+    // SQLite (3.24+) and PostgreSQL with the same spelling.
+    match sqlx::query(
+        "INSERT INTO user_preferences (user_sub, theme) VALUES ($1, $2) \
+         ON CONFLICT (user_sub) DO UPDATE SET theme = EXCLUDED.theme",
+    )
+    .bind(&user.sub)
+    .bind(&theme)
+    .execute(&state.pool)
+    .await
+    {
+        Ok(_) => Json(serde_json::json!({ "theme": theme })).into_response(),
+        Err(e) => {
+            eprintln!("put_theme: storing preference failed: {e}");
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({ "error": "could not store theme preference" })),
+            )
+                .into_response()
+        }
+    }
 }
 
 pub fn auth_routes() -> Router<AuthState> {
@@ -1171,6 +1287,7 @@ pub fn auth_routes() -> Router<AuthState> {
         .route("/auth/logout", post(logout))
         .route("/auth/backchannel-logout", post(backchannel_logout))
         .route("/api/me", get(me))
+        .route("/api/me/theme", put(put_theme))
 }
 
 #[cfg(test)]
@@ -1232,9 +1349,23 @@ mod tests {
         ] {
             assert_eq!(classify(&method, path), Requirement::Admin, "{method} {path}");
         }
-        // Method does not matter: a hypothetical write outside
-        // Settings is public-classified, so adding one is a
-        // deliberate classification change, not an accident.
+        // The one write outside Settings: storing your own
+        // theme preference needs a signed-in Janus user, nothing
+        // more — not admin, not Settings. Method+path exact, so
+        // no other verb or sub-path inherits it.
+        assert_eq!(
+            classify(&Method::PUT, "/api/me/theme"),
+            Requirement::Authenticated
+        );
+        assert_eq!(classify(&g, "/api/me/theme"), Requirement::Public);
+        assert_eq!(classify(&p, "/api/me/theme"), Requirement::Public);
+        assert_eq!(
+            classify(&Method::PUT, "/api/me/theme/extra"),
+            Requirement::Public
+        );
+        // Otherwise method does not matter: a hypothetical write
+        // outside Settings is public-classified, so adding one is
+        // a deliberate classification change, not an accident.
         assert_eq!(classify(&p, "/api/glossary"), Requirement::Public);
     }
 
@@ -1247,6 +1378,16 @@ mod tests {
         let api_only = user(&["api"]);
         assert!(authorize(Requirement::Public, anon).is_ok());
         assert_eq!(authorize(Requirement::Admin, anon), Err(StatusCode::UNAUTHORIZED));
+        // Authenticated (theme preference): anonymous is 401,
+        // every signed-in user passes — reader, editor, admin,
+        // and even a user with no Periodic Lab grant yet.
+        assert_eq!(
+            authorize(Requirement::Authenticated, anon),
+            Err(StatusCode::UNAUTHORIZED)
+        );
+        for u in [&read, &edit, &admin, &api_only, &user(&[])] {
+            assert!(authorize(Requirement::Authenticated, Some(u)).is_ok());
+        }
         // `edit` grants nothing in Periodic Lab (Travis, 2026-12-19).
         for u in [&read, &edit, &api_only] {
             assert_eq!(authorize(Requirement::Admin, Some(u)), Err(StatusCode::FORBIDDEN));
@@ -1755,5 +1896,59 @@ mod tests {
             auth_ts.contains("auth.me?.mode !== 'janus'"),
             "standalone/anonymous tabs do not poll"
         );
+    }
+
+    #[test]
+    fn frontend_theme_persists_server_side_only_for_janus_users() {
+        // Same no-JS-runner pinning as above, for the theme
+        // preference: the toggle always caches to localStorage,
+        // PUTs to the server only in Janus mode with a signed-in
+        // user (standalone/anonymous never PUT — localStorage is
+        // their store), and the layout applies the /api/me theme
+        // on login so the choice follows the user across devices.
+        let theme_ts = include_str!("../web/src/lib/theme.svelte.ts");
+        assert!(
+            theme_ts.contains("localStorage.setItem('theme'"),
+            "toggle caches to localStorage"
+        );
+        assert!(
+            theme_ts.contains("fetch('/api/me/theme'"),
+            "toggle PUTs the preference"
+        );
+        assert!(
+            theme_ts.contains("auth.me?.mode === 'janus' && auth.me.user"),
+            "PUT only when Janus mode and logged in"
+        );
+        assert!(
+            theme_ts.contains("csrfHeader()"),
+            "PUT carries the CSRF header"
+        );
+        assert!(
+            theme_ts.contains("export function applyServerTheme"),
+            "server theme can be applied on login"
+        );
+        let layout = include_str!("../web/src/routes/+layout.svelte");
+        assert!(
+            layout.contains("applyServerTheme(auth.me.theme)"),
+            "layout applies the /api/me theme"
+        );
+        let auth_ts = include_str!("../web/src/lib/auth.svelte.ts");
+        assert!(
+            auth_ts.contains("theme?: 'dark' | 'light' | null"),
+            "Me carries the stored theme"
+        );
+        // The fleet theme values, and Travis's naming rule: it
+        // is a theme, not tokens (a token is an API key).
+        let css = include_str!("../web/src/app.css");
+        for needle in [
+            "--bg: #0b0f16", "--surface: #111826", "--surface-2: #0e1420",
+            "--border: #1e293b", "--text: #e2e8f0", "--muted: #94a3b8",
+            "--accent: #58a6ff", "--success: #34d399", "--warn: #fbbf24",
+            "--danger: #f87171", "--accent: #0969da", "--success: #1a7f37",
+            "--warn: #9a6700", "--danger: #cf222e",
+        ] {
+            assert!(css.contains(needle), "app.css missing fleet theme value {needle}");
+        }
+        assert!(!css.contains("Theme tokens"), "theme, not tokens");
     }
 }

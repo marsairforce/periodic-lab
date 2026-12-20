@@ -2,7 +2,7 @@
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { page } from '$app/state';
-	import { theme, initTheme, toggleTheme } from '#lib/theme.svelte.ts';
+	import { theme, initTheme, toggleTheme, applyServerTheme } from '#lib/theme.svelte.ts';
 	import { auth, currentUser, isAdmin, isJanus, isNoAccess, loadMe, refreshMe } from '#lib/auth.svelte.ts';
 	import UserChip from '#lib/UserChip.svelte';
 	import { onMount } from 'svelte';
@@ -10,6 +10,14 @@
 
 	let { children }: LayoutProps = $props();
 	$effect(initTheme);
+	// Server theme: when /api/me answers with a signed-in Janus
+	// user, apply their stored theme so the choice follows them
+	// across devices (applyServerTheme is once-per-load and
+	// caches to localStorage). Standalone/anonymous keep the
+	// localStorage theme app.html already painted.
+	$effect(() => {
+		if (auth.me?.mode === 'janus' && auth.me.user) applyServerTheme(auth.me.theme);
+	});
 	onMount(() => {
 		loadMe();
 		// Back-channel logout deletes the local session when the

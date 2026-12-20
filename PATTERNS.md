@@ -325,3 +325,46 @@ pattern repeats or diverges. Keep entries concise and factual.
 - **Divergence:** none yet. Watch: if Janus ever sends `aud`
   as an array, the verifier already accepts it; `typ` is not
   enforced (Janus's choice there is unspecified).
+
+## 2026-12-20 — Fleet theme harmonization + per-user theme preference
+
+- **Pattern:** one shared fleet theme (Travis: "theme", never
+  "tokens" — a token is an API key). Dark neutrals harmonized
+  across Janus/Bandscope/Periodic Lab: bg `#0b0f16`, surface
+  `#111826`, surface-2 `#0e1420`, border `#1e293b`, text
+  `#e2e8f0`, muted `#94a3b8`; success/warn/danger `#34d399` /
+  `#fbbf24` / `#f87171` dark, `#1a7f37` / `#9a6700` / `#cf222e`
+  light. Each app keeps its own accent (Periodic Lab: blue
+  `#58a6ff` dark / `#0969da` light, teal tag colour) and its
+  existing light neutrals. CSS variables in `web/src/app.css`
+  (`--bg`, `--surface`, …, `--success`/`--warn`/`--danger` new);
+  canvas fallback hexes and the login-error page follow the same
+  values.
+- **Per-user preference:** the dark/light choice is stored
+  server-side for signed-in Janus users so it follows them
+  across devices: `user_preferences(user_sub PK, theme CHECK
+  dark/light)` (migration 021 twins, no FK to `app_users` — the
+  subject is the identity), `theme` in `/api/me` (null when
+  unset/anonymous/standalone), `PUT /api/me/theme`
+  `{"theme": "dark"|"light"}` upserting the caller's row.
+  Classification gains a third tier, `Authenticated` (method+path
+  exact): any signed-in user, deliberately not admin/Settings —
+  even a no-access user may pick a theme. CSRF via the existing
+  `/api/` write rule; maintenance mode blocks the PUT like every
+  write; the table copies in the backend wizard after
+  `app_users`. This is Periodic Lab's first per-user datum; the
+  "no personal layer" divergence above now reads "none beyond
+  the theme preference".
+- **Standalone divergence:** standalone (and signed-out) keeps
+  the theme in `localStorage` only — the frontend never PUTs
+  there and the endpoint 404s in standalone mode (back-channel
+  logout shape). Frontend: toggle always writes localStorage
+  (app.html paints it pre-load, no flash) and PUTs only when
+  Janus mode + logged in, waiting for `/api/me` if it has not
+  answered yet; the layout applies the `/api/me` theme once per
+  load on login (caching it to localStorage), and a toggle made
+  before `/api/me` answered wins over the stored value. Toggle
+  UI unchanged.
+- **Where used:** Periodic Lab `feat/theme-harmonization` (this
+  entry); Janus/Bandscope harmonize to the same neutrals in
+  parallel work.

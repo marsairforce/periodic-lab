@@ -3,8 +3,9 @@
 // user chip vs Log in). Identity items (profile, API keys,
 // sessions) live in Janus and are deep-linked, never duplicated
 // here — fleet pattern, see PATTERNS.md. Periodic Lab has no
-// personal layer, so unlike Bandscope there are no
-// canUsePersonal/canEdit helpers: public read for everyone,
+// personal layer beyond the stored theme preference (Me.theme
+// below, applied by the layout), so unlike Bandscope there are
+// no canUsePersonal/canEdit helpers: public read for everyone,
 // Settings for admin, `edit` grants nothing. A signed-in Janus
 // user without the `login` grant gets the no-access state
 // (isNoAccess below) instead of silently looking like a
@@ -28,6 +29,12 @@ export interface Me {
 	 * granted access yet (the no-access state). */
 	has_access?: boolean;
 	roles?: string[];
+	/** The signed-in Janus user's stored theme preference
+	 * (migration 021), applied on login by the layout via
+	 * theme.svelte.ts so it follows them across devices. Null
+	 * when none is stored, signed out, or standalone (there
+	 * localStorage is the store). */
+	theme?: 'dark' | 'light' | null;
 	user: {
 		sub: string;
 		username: string;

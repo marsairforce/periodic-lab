@@ -45,7 +45,7 @@
 		setTimeout(() => {
 			if (!viewer) return;
 			viewer.clear();
-			viewer.setBackgroundColor(css('--surface', '#151b23'));
+			viewer.setBackgroundColor(css('--surface', '#111826'));
 			const { n, l } = cur!;
 			const idx = which === 'all' ? ORBITALS[l].map((_, i) => i) : [which];
 			let extent = 0;
@@ -67,7 +67,7 @@
 			}
 			viewer.addSphere({ center: { x: 0, y: 0, z: 0 }, radius: Math.max(0.08, extent * 0.02), color: '#ffffff' }); // nucleus
 			if (axes) {
-				const len = extent * 0.7, muted = css('--muted', '#8b98a9');
+				const len = extent * 0.7, muted = css('--muted', '#94a3b8');
 				for (const [a, end] of [['x', { x: len, y: 0, z: 0 }], ['y', { x: 0, y: len, z: 0 }], ['z', { x: 0, y: 0, z: len }]] as const) {
 					viewer.addArrow({ start: { x: 0, y: 0, z: 0 }, end, radius: extent * 0.008, radiusRatio: 3, color: muted });
 					viewer.addLabel(a, { position: { x: end.x * 1.08, y: end.y * 1.08, z: end.z * 1.08 }, fontColor: muted, backgroundOpacity: 0, fontSize: 14 });
@@ -89,7 +89,7 @@
 	// (re)create the viewer whenever its container appears
 	$effect(() => {
 		if (!mol || !el) return;
-		viewer = mol.createViewer(el, { backgroundColor: css('--surface', '#151b23') });
+		viewer = mol.createViewer(el, { backgroundColor: css('--surface', '#111826') });
 		ready = true;
 		return () => {
 			viewer?.clear();
