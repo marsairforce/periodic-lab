@@ -120,7 +120,12 @@ Two modes, chosen by `AUTH_MODE`:
   notifications. The Settings nav link hides for non-admins, but
   the API rule is the real gate, not the hidden link. Roles are
   snapshotted at login, so a grant change in Janus takes effect at
-  next login; logging out ends the central Janus session too.
+  next login; logging out ends the central Janus session too. A
+  signed-in user who has not been granted Periodic Lab yet (no
+  `login` role) gets a dedicated no-access state — "You have not
+  been granted access to this application yet", who they are
+  signed in as, and that an administrator must grant them access
+  in Janus — while the public reference keeps working.
 
 Register Periodic Lab in Janus (Admin → Applications):
 
@@ -132,8 +137,9 @@ Register Periodic Lab in Janus (Admin → Applications):
    and **verify `admin` is actually on the application** before
    debugging Settings visibility — a missing `admin` role on the
    application was the Bandscope missing-hat lesson; don't relearn
-   it. Only `admin` matters to Periodic Lab today.
-4. Grant yourself `admin` in the Access matrix, put the client
+   it. `login` is the access grant and `admin` opens Settings;
+   `read`/`edit`/`api` grant nothing here today.
+4. Grant yourself `login` + `admin` in the Access matrix, put the client
    secret in `.env` (`JANUS_CLIENT_SECRET`, never in git), set
    `AUTH_MODE=janus`, `JANUS_ISSUER_URL`, and `PUBLIC_URL`, and
    restart.

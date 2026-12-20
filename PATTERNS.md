@@ -248,3 +248,25 @@ pattern repeats or diverges. Keep entries concise and factual.
   whoever edits the glossary should also reimport data).
   Anonymous/non-admin visitors get a plain login/admin-required
   wall, no empty panels, and no settings fetches fire.
+## No-access state (2026-12-19)
+
+- **Pattern:** an authenticated Janus user who has not been
+  granted the application gets a dedicated state, not a bare
+  403 or a silently reader-looking UI: "You have not been
+  granted access to this application yet", with app name,
+  username, "an administrator must grant you the `login` role
+  in Janus", an Open Janus (issuer home) link, and Log out /
+  switch user. Layout banner on public pages (they keep
+  working — public read is unaffected), full `NoAccess` panel
+  on Settings, identity + explanation in the user chip menu.
+  Backend `/api/me` spells out `app_name`/`has_access`/`roles`
+  at the top level so the UI never re-derives the verdict;
+  Settings 403s for such users carry the same sentence.
+- **Divergence:** `has_access` = `login` OR `admin` here.
+  Bandscope counts any personal-layer role (login/read/edit/
+  admin); Periodic Lab has no personal layer and `read`/`edit`
+  grant nothing, so holding only those is still no-access.
+  `admin` implies access so the state never contradicts
+  Settings access.
+- **Where used:** Bandscope (first, personal-layer flavour),
+  Periodic Lab `feat/janus-auth` (this entry).

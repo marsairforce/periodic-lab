@@ -7,7 +7,7 @@
 	// Periodic Lab never duplicates the profile screen.
 	// See PATTERNS.md.
 	import { page } from '$app/state';
-	import { auth, currentUser, isJanus, logout } from './auth.svelte';
+	import { auth, currentUser, isJanus, isNoAccess, logout } from './auth.svelte';
 
 	let menuOpen = $state(false);
 	let menuEl = $state<HTMLElement | null>(null);
@@ -63,11 +63,23 @@
 			</button>
 			{#if menuOpen}
 				<div class="user-dropdown" role="menu">
+					{#if isNoAccess()}
+						<!-- Identity stays visible in the chip; the menu
+						     explains why nothing else opened up. -->
+						<p class="menu-note">
+							Signed in as {user.username} — no {auth.me?.app_name || 'Periodic Lab'}
+							access granted yet. An administrator must grant your account the
+							<code>login</code> role in Janus.
+						</p>
+						<a role="menuitem" href={issuer}>Open Janus</a>
+					{/if}
 					<a role="menuitem" href="{issuer}/profile">Profile</a>
 					<a role="menuitem" href="{issuer}/profile#api-keys">API keys</a>
 					<a role="menuitem" href="{issuer}/sessions">Sessions</a>
 					<div class="menu-divider" role="separator"></div>
-					<button role="menuitem" class="menu-logout" onclick={logout}>Log out</button>
+					<button role="menuitem" class="menu-logout" onclick={logout}>
+						{isNoAccess() ? 'Log out / switch user' : 'Log out'}
+					</button>
 				</div>
 			{/if}
 		</div>
@@ -153,6 +165,13 @@
 		background: var(--surface-2);
 		text-decoration: none;
 		outline: none;
+	}
+	.menu-note {
+		margin: 0;
+		padding: 0.45rem 0.7rem;
+		color: var(--muted);
+		font-size: 0.85rem;
+		max-width: 16rem;
 	}
 	.menu-divider {
 		border-top: 1px solid var(--border);

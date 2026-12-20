@@ -11,7 +11,11 @@
 //! Settings, glossary included; the boilerplate `edit` role grants
 //! nothing here, and there is no personal layer, so no
 //! Personal/Editor tiers, clubs, or notifications — the deliberate
-//! divergence from Bandscope, see PATTERNS.md).
+//! divergence from Bandscope, see PATTERNS.md). A signed-in Janus
+//! user without the `login` grant is authenticated but not granted
+//! Periodic Lab: `/api/me` reports `has_access: false` and the UI
+//! shows the dedicated no-access state while public read keeps
+//! working (see `CurrentUser::has_access`).
 //!
 //! Third copy of the fleet auth pattern (Janus itself, Bandscope,
 //! now Periodic Lab): OIDC authorization-code + PKCE, Ed25519
@@ -154,6 +158,19 @@ impl CurrentUser {
     }
     pub fn is_admin(&self) -> bool {
         self.roles.iter().any(|r| r == "admin")
+    }
+    /// "Has access to this application" for /api/me: the Janus
+    /// `login` role is the grant ("May log in to this
+    /// application"). `admin` also counts — never tell someone
+    /// who can open Settings they have no access — but
+    /// `read`/`edit`/`api` alone do not: they grant nothing in
+    /// Periodic Lab (Travis, 2026-12-19), so a signed-in user
+    /// holding only those (or no roles at all) has authenticated
+    /// but not been granted Periodic Lab yet, and the UI shows
+    /// the dedicated no-access state instead of a bare 403.
+    /// Public read is unaffected either way.
+    pub fn has_access(&self) -> bool {
+        self.roles.iter().any(|r| r == "login") || self.is_admin()
     }
 }
 
@@ -337,6 +354,10 @@ pub async fn auth_middleware(
     if let Err(status) = authorize(requirement, user.as_ref()) {
         let msg = if status == StatusCode::UNAUTHORIZED {
             "login required"
+        } else if user.as_ref().is_some_and(|u| !u.has_access()) {
+            // Signed in, but no Periodic Lab grant yet: say so
+            // plainly instead of a bare "insufficient role".
+            "You have not been granted access to this application yet"
         } else {
             "insufficient role"
         };
@@ -789,13 +810,24 @@ async fn me(
     req: Request,
 ) -> Json<serde_json::Value> {
     let user = req.extensions().get::<CurrentUser>().cloned();
+    // app_name/has_access/roles are spelled out at the top level
+    // so the UI never has to re-derive "signed in but not granted
+    // yet" from the role vocabulary: standalone's implicit local
+    // user always has access, anonymous Janus visitors never do,
+    // and a Janus user needs the `login` grant (see
+    // CurrentUser::has_access). Roles also stay on `user`.
+    let has_access = user.as_ref().is_some_and(|u| u.has_access());
+    let roles = user.as_ref().map(|u| u.roles.clone()).unwrap_or_default();
     Json(serde_json::json!({
+        "app_name": "Periodic Lab",
         "mode": if state.config.mode == AuthMode::Janus { "janus" } else { "standalone" },
         "issuer_url": if state.config.mode == AuthMode::Janus {
             serde_json::Value::String(state.config.issuer_url.clone())
         } else {
             serde_json::Value::Null
         },
+        "has_access": has_access,
+        "roles": roles,
         "user": user,
     }))
 }
@@ -887,6 +919,33 @@ mod tests {
         }
         assert!(authorize(Requirement::Admin, Some(&admin)).is_ok());
         assert!(authorize(Requirement::Admin, Some(&CurrentUser::local())).is_ok());
+    }
+
+    #[test]
+    fn has_access_is_the_login_grant() {
+        // `login` is the Janus grant; `admin` implies access so
+        // the no-access state never contradicts Settings access.
+        assert!(user(&["login"]).has_access());
+        assert!(user(&["login", "read"]).has_access());
+        assert!(user(&["admin"]).has_access());
+        assert!(CurrentUser::local().has_access());
+        // Signed in but not granted Periodic Lab yet: no roles,
+        // or only roles that grant nothing here.
+        for roles in [
+            &[][..],
+            &["read"][..],
+            &["edit"][..],
+            &["api"][..],
+            &["read", "edit", "api"][..],
+        ] {
+            assert!(!user(roles).has_access(), "{roles:?}");
+            // Public read still works for them; Settings does not.
+            assert!(authorize(Requirement::Public, Some(&user(roles))).is_ok());
+            assert_eq!(
+                authorize(Requirement::Admin, Some(&user(roles))),
+                Err(StatusCode::FORBIDDEN)
+            );
+        }
     }
 
     fn sign(key: &SigningKey, kid: &str, claims: serde_json::Value) -> String {

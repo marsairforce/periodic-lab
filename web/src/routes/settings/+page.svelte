@@ -4,7 +4,8 @@
 	// this only avoids firing admin fetches that would 401/403
 	// and shows a plain wall instead of the tab panels).
 	// Standalone: the local user is admin, page as before.
-	import { auth, csrfHeader, ensureAuth, isAdmin, isJanus } from '#lib/auth.svelte.ts';
+	import { auth, csrfHeader, currentUser, ensureAuth, isAdmin, isJanus, isNoAccess } from '#lib/auth.svelte.ts';
+	import NoAccess from '#lib/NoAccess.svelte';
 	let authReady = $state(false);
 	$effect(() => {
 		ensureAuth().then(() => (authReady = true));
@@ -217,11 +218,24 @@
 <svelte:head><title>Settings · Periodic Lab</title></svelte:head>
 
 <h1>Settings</h1>
-{#if authReady && isJanus() && !isAdmin()}
+{#if authReady && isNoAccess()}
+	<!-- Signed in, but no `login` grant yet: the dedicated
+	     no-access state, not the generic admin wall. -->
+	<NoAccess feature="Settings (which additionally needs the Periodic Lab admin role)" />
+{:else if authReady && isJanus() && !isAdmin()}
 	<p class="msg" role="status">
 		Admin role required: Settings (reload, reset, export, glossary edits, database
-		backend) is admin-only in Janus mode.
-		{#if !auth.me?.user}<a href="/auth/login">Log in</a> with an admin account to continue.{/if}
+		backend) is admin-only in Janus mode. The public reference — table, molecules,
+		materials, glossary, calculator — needs no login and keeps working.
+		{#if !auth.me?.user}
+			<a href="/auth/login">Log in</a> with an admin account to continue.
+		{:else}
+			You're signed in as <strong>{currentUser()?.username}</strong>; an administrator
+			must grant your account the <code>admin</code> role for
+			{auth.me?.app_name || 'Periodic Lab'} in
+			{#if auth.me?.issuer_url}<a href={auth.me.issuer_url}>Janus</a>{:else}Janus{/if}
+			(grants take effect at your next login).
+		{/if}
 	</p>
 {:else if allowed}
 <p class="lede">

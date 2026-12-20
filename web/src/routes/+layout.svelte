@@ -3,7 +3,7 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { page } from '$app/state';
 	import { theme, initTheme, toggleTheme } from '#lib/theme.svelte.ts';
-	import { auth, isAdmin, isJanus, loadMe } from '#lib/auth.svelte.ts';
+	import { auth, currentUser, isAdmin, isJanus, isNoAccess, loadMe } from '#lib/auth.svelte.ts';
 	import UserChip from '#lib/UserChip.svelte';
 	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
@@ -48,7 +48,22 @@
 	<button onclick={toggleTheme} aria-label="Toggle light/dark theme">{theme.value === 'dark' ? '☀ Light' : '☾ Dark'}</button>
 	<UserChip />
 </header>
-<main>{@render children()}</main>
+<main>
+	{#if isNoAccess() && page.url.pathname !== '/settings'}
+		<!-- Signed in but not granted Periodic Lab: say so on the
+		     public pages too (they keep working), instead of the
+		     user silently looking like a granted reader. Settings
+		     shows the full NoAccess panel, so no banner there. -->
+		<p class="no-access-banner" role="status">
+			Signed in as <strong>{currentUser()?.username}</strong> — you have not been
+			granted access to {auth.me?.app_name || 'Periodic Lab'} yet. The public
+			reference pages work; Settings opens once an administrator grants your account
+			the <code>login</code> role (and <code>admin</code> for Settings) in
+			{#if auth.me?.issuer_url}<a href={auth.me.issuer_url}>Janus</a>{:else}Janus{/if}.
+		</p>
+	{/if}
+	{@render children()}
+</main>
 
 <style>
 	header { display: flex; align-items: center; gap: 1.5rem; padding: 0.6rem 1.25rem;
@@ -62,5 +77,7 @@
 		border-radius: 6px; padding: 0.3rem 0.7rem; cursor: pointer; }
 	button:hover { border-color: var(--accent); }
 	main { padding: 1.25rem; max-width: 1240px; margin: 0 auto; }
+	.no-access-banner { border: 1px solid var(--accent); background: var(--surface);
+		border-radius: 10px; padding: 0.7rem 1rem; margin: 0 0 1.25rem; }
 	@media (max-width: 640px) { header { flex-wrap: wrap; gap: 0.5rem; } nav { order: 3; flex-basis: 100%; } }
 </style>

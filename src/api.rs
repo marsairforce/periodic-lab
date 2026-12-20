@@ -699,6 +699,9 @@ mod tests {
     #[tokio::test]
     async fn janus_authz_matrix() {
         let (app, pool) = auth_test_app(crate::auth::AuthMode::Janus).await;
+        // Signed in through Janus but granted nothing yet (no
+        // `login` role): the no-access state.
+        let no_access = add_session(&pool, "noaccess-sub", &[]).await;
         let reader = add_session(&pool, "reader-sub", &["login", "read"]).await;
         let editor = add_session(&pool, "editor-sub", &["login", "read", "edit"]).await;
         let admin = add_session(&pool, "admin-sub", &["login", "read", "edit", "admin"]).await;
@@ -716,9 +719,29 @@ mod tests {
         ] {
             assert_eq!(call(&app, "GET", uri, None, false, None).await.0, StatusCode::OK, "anon GET {uri}");
         }
-        // /api/me anonymous: janus mode, no user.
+        // /api/me anonymous: janus mode, no user, no access.
         let (_, body) = call(&app, "GET", "/api/me", None, false, None).await;
         assert!(body.contains("\"mode\":\"janus\"") && body.contains("\"user\":null"), "{body}");
+        assert!(body.contains("\"app_name\":\"Periodic Lab\"") && body.contains("\"has_access\":false"), "{body}");
+
+        // No-access user: identity is reported (the chip shows
+        // who they are) with has_access=false and empty roles,
+        // public read still works, Settings is 403 with the
+        // plain no-access sentence, not "insufficient role".
+        let (_, body) = call(&app, "GET", "/api/me", Some(&no_access), false, None).await;
+        assert!(body.contains("\"username\":\"noaccess-sub\""), "{body}");
+        assert!(body.contains("\"has_access\":false") && body.contains("\"roles\":[]"), "{body}");
+        assert_eq!(call(&app, "GET", "/api/elements", Some(&no_access), false, None).await.0, StatusCode::OK);
+        assert_eq!(call(&app, "GET", "/api/glossary", Some(&no_access), false, None).await.0, StatusCode::OK);
+        let (status, body) = call(&app, "GET", "/api/settings/collections", Some(&no_access), false, None).await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+        assert!(
+            body.contains("You have not been granted access to this application yet"),
+            "{body}"
+        );
+        // A granted reader reports has_access=true.
+        let (_, body) = call(&app, "GET", "/api/me", Some(&reader), false, None).await;
+        assert!(body.contains("\"has_access\":true") && body.contains("\"login\""), "{body}");
 
         // Anonymous: every Settings route is 401 — collections,
         // reload/reset/export, glossary CRUD, backend wizard.
@@ -823,6 +846,7 @@ mod tests {
         );
         let (_, body) = call(&app, "GET", "/api/me", None, false, None).await;
         assert!(body.contains("\"mode\":\"standalone\"") && body.contains("\"admin\""), "{body}");
+        assert!(body.contains("\"has_access\":true"), "{body}");
     }
 
     #[test]
