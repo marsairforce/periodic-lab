@@ -833,6 +833,94 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn janus_theme_preference() {
+        // Per-user theme (migration 021): PUT /api/me/theme is
+        // Authenticated-tier — any signed-in Janus user, not
+        // admin/Settings — and /api/me reports the stored choice
+        // so it follows the user across devices.
+        let (app, pool) = auth_test_app(crate::auth::AuthMode::Janus).await;
+        let no_access = add_session(&pool, "theme-noaccess-sub", &[]).await;
+        let reader = add_session(&pool, "theme-reader-sub", &["login", "read"]).await;
+        let other = add_session(&pool, "theme-other-sub", &["login", "read"]).await;
+
+        // Anonymous: cannot store, and /api/me theme is null.
+        assert_eq!(
+            call(&app, "PUT", "/api/me/theme", None, false,
+                 Some(serde_json::json!({"theme": "light"}))).await.0,
+            StatusCode::UNAUTHORIZED
+        );
+        let (_, body) = call(&app, "GET", "/api/me", None, false, None).await;
+        assert!(body.contains("\"theme\":null"), "{body}");
+        // No stored preference yet: null, not a guessed default
+        // (the frontend keeps its localStorage choice then).
+        let (_, body) = call(&app, "GET", "/api/me", Some(&reader), false, None).await;
+        assert!(body.contains("\"theme\":null"), "{body}");
+
+        // CSRF applies (cookie-authenticated mutation): without
+        // the header 403 and nothing stored; with it, 200.
+        assert_eq!(
+            call(&app, "PUT", "/api/me/theme", Some(&reader), false,
+                 Some(serde_json::json!({"theme": "light"}))).await.0,
+            StatusCode::FORBIDDEN
+        );
+        let (status, body) = call(
+            &app, "PUT", "/api/me/theme", Some(&reader), true,
+            Some(serde_json::json!({"theme": "light"})),
+        ).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(body.contains("\"theme\":\"light\""), "{body}");
+        let (_, body) = call(&app, "GET", "/api/me", Some(&reader), false, None).await;
+        assert!(body.contains("\"theme\":\"light\""), "{body}");
+        // Another user's preference is untouched (still null).
+        let (_, body) = call(&app, "GET", "/api/me", Some(&other), false, None).await;
+        assert!(body.contains("\"theme\":null"), "{body}");
+
+        // Toggling again upserts the same row, never a second.
+        assert_eq!(
+            call(&app, "PUT", "/api/me/theme", Some(&reader), true,
+                 Some(serde_json::json!({"theme": "dark"}))).await.0,
+            StatusCode::OK
+        );
+        let (_, body) = call(&app, "GET", "/api/me", Some(&reader), false, None).await;
+        assert!(body.contains("\"theme\":\"dark\""), "{body}");
+        let n: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM user_preferences WHERE user_sub = 'theme-reader-sub'",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(n, 1);
+
+        // Only dark/light: anything else is 400 and stores nothing.
+        for bad in [
+            serde_json::json!({"theme": "blue"}),
+            serde_json::json!({"theme": "LIGHT"}),
+            serde_json::json!({}),
+            serde_json::json!({"theme": 42}),
+        ] {
+            assert_eq!(
+                call(&app, "PUT", "/api/me/theme", Some(&reader), true, Some(bad.clone())).await.0,
+                StatusCode::BAD_REQUEST,
+                "{bad}"
+            );
+        }
+        let (_, body) = call(&app, "GET", "/api/me", Some(&reader), false, None).await;
+        assert!(body.contains("\"theme\":\"dark\""), "{body}");
+
+        // Signed in but not granted Periodic Lab yet: still
+        // their own preference, so still allowed (Settings
+        // remains 403 for them, covered above).
+        assert_eq!(
+            call(&app, "PUT", "/api/me/theme", Some(&no_access), true,
+                 Some(serde_json::json!({"theme": "light"}))).await.0,
+            StatusCode::OK
+        );
+        let (_, body) = call(&app, "GET", "/api/me", Some(&no_access), false, None).await;
+        assert!(body.contains("\"theme\":\"light\""), "{body}");
+        assert!(body.contains("\"has_access\":false"), "{body}");
+    }
+
+    #[tokio::test]
     async fn standalone_settings_open_no_login() {
         // Standalone default: exactly today's behaviour — Settings
         // open, /api/me reports the local user, no CSRF needed.
@@ -847,6 +935,15 @@ mod tests {
         let (_, body) = call(&app, "GET", "/api/me", None, false, None).await;
         assert!(body.contains("\"mode\":\"standalone\"") && body.contains("\"admin\""), "{body}");
         assert!(body.contains("\"has_access\":true"), "{body}");
+        // Theme in standalone is the browser's localStorage, not
+        // the server: /api/me reports null and the PUT endpoint
+        // does not exist (the frontend never calls it there).
+        assert!(body.contains("\"theme\":null"), "{body}");
+        assert_eq!(
+            call(&app, "PUT", "/api/me/theme", None, false,
+                 Some(serde_json::json!({"theme": "light"}))).await.0,
+            StatusCode::NOT_FOUND
+        );
     }
 
     #[test]

@@ -116,7 +116,12 @@ Two modes, chosen by `AUTH_MODE`:
   backend wizard) requires the `admin` role. Anonymous callers get
   401, logged-in non-admins 403. The boilerplate `edit` role
   grants nothing extra here (glossary editing lives in Settings);
-  there is no personal layer, so no per-user data, clubs, or
+  there is no personal layer beyond one preference: a signed-in
+  user's dark/light theme is stored server-side
+  (`PUT /api/me/theme`, any authenticated user — not admin, not
+  Settings) and reported by `/api/me` on login, so it follows
+  them across devices; standalone and signed-out visitors keep
+  the theme in the browser's `localStorage`. No clubs or
   notifications. The Settings nav link hides for non-admins, but
   the API rule is the real gate, not the hidden link. Roles are
   snapshotted at login, so a grant change in Janus takes effect at

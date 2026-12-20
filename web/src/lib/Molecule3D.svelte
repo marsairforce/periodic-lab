@@ -17,7 +17,7 @@
 	onMount(() => {
 		import('3dmol').then((mol) => {
 			if (!el) return;
-			viewer = mol.createViewer(el, { backgroundColor: getComputedStyle(el).getPropertyValue('--surface').trim() || '#151b23' });
+			viewer = mol.createViewer(el, { backgroundColor: getComputedStyle(el).getPropertyValue('--surface').trim() || '#111826' });
 			render();
 		});
 		return () => viewer?.clear();

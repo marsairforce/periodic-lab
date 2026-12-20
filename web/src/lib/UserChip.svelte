@@ -123,7 +123,7 @@
 		justify-content: center;
 		font-size: 0.65rem;
 		font-weight: 700;
-		color: #0d1117;
+		color: #0b0f16;
 	}
 	.chevron {
 		transition: transform 0.15s;

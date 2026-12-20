@@ -19,8 +19,9 @@
 //!   * Everything durable migrates: elements (with descriptions,
 //!     abundance), isotopes, crystal structures, spectral lines,
 //!     molecules, materials, glossary, `collection_state`
-//!     (the Settings dirty-tracking bookkeeping) and `app_users`
-//!     (Janus subjects seen here, roles snapshotted at login),
+//!     (the Settings dirty-tracking bookkeeping), `app_users`
+//!     (Janus subjects seen here, roles snapshotted at login) and
+//!     `user_preferences` (per-user theme choice, migration 021),
 //!     ids preserved. Sessions and auth flows do NOT migrate:
 //!     they are ephemeral auth state, known-but-uncopied in
 //!     PERIODIC_LAB_TABLES, like Bandscope's — after a backend
@@ -208,6 +209,15 @@ const TABLES: &[TableSpec] = &[
         order_by: "sub",
         has_identity: false,
     },
+    // Per-user theme preference (migration 021). Durable user
+    // state, copies after app_users (its logical parent, though
+    // the table deliberately carries no FK — see the migration).
+    TableSpec {
+        name: "user_preferences",
+        columns: &[("user_sub", Text), ("theme", Text)],
+        order_by: "user_sub",
+        has_identity: false,
+    },
 ];
 
 /// Every table Periodic Lab owns (copied or deliberately not).
@@ -218,7 +228,7 @@ const TABLES: &[TableSpec] = &[
 const PERIODIC_LAB_TABLES: &[&str] = &[
     "elements", "isotopes", "crystal_structures", "spectral_lines",
     "molecules", "materials", "glossary", "collection_state",
-    "app_users", "sessions", "auth_flows",
+    "app_users", "user_preferences", "sessions", "auth_flows",
     "_sqlx_migrations",
 ];
 
@@ -1569,12 +1579,13 @@ mod tests {
     #[test]
     fn spec_covers_durable_tables_and_excludes_ephemeral() {
         let names: Vec<&str> = TABLES.iter().map(|t| t.name).collect();
-        // Everything durable copies, app_users included; sessions
-        // and auth_flows are the deliberate ephemeral exclusions.
+        // Everything durable copies, app_users and
+        // user_preferences included; sessions and auth_flows are
+        // the deliberate ephemeral exclusions.
         for expected in [
             "elements", "isotopes", "crystal_structures", "spectral_lines",
             "molecules", "materials", "glossary", "collection_state",
-            "app_users",
+            "app_users", "user_preferences",
         ] {
             assert!(names.contains(&expected), "spec missing {expected}");
         }
@@ -1638,6 +1649,9 @@ mod tests {
         assert!(maintenance_blocks(&Method::POST, "/auth/logout"));
         // Back-channel logout deletes session rows mid-copy too.
         assert!(maintenance_blocks(&Method::POST, "/auth/backchannel-logout"));
+        // Storing a theme preference writes user_preferences
+        // mid-copy too (it copies in the wizard).
+        assert!(maintenance_blocks(&Method::PUT, "/api/me/theme"));
         assert!(!maintenance_blocks(&Method::GET, "/api/elements"));
         assert!(!maintenance_blocks(&Method::GET, "/api/settings/backend"));
         assert!(!maintenance_blocks(&Method::HEAD, "/api/health"));
@@ -1687,6 +1701,9 @@ mod tests {
             // (janus_sid, migration 020): back-channel logout
             // state is exactly as ephemeral as the session.
             "INSERT INTO app_users (sub, username, display_name, roles_json, first_seen_at, last_login_at) VALUES ('sub-1', 'travis', 'Travis', '[\"admin\"]', 1, 2)",
+            // user_preferences is durable too (migration 021):
+            // the theme choice survives a backend switch.
+            "INSERT INTO user_preferences (user_sub, theme) VALUES ('sub-1', 'light')",
             "INSERT INTO sessions (token_hash, sub, csrf_hash, created_at, expires_at, last_seen_at, janus_sid) VALUES ('h', 'sub-1', 'c', 1, 9999999999, 1, 'sid-1')",
             "INSERT INTO auth_flows (state_hash, nonce, code_verifier, created_at, expires_at) VALUES ('s', 'n', 'v', 1, 9999999999)",
         ] {
@@ -1709,6 +1726,7 @@ mod tests {
         assert_eq!(count("molecules"), 2);
         assert_eq!(count("collection_state"), 1);
         assert_eq!(count("app_users"), 1);
+        assert_eq!(count("user_preferences"), 1);
 
         let pool = crate::db::connect_url(
             &target.url,
@@ -1754,6 +1772,14 @@ mod tests {
                 .await
                 .unwrap();
         assert_eq!(roles, "[\"admin\"]");
+        // The theme preference travelled with its user.
+        let theme: String = sqlx::query_scalar(
+            "SELECT theme FROM user_preferences WHERE user_sub = 'sub-1'",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(theme, "light");
         for table in ["sessions", "auth_flows"] {
             let n: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table}"))
                 .fetch_one(&pool)

@@ -15,7 +15,7 @@
 	function render() {
 		if (!viewer) return;
 		viewer.clear();
-		viewer.setBackgroundColor(css('--surface', '#151b23'));
+		viewer.setBackgroundColor(css('--surface', '#111826'));
 		const model = viewer.addModel(cif, 'cif');
 		const style = (color?: string) => {
 			const c = color ? { color } : {};
@@ -25,7 +25,7 @@
 		// optional per-element colors (a legend elsewhere on the page uses the same map)
 		for (const [elem, color] of Object.entries(colors ?? {})) viewer.setStyle({ elem }, style(color));
 		viewer.addUnitCell?.(model, {
-			box: { color: css('--muted', '#8b98a9') },
+			box: { color: css('--muted', '#94a3b8') },
 			astyle: { hidden: true },
 			bstyle: { hidden: true },
 			cstyle: { hidden: true }
@@ -46,7 +46,7 @@
 		import('3dmol').then((mol) => {
 			// browser-only import; guards against unmount before load
 			if (!el) return;
-			viewer = mol.createViewer(el, { backgroundColor: css('--surface', '#151b23') });
+			viewer = mol.createViewer(el, { backgroundColor: css('--surface', '#111826') });
 			render();
 		});
 		return () => viewer?.clear();
