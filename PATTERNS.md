@@ -159,3 +159,23 @@ pattern repeats or diverges. Keep entries concise and factual.
   overlay files untouched, Reload seed data works after the
   switch. Real-Postgres verification is the operator's (no PG on
   the dev VM); SQLite->SQLite copy is test-covered.
+
+## Settings side-panel navigation (2026-12-19)
+
+- **Pattern:** Settings is a left side-panel tab nav (Janus
+  profile / Bandscope Settings style), one section visible at a
+  time: Collections, Glossary, Database backend. Hash
+  deep-links (`/settings#database`), roving-tabindex keyboard
+  nav (arrows/Home/End, tablist/tab/tabpanel roles), sticky nav
+  collapsing to a horizontal scroll row under 820px. Panels stay
+  mounted (`hidden`) so in-progress form edits — glossary draft,
+  backend wizard fields — survive section switches.
+- **Why:** card piles are prototypes; once Settings holds
+  several unrelated tools (data import/export, glossary,
+  backend migration) it needs navigation, not scrolling.
+  Management screens generally: sorted table list + edit screen
+  (Janus), side-panel sections for settings/profile shapes.
+- **Gating:** unchanged — standalone single local user today;
+  at Janus onboarding the whole page is app-admin (glossary
+  included, Travis 2026-12-19: whoever edits the glossary
+  should also reimport data).
